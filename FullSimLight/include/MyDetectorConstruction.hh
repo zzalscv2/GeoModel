@@ -39,9 +39,9 @@ public:
   void SetOutputGDMLFileName(const G4String &outputGDMLFileName)     { fOutputGDMLFileName = outputGDMLFileName; }
   void SetDumpGDML(const bool dumpGDML)              {fDumpGDML=dumpGDML;}
 
-  /// Common method to construct a driver with a stepper of requested type.
-  G4VIntegrationDriver*
-  createDriverAndStepper(std::string stepperType) const;
+  /// Common method to construct a driver with a stepper of requested type
+  G4VIntegrationDriver* CreateDriverAndStepper(std::string stepperType, G4MagneticField* field) const;
+  G4MagIntegratorStepper* CreateStepper(std::string name, G4MagneticField* field) const;
 
   void SetMagFieldValue(const G4double fieldValue)
   {

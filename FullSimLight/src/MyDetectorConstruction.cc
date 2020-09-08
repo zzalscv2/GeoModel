@@ -33,6 +33,14 @@
 #include "G4RK547FEq3.hh"
 #include "G4RKG3_Stepper.hh"
 #include "G4TsitourasRK45.hh"
+
+// Define G4ATLAS when linking with an atlas patch of G4
+#define G4ATLAS
+
+#ifdef G4ATLAS
+#include "G4AtlasRK4.hh"
+#endif
+
 // Geant4 includes
 #include "G4ChordFinder.hh"
 #include "G4IntegrationDriver.hh"
@@ -69,6 +77,7 @@
 
 #include "MagFieldServices/AtlasFieldSvc.h"
 #include "StandardFieldSvc.h"
+
 
 
 namespace clashdet {
@@ -410,7 +419,7 @@ bool MyDetectorConstruction::myCheckOverlaps(G4VPhysicalVolume* volume, std::vec
         
         // Checking overlaps with each 'sister' volume
         //
-        for (size_t k = 0; k < motherLog->GetNoDaughters(); ++k)
+        for (G4int k = 0; k < motherLog->GetNoDaughters(); ++k)
         {
             G4VPhysicalVolume* daughter = motherLog->GetDaughter(k);
             if (daughter == volume) continue;
@@ -490,7 +499,14 @@ bool MyDetectorConstruction::myCheckOverlaps(G4VPhysicalVolume* volume, std::vec
                     if (p.y() <= dymin) continue;
                     if (p.z() >= dzmax) continue;
                     if (p.z() <= dzmin) continue;
+                    
+#if G4VERSION_NUMBER>1050
                     G4ThreeVector md = Td.InverseTransformPoint(p);
+#else
+                    G4ThreeVector md;
+                    std::cout<<"InverseTransformPoint not available in this Geant4 version! Please update to Geant4.10.6 or greater versions. Exiting. "<<std::endl;
+                    exit(-1);
+#endif
                     if (daughterSolid->Inside(md) == kInside)
                     {
                         G4double dtmp = daughterSolid->DistanceToOut(md);
@@ -535,8 +551,15 @@ bool MyDetectorConstruction::myCheckOverlaps(G4VPhysicalVolume* volume, std::vec
                 // and then to current volume's coordinate system
                 //
                 G4ThreeVector mp2 = Td.TransformPoint(plocal);
+                
+#if G4VERSION_NUMBER>1050
                 G4ThreeVector msi = Tm.InverseTransformPoint(mp2);
-
+#else
+                G4ThreeVector msi;
+                std::cout<<"InverseTransformPoint not available in this Geant4 version! Please update to Geant4.10.6 or greater versions. Exiting. "<<std::endl;
+                exit(-1);
+#endif
+                
                 iterateFromWorld(fWorld->GetLogicalVolume(), volume, msi);
                 
 
@@ -576,7 +599,14 @@ bool MyDetectorConstruction::myCheckOverlaps(G4VPhysicalVolume* volume, std::vec
                 // and then to current volume's coordinate system
                 //
                 G4ThreeVector mp2 = Td.TransformPoint(dPoint);
+
+#if G4VERSION_NUMBER>1050
                 G4ThreeVector msi = Tm.InverseTransformPoint(mp2);
+#else
+                G4ThreeVector msi;
+                std::cout<<"InverseTransformPoint not available in this Geant4 version! Please update to Geant4.10.6 or greater versions. Exiting. "<<std::endl;
+                exit(-1);
+#endif
                 
                 if (solid->Inside(msi) == kInside)
                 {
@@ -852,38 +882,61 @@ void MyDetectorConstruction::ConstructSDandField()
           fField.Put(g4Field);
         
           //This is thread-local
-          G4FieldManager* fieldMgr =
-          G4TransportationManager::GetTransportationManager()->GetFieldManager();
+          G4FieldManager* fieldMgr = G4TransportationManager::GetTransportationManager()->GetFieldManager();
           G4cout<< "DeltaStep "<<fieldMgr->GetDeltaOneStep()/mm <<"mm" <<G4endl;
-          //G4ChordFinder *pChordFinder = new G4ChordFinder(mymagField);
         
-//#if G4VERSION_NUMBER < 1040
-//
-//        auto stepper = getStepper(m_integratorStepper, field);
-//        G4MagInt_Driver* magDriver = fieldMgr->GetChordFinder()->GetIntegrationDriver();
-//        magDriver->RenewStepperAndAdjust(stepper);
-//#else
-//
-//        auto chordFinder = fieldMgr->GetChordFinder();
-//        auto driver = createDriverAndStepper(m_integratorStepper, field);
-//        chordFinder->SetIntegrationDriver(driver);
-        
+          std::cout<<"Creating Chord Finder"<<std::endl;
           fieldMgr->SetDetectorField(fField.Get());
           fieldMgr->CreateChordFinder(fField.Get());
-//#endif
+          // AtlasRK4 can be used only if linking to an Atlas patched version
+          // of Geant4.
+
+#ifdef G4ATLAS
+          std::string m_integratorStepper = "AtlasRK4";
+#else
+          std::string m_integratorStepper = "DormandPrinceRK56";
+          //or "ClassicalRK4"
+#endif
+          std::cout<<"G4VERSION_NUMBER: "<<G4VERSION_NUMBER<<std::endl;
+          std::cout<<"G4VERSION_TAG: "<<G4VERSION_TAG<<std::endl;
+          
+#if G4VERSION_NUMBER < 1043
+          // Here I put version lower than Geant4.10.4.3 cause with
+          // Geant4.10.4.3 the following code doesn't compile and raises the
+          // following Error: no member named 'RenewStepperAndAdjust' in 'G4VIntegrationDriver'
+          
+          // This should give the same results as before Miha's merge request
+          // So what we have had by default in Athena
+          G4MagIntegratorStepper* stepper = CreateStepper(m_integratorStepper, g4Field);
+          std::cout<<"OLD style stepper setting: using G4MagInt_Driver"<<std::endl;
+          auto chordFinder = fieldMgr->GetChordFinder();
+          G4MagInt_Driver* magDriver = new G4MagInt_Driver(fMinStep, stepper, stepper->GetNumberOfVariables());
+          chordFinder->SetIntegrationDriver(magDriver);
+          
+#else
+          //This should increment the execution time when using chargedGeantinos
+          std::cout<<"NEW style stepper setting: using G4VIntegrationDriver"<<std::endl;
+          auto chordFinder = fieldMgr->GetChordFinder();
+          G4VIntegrationDriver*  driver = CreateDriverAndStepper(m_integratorStepper, g4Field);
+          chordFinder->SetIntegrationDriver(driver);
+          
+#endif
+          G4cout<< "***** MAGNETIC FIELD PARAMETERS *****\n" <<G4endl;
+          G4cout<< "DeltaStep "<<fieldMgr->GetDeltaOneStep()/mm <<"mm" <<G4endl;
+          G4cout<< "DeltaChord "<<fieldMgr->GetChordFinder()->GetDeltaChord()/mm <<"mm" <<G4endl;
+          G4cout<< "DeltaIntersection() "<<fieldMgr->GetDeltaIntersection()/mm <<"mm" <<G4endl;
+          G4cout<< "MinimumEpsilonStep() "<<fieldMgr->GetMinimumEpsilonStep()/mm <<"mm" <<G4endl;
+          G4cout<< "MaximumEpsilonStep() "<<fieldMgr->GetMaximumEpsilonStep()/mm <<"mm" <<G4endl;
           
       }
-      
-    
   }
 }
 //=============================================================================
 // Create the driver with a stepper
 //=============================================================================
 G4VIntegrationDriver*
-MyDetectorConstruction::createDriverAndStepper(std::string stepperType) const
+MyDetectorConstruction::CreateDriverAndStepper(std::string stepperType, G4MagneticField* field) const
 {
-
     G4Mag_EqRhs* eqRhs(nullptr);
 //        if (!m_equationOfMotion.empty())
 //        {
@@ -894,8 +947,9 @@ MyDetectorConstruction::createDriverAndStepper(std::string stepperType) const
 //        else
 //        {
 //            //ATH_MSG_VERBOSE("Using G4Mag_UsualEqRhs as the equation of motion.");
-//            eqRhs = new G4Mag_UsualEqRhs(field);
+     eqRhs = new G4Mag_UsualEqRhs(field);
 //        }
+    std::cout<<"Stepper type is : "<<stepperType<<std::endl;
     G4VIntegrationDriver* driver = nullptr;
     if (stepperType=="HelixImplicitEuler") {
             G4HelixImplicitEuler* stepper = new G4HelixImplicitEuler(eqRhs);
@@ -917,6 +971,27 @@ MyDetectorConstruction::createDriverAndStepper(std::string stepperType) const
             G4ClassicalRK4* stepper = new G4ClassicalRK4(eqRhs);
             driver = new G4IntegrationDriver<G4ClassicalRK4>(
                                                              fMinStep, stepper, stepper->GetNumberOfVariables());
+        }
+        else if (stepperType=="AtlasRK4") {
+
+            std::string g4tag = G4VERSION_TAG;
+            if (g4tag.find("atlas") != std::string::npos){
+                std::cout<<"Setting AtlasRK4 stepper, in the new style"<<std::endl;
+                std::cout<<"CAVEAT: only available with atlas patches of Geant4!"<<std::endl;
+#ifdef G4ATLAS
+                G4AtlasRK4* stepper = new G4AtlasRK4(eqRhs);
+                driver = new G4IntegrationDriver<G4AtlasRK4>(fMinStep, stepper, stepper->GetNumberOfVariables());
+#endif
+                
+            }else
+            {
+                std::cout<<"ERROR! AtlasRK4 is only available with atlas patches of Geant4!"<<std::endl;
+                std::cout<<"Returning DormandPrince745!"<<std::endl;
+                G4DormandPrince745* stepper = new G4DormandPrince745(eqRhs);
+                driver = new G4IntegrationDriver<G4DormandPrince745>(
+                                                                     fMinStep, stepper, stepper->GetNumberOfVariables());
+            }
+            
         } else if (stepperType=="BogackiShampine23") {
             G4BogackiShampine23* stepper = new G4BogackiShampine23(eqRhs);
             driver = new G4IntegrationDriver<G4BogackiShampine23>(
@@ -982,11 +1057,79 @@ MyDetectorConstruction::createDriverAndStepper(std::string stepperType) const
         return driver;
     }
 
+//#if G4VERSION_NUMBER < 1040
+//=============================================================================
+// Create the stepper (Geant4 < 10.4)
+//=============================================================================
+G4MagIntegratorStepper*
+MyDetectorConstruction::CreateStepper(std::string name, G4MagneticField* field) const
+{
+    std::cout<<"Stepper type is : "<<name<<std::endl;
+    //ATH_MSG_DEBUG("getStepper");
+    G4Mag_EqRhs* eqRhs(nullptr);
+    //if (!m_equationOfMotion.empty())
+    //{
+    //    eqRhs = m_equationOfMotion->makeEquationOfMotion(field);
+    //    ATH_MSG_INFO("Configuring alternative equation of motion using " <<
+    //                 m_equationOfMotion.name() );
+    //}
+    //else
+    //{
+    //    ATH_MSG_VERBOSE("Using G4Mag_UsualEqRhs as the equation of motion.");
+    // @TODO Check that this is the  default equation of motion in ATLAS
+    eqRhs = new G4Mag_UsualEqRhs(field);
+    //}
+    // @TODO Add some way of confirming that the choices of Equation of
+    // motion and stepper are compatible.
+    // @TODO consider moving the stepper choice into a tool as well?
+    // Only worthwhile if we envisage adding more stepper choices in the
+    // future.
+    if (name=="HelixImplicitEuler") return new G4HelixImplicitEuler(eqRhs);
+    else if (name=="HelixSimpleRunge") return new G4HelixSimpleRunge(eqRhs);
+    else if (name=="HelixExplicitEuler") return new G4HelixExplicitEuler(eqRhs);
+    else if (name=="NystromRK4") return new G4NystromRK4(eqRhs);
+    else if (name=="ClassicalRK4") return new G4ClassicalRK4(eqRhs);
+    else if (name=="AtlasRK4") {
+        
+        std::string g4tag = G4VERSION_TAG;
+        if (g4tag.find("atlas") != std::string::npos){
+            std::cout<<"Setting AtlasRK4 stepper, in the OLD style"<<std::endl;
+            std::cout<<"CAVEAT: only available with atlas patches of Geant4!"<<std::endl;
+#ifdef G4ATLAS
+            return new G4AtlasRK4(eqRhs);
+#endif
+        } else {
+            
+            std::cout<<"ERROR! AtlasRK4 is only available with atlas patches of Geant4!"<<std::endl;
+            std::cout<<"Returning DormandPrince745!"<<std::endl;
+            return new G4DormandPrince745(eqRhs);
+
+        }
+    }
+    else if (name=="BogackiShampine23") return new G4BogackiShampine23(eqRhs);
+    else if (name=="BogackiShampine45") return new G4BogackiShampine45(eqRhs);
+    else if (name=="CashKarpRKF45") return new G4CashKarpRKF45(eqRhs);
+    else if (name=="DoLoMcPriRK34") return new G4DoLoMcPriRK34(eqRhs);
+    else if (name=="DormandPrince745") return new G4DormandPrince745(eqRhs);
+    else if (name=="DormandPrinceRK56") return new G4DormandPrinceRK56(eqRhs);
+    else if (name=="DormandPrinceRK78") return new G4DormandPrinceRK78(eqRhs);
+    else if (name=="RK547FEq1") return new G4RK547FEq1(eqRhs);
+    else if (name=="RK547FEq2") return new G4RK547FEq2(eqRhs);
+    else if (name=="RK547FEq3") return new G4RK547FEq3(eqRhs);
+    else if (name=="RKG3_Stepper") return new G4RKG3_Stepper(eqRhs);
+    else if (name=="TsitourasRK45") return new G4TsitourasRK45(eqRhs);
+    else {
+        std::cout<<"ERROR: Stepper " << name << " not available! returning NystromRK4!"<<std::endl;
+        return new G4NystromRK4(eqRhs);
+    }
+}
+//#endif
+
 void MyDetectorConstruction::PullUnidentifiedVolumes( G4LogicalVolume* v ){
     
     if (v==0) return;
     std::vector<G4VPhysicalVolume*> pv_to_remove;
-    for (size_t i=0;i<v->GetNoDaughters();++i){
+    for (G4int i=0;i<v->GetNoDaughters();++i){
         
         G4VPhysicalVolume * n_v = v->GetDaughter(i);
         
