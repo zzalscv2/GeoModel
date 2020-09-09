@@ -35,7 +35,7 @@
 #include "G4TsitourasRK45.hh"
 
 // Define G4ATLAS when linking with an atlas patch of G4
-#define G4ATLAS
+//#define G4ATLAS
 
 #ifdef G4ATLAS
 #include "G4AtlasRK4.hh"
