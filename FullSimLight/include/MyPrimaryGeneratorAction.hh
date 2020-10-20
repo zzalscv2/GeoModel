@@ -6,6 +6,7 @@
 #include "G4String.hh"
 #include "G4ThreeVector.hh"
 #include "G4String.hh"
+#include "MyPrimaryGenerator.hh"
 
 #include <map>
 
@@ -61,6 +62,7 @@ private:
 
   G4ParticleGun*           fParticleGun;
   G4ParticleTable*         fParticleTable;
+  MyPrimaryGenerator*      fPrimaryGenerator;
 
   G4double                 fPrimaryParticleEnergy;
 

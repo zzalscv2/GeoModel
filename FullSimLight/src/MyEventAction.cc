@@ -13,6 +13,14 @@
 #include "G4Geantino.hh"
 #include "G4ChargedGeantino.hh"
 
+#include "G4TauMinus.hh"
+#include "G4PionPlus.hh"
+#include "G4PionMinus.hh"
+#include "G4PionZero.hh"
+#include "G4NeutrinoTau.hh"
+#include "G4MuonMinus.hh"
+#include "G4AntiNeutrinoMu.hh"
+
 #include "G4ThreeVector.hh"
 #include "G4PrimaryVertex.hh"
 
@@ -93,5 +101,26 @@ void MyEventAction::AddSecondaryTrack(const G4Track* track, G4int primid) {
     fEventDataPerPrimary[primid].fNPosit += 1.;
   } else if (pdf==G4Geantino::Geantino()) {
       fEventDataPerPrimary[primid].fNGeantino += 1.;
+  }
+  else if (pdf==G4TauMinus::TauMinusDefinition()) {
+      fEventDataPerPrimary[primid].fNTauMinus += 1.;
+  }
+  else if (pdf==G4PionPlus::PionPlusDefinition()) {
+      fEventDataPerPrimary[primid].fNPionPlus += 1.;
+  }
+  else if (pdf==G4PionMinus::PionMinusDefinition()) {
+      fEventDataPerPrimary[primid].fNPionMinus += 1.;
+  }
+  else if (pdf==G4PionZero::PionZeroDefinition()) {
+      fEventDataPerPrimary[primid].fNPionZero += 1.;
+  }
+  else if (pdf==G4NeutrinoTau::NeutrinoTau()) {
+      fEventDataPerPrimary[primid].fNNuTau += 1.;
+  }
+  else if (pdf==G4MuonMinus::MuonMinusDefinition()) {
+      fEventDataPerPrimary[primid].fNMuMinus += 1.;
+  }
+  else if (pdf==G4AntiNeutrinoMu::AntiNeutrinoMuDefinition()) {
+      fEventDataPerPrimary[primid].fNAntiNuMu += 1.;
   }
 }

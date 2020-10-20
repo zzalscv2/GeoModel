@@ -32,6 +32,13 @@ void MyRun::FillPerEvent(const MyEventDataPerPrimary& data, G4int primtypeindx) 
   runData.fNGamma      += data.fNGamma;       runData.fNGamma2      += data.fNGamma*data.fNGamma;
   runData.fNElec       += data.fNElec;        runData.fNElec2       += data.fNElec*data.fNElec;
   runData.fNPosit      += data.fNPosit;       runData.fNPosit2      += data.fNPosit*data.fNPosit;
+  runData.fNTauMinus   += data.fNTauMinus;    runData.fNTauMinus2   += data.fNTauMinus*data.fNTauMinus;
+  runData.fNPionMinus  += data.fNPionMinus;   runData.fNPionMinus2  += data.fNPionMinus*data.fNPionMinus;
+  runData.fNPionPlus   += data.fNPionPlus;    runData.fNPionPlus2   += data.fNPionPlus*data.fNPionPlus;
+  runData.fNPionZero   += data.fNPionZero;    runData.fNPionZero2   += data.fNPionZero*data.fNPionZero;
+  runData.fNNuTau      += data.fNNuTau;       runData.fNNuTau2      += data.fNNuTau*data.fNNuTau;
+  runData.fNMuMinus    += data.fNMuMinus;     runData.fNMuMinus2    += data.fNMuMinus*data.fNMuMinus;
+  runData.fNAntiNuMu   += data.fNAntiNuMu;    runData.fNAntiNuMu2   += data.fNAntiNuMu*data.fNAntiNuMu;
 }
 
 
@@ -88,7 +95,20 @@ void MyRun::EndOfRun() {
     G4double rmsNElec   = std::sqrt(std::abs(runData.fNElec2*norm-meanNElec*meanNElec));
     G4double meanNPos   = runData.fNPosit*norm;
     G4double rmsNPos    = std::sqrt(std::abs(runData.fNPosit2*norm-meanNPos*meanNPos));
-
+    G4double meanNTauMinus   = runData.fNTauMinus*norm;
+    G4double rmsNTauMinus    = std::sqrt(std::abs(runData.fNTauMinus2*norm-meanNTauMinus*meanNTauMinus));
+    G4double meanNPionMinus  = runData.fNPionMinus*norm;
+    G4double rmsNPionMinus   = std::sqrt(std::abs(runData.fNPionMinus2*norm-meanNPionMinus*meanNPionMinus));
+    G4double meanNPionPlus   = runData.fNPionPlus*norm;
+    G4double rmsNPionPlus    = std::sqrt(std::abs(runData.fNPionPlus2*norm-meanNPionPlus*meanNPionPlus));
+    G4double meanNPionZero   = runData.fNPionZero*norm;
+    G4double rmsNPionZero    = std::sqrt(std::abs(runData.fNPionZero2*norm-meanNPionZero*meanNPionZero));
+    G4double meanNNuTau      = runData.fNNuTau*norm;
+    G4double rmsNNuTau       = std::sqrt(std::abs(runData.fNNuTau2*norm-meanNNuTau*meanNNuTau));
+    G4double meanNMuMinus    = runData.fNMuMinus*norm;
+    G4double rmsNMuMinus     = std::sqrt(std::abs(runData.fNMuMinus2*norm-meanNMuMinus*meanNMuMinus));
+    G4double meanNAntiNuMu   = runData.fNAntiNuMu*norm;
+    G4double rmsNAntiNuMu    = std::sqrt(std::abs(runData.fNAntiNuMu2*norm-meanNAntiNuMu*meanNAntiNuMu));
     G4cout<< "  Number of primaries        = " << nPrimaries  << "  " << primName                             <<G4endl;
     G4cout<< "  Total energy deposit per primary = " << meanEdep/GeV <<  " +- " << rmsEdep/GeV << " [GeV]"    <<G4endl;
     G4cout<< G4endl;
@@ -101,7 +121,14 @@ void MyRun::EndOfRun() {
     G4cout<< "  Number of secondaries per primary : " << G4endl
           << "     Gammas    =  " << meanNGam      <<  " +- " << rmsNGam  << G4endl
           << "     Electrons =  " << meanNElec     <<  " +- " << rmsNElec << G4endl
-          << "     Positrons =  " << meanNPos      <<  " +- " << rmsNPos  << G4endl;
+          << "     Positrons =  " << meanNPos      <<  " +- " << rmsNPos  << G4endl
+          << "     Tau-      =  " << meanNTauMinus  <<  " +- " << rmsNTauMinus  << G4endl
+          << "     Pion-     =  " << meanNPionMinus <<  " +- " << rmsNPionMinus << G4endl
+          << "     Pion+     =  " << meanNPionPlus  <<  " +- " << rmsNPionPlus  << G4endl
+          << "     Pion0     =  " << meanNPionZero  <<  " +- " << rmsNPionZero  << G4endl
+          << "     NuTau     =  " << meanNNuTau     <<  " +- " << rmsNNuTau     << G4endl
+          << "     Mu-       =  " << meanNMuMinus   <<  " +- " << rmsNMuMinus   << G4endl
+          << "     AntiNuMu- =  " << meanNAntiNuMu  <<  " +- " << rmsNAntiNuMu  << G4endl;
     G4cout<< " ......................................................................................... \n" << G4endl;
   }
   G4cout<< " \n ======================================================================================== \n" << G4endl;

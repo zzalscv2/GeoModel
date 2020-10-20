@@ -32,6 +32,21 @@ public:
   G4double fNElec2;         // sum of number of secondary e- square
   G4double fNPosit;         // sum of number of secondary e+ (per event)
   G4double fNPosit2;        // sum of number of secondary e+ square
+
+  G4double fNTauMinus;      // sum of number of secondary TauMinus (per event)
+  G4double fNTauMinus2;     // sum of number of secondary TauMinus square
+  G4double fNPionMinus;     // sum of number of secondary PionMinus (per event)
+  G4double fNPionMinus2;    // sum of number of secondary PionMinus square
+  G4double fNPionPlus;      // sum of number of secondary PionPlus (per event)
+  G4double fNPionPlus2;     // sum of number of secondary PionPlus square
+  G4double fNPionZero;      // sum of number of secondary PionZero (per event)
+  G4double fNPionZero2;     // sum of number of secondary PionZero square
+  G4double fNNuTau;         // sum of number of secondary NuTau (per event)
+  G4double fNNuTau2;        // sum of number of secondary NuTau square
+  G4double fNMuMinus;       // sum of number of secondary MuMinus (per event)
+  G4double fNMuMinus2;      // sum of number of secondary MuMinus square
+  G4double fNAntiNuMu;      // sum of number of secondary AntiNeutrino_Muon (per event)
+  G4double fNAntiNuMu2;     // sum of number of secondary AntiNeutrino_Muon square
 };
 
 #endif

@@ -25,6 +25,16 @@ public:
   G4double fNElec;          // sum of number of secondary e-
   G4double fNPosit;         // sum of number of secondary e+
   G4double fNGeantino;      // sum of number of secondary geantinos
+    
+  // possible decaying products of tau-
+  G4double fNTauMinus;
+  G4double fNPionMinus;
+  G4double fNPionPlus;
+  G4double fNPionZero;
+  G4double fNNuTau;
+  G4double fNMuMinus;
+  G4double fNAntiNuMu;
+  G4double fNAntiNuMu2;
 };
 
 #endif

@@ -13,6 +13,13 @@ MyEventDataPerPrimary::MyEventDataPerPrimary() {
   fNElec        = 0.;
   fNPosit       = 0.;
   fNGeantino    = 0.;
+  fNTauMinus    = 0.;
+  fNPionMinus   = 0.;
+  fNPionPlus    = 0.;
+  fNPionZero    = 0.;
+  fNNuTau       = 0.;
+  fNMuMinus     = 0.;
+  fNAntiNuMu    = 0.;
 }
 
 
@@ -29,6 +36,13 @@ void MyEventDataPerPrimary::Clear() {
   fNElec        = 0.;
   fNPosit       = 0.;
   fNGeantino    = 0.;
+  fNTauMinus    = 0.;
+  fNPionMinus   = 0.;
+  fNPionPlus    = 0.;
+  fNPionZero    = 0.;
+  fNNuTau       = 0.;
+  fNMuMinus     = 0.;
+  fNAntiNuMu    = 0.;
 }
 
 
@@ -45,7 +59,14 @@ std::ostream& operator<<(std::ostream& flux, const MyEventDataPerPrimary& evtdat
        << "    Secondary Gammas       = " << evtdata.fNGamma       << "       \n"
        << "    Secondary Electrons    = " << evtdata.fNElec        << "       \n"
        << "    Secondary Positrons    = " << evtdata.fNPosit       << "       \n"
-       << "    Secondary Geantinos    = " << evtdata.fNGeantino    << "       \n";
+       << "    Secondary Geantinos    = " << evtdata.fNGeantino    << "       \n"
+       << "    Secondary Tau-         = " << evtdata.fNTauMinus    << "       \n"
+       << "    Secondary Pion-        = " << evtdata.fNPionMinus   << "       \n"
+       << "    Secondary Pion+        = " << evtdata.fNPionPlus    << "       \n"
+       << "    Secondary Pion0        = " << evtdata.fNPionZero    << "       \n"
+       << "    Secondary Neutrino_Tau = " << evtdata.fNNuTau       << "       \n"
+       << "    Secondary Muon-        = " << evtdata.fNMuMinus     << "       \n"
+       << "    Secondary AntiNu_Mu    = " << evtdata.fNAntiNuMu    << "       \n";
   flux.precision(prec);
   flux.setf(mode,std::ios::floatfield);
   return flux;

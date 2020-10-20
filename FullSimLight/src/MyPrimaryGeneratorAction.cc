@@ -28,20 +28,22 @@ G4ThreeVector    MyPrimaryGeneratorAction::gPrimaryDir(0.,0.,0.);
 
 
 // These are the particle types that can be used as primary beam particle, on a event-by-event based.
-const G4int MyPrimaryGeneratorAction::gNumberCandidateParticles = 5;
+const G4int MyPrimaryGeneratorAction::gNumberCandidateParticles = 6;
 const G4String MyPrimaryGeneratorAction::gNameParticlesVector[MyPrimaryGeneratorAction::gNumberCandidateParticles] = {
   "e-",
   "e+",
   "gamma",
   "geantino",
   "chargedgeantino",
+  "tau-"
 };
 const std::map<G4String,G4int> MyPrimaryGeneratorAction::gPrimaryNameToIndexMap = {
   {"e-",0},
   {"e+",1},
   {"gamma",2},
   {"geantino",3},
-  {"chargedgeantino", 4}
+  {"chargedgeantino", 4},
+  {"tau-", 5}
 };
 
 
@@ -56,6 +58,7 @@ MyPrimaryGeneratorAction::MyPrimaryGeneratorAction() {
   fParticleTable              = G4ParticleTable::GetParticleTable();
   fPrimaryParticleEnergy      = 10.*GeV;
   fPrimaryParticlePosition    = G4ThreeVector(0.0,0.0,0.0);
+  fPrimaryGenerator           = new MyPrimaryGenerator();
   //
   fGunMessenger  = new MyPrimaryGeneratorMessenger(this);
 }
@@ -97,13 +100,25 @@ void MyPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent) {
             << G4endl;
       exit(-1);
     }
-    //std::cout<<"Setting the particle gun"<<std::endl;
-    fParticleGun->SetParticleDefinition       (pDef                     );
-    fParticleGun->SetParticleEnergy           (fPrimaryParticleEnergy   );
-    fParticleGun->SetParticlePosition         (fPrimaryParticlePosition );
+    if (fPrimaryParticleName==  "tau-"){
+        G4cout<<"Primary particle is a tau- with lifetime: "<<pDef->GetPDGLifeTime()/ns<< " nanoseconds" <<G4endl;
+        fPrimaryGenerator->SetParticleDefinition       (pDef                     );
+        fPrimaryGenerator->SetParticleEnergy           (fPrimaryParticleEnergy   );
+        fPrimaryGenerator->SetParticlePosition         (fPrimaryParticlePosition );
+    fPrimaryGenerator->SetParticleMomentumDirection(fPrimaryParticleDirection);
+        fPrimaryGenerator->SetParticleLifetime (999);
+        fPrimaryGenerator->GeneratePrimaryVertex(anEvent);
+        
+    } else
+    {
+        //std::cout<<"Setting the particle gun"<<std::endl;
+        fParticleGun->SetParticleDefinition       (pDef                     );
+        fParticleGun->SetParticleEnergy           (fPrimaryParticleEnergy   );
+        fParticleGun->SetParticlePosition         (fPrimaryParticlePosition );
     fParticleGun->SetParticleMomentumDirection(fPrimaryParticleDirection);
-    //
-    fParticleGun->GeneratePrimaryVertex(anEvent);
+        //
+        fParticleGun->GeneratePrimaryVertex(anEvent);
+    }
  }
 }
 
@@ -149,7 +164,7 @@ void  MyPrimaryGeneratorAction::Print() {
   }
   str   += "  Primaries were generated : \n";
   if (gNumPrimaryPerEvt<0) {
-    str += "     Primaries per event   : random for ecah event on ["
+    str += "     Primaries per event   : random for each event on ["
            + std::to_string(gInfNumPrimaryPerEvt) + ", " + std::to_string(gSupNumPrimaryPerEvt) + "]\n";
   } else {
     str += "     Primaries per event   : " + std::to_string(gNumPrimaryPerEvt) + "\n";
