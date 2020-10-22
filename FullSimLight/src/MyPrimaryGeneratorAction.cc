@@ -52,6 +52,7 @@ MyPrimaryGeneratorAction::MyPrimaryGeneratorAction() {
   fIsUserPrimaryType          = false;
   fIsUserPrimaryDir           = false;
   fIsUserPrimaryEnergy        = false;
+  fIsUserParticleLifetime     = false;
   fNumPrimaryPerEvt           = 1;
   fPrimaryParticleName        = "e-";
   fParticleGun                = new G4ParticleGun(1);
@@ -105,8 +106,11 @@ void MyPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent) {
         fPrimaryGenerator->SetParticleDefinition       (pDef                     );
         fPrimaryGenerator->SetParticleEnergy           (fPrimaryParticleEnergy   );
         fPrimaryGenerator->SetParticlePosition         (fPrimaryParticlePosition );
-    fPrimaryGenerator->SetParticleMomentumDirection(fPrimaryParticleDirection);
-        fPrimaryGenerator->SetParticleLifetime (999);
+        fPrimaryGenerator->SetParticleMomentumDirection(fPrimaryParticleDirection);
+        if(fIsUserParticleLifetime)
+            fPrimaryGenerator->SetParticleLifetime (fPrimaryParticleLifetime);
+        G4cout<<"OK Setting the particle lifetime to "<<fPrimaryParticleLifetime<<G4endl;
+        
         fPrimaryGenerator->GeneratePrimaryVertex(anEvent);
         
     } else
@@ -115,7 +119,7 @@ void MyPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent) {
         fParticleGun->SetParticleDefinition       (pDef                     );
         fParticleGun->SetParticleEnergy           (fPrimaryParticleEnergy   );
         fParticleGun->SetParticlePosition         (fPrimaryParticlePosition );
-    fParticleGun->SetParticleMomentumDirection(fPrimaryParticleDirection);
+        fParticleGun->SetParticleMomentumDirection(fPrimaryParticleDirection);
         //
         fParticleGun->GeneratePrimaryVertex(anEvent);
     }
@@ -133,6 +137,12 @@ void  MyPrimaryGeneratorAction::SetPrimaryEnergy(G4double ekin) {
   gPrimaryEnergy            = fPrimaryParticleEnergy;
   fIsUserPrimaryEnergy      = true;
 }
+void  MyPrimaryGeneratorAction::SetPrimaryLifetime(G4double lifetime) {
+    fPrimaryParticleLifetime    = lifetime;
+    //gPrimaryEnergy            = fPrimaryParticleLifetime;
+    fIsUserParticleLifetime      = true;
+}
+
 
 void  MyPrimaryGeneratorAction::SetPrimaryName(const G4String& pname) {
   fPrimaryParticleName      = pname;

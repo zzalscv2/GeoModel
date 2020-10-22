@@ -26,6 +26,7 @@ private:
  G4UIcmdWithAnInteger*      fNumPrimaryPerEvtCmd;
  G4UIcmdWithAString*        fPrimaryTypeCmd;
  G4UIcmdWithADoubleAndUnit* fPrimaryEnergyCmd;
+ G4UIcmdWithADoubleAndUnit* fPrimaryLifetimeCmd;//to set primary lifetime
  G4UIcmdWith3Vector*        fPrimaryDirCmd;
 
 };

@@ -25,6 +25,7 @@ public:
 
   void SetNumPrimaryPerEvt(G4int pperevt);
   void SetPrimaryEnergy(G4double ekin);
+  void SetPrimaryLifetime(G4double lifetime);
   void SetPrimaryName(const G4String& pname);
   void SetPrimaryDirection(const G4ThreeVector &pdir);
 
@@ -55,6 +56,7 @@ private:
   G4bool                   fIsUserPrimaryType;
   G4bool                   fIsUserPrimaryDir;
   G4bool                   fIsUserPrimaryEnergy;
+  G4bool                   fIsUserParticleLifetime;
 
   G4int                    fNumPrimaryPerEvt;
 
@@ -65,6 +67,7 @@ private:
   MyPrimaryGenerator*      fPrimaryGenerator;
 
   G4double                 fPrimaryParticleEnergy;
+  G4double                 fPrimaryParticleLifetime;
 
   G4ThreeVector            fPrimaryParticleDirection;
   G4ThreeVector            fPrimaryParticlePosition;

@@ -10,7 +10,7 @@
 
 
 MyPrimaryGeneratorMessenger::MyPrimaryGeneratorMessenger(MyPrimaryGeneratorAction *gun) : G4UImessenger(),
- fTheGun(gun), fGunDirectory(nullptr), fPrimaryTypeCmd(nullptr), fPrimaryEnergyCmd(nullptr), fPrimaryDirCmd(nullptr) {
+ fTheGun(gun), fGunDirectory(nullptr), fPrimaryTypeCmd(nullptr), fPrimaryEnergyCmd(nullptr), fPrimaryLifetimeCmd (nullptr), fPrimaryDirCmd(nullptr) {
  fGunDirectory     = new G4UIdirectory("/mygun/");
  fGunDirectory->SetGuidance("gun control");
 
@@ -27,6 +27,12 @@ MyPrimaryGeneratorMessenger::MyPrimaryGeneratorMessenger(MyPrimaryGeneratorActio
  fPrimaryEnergyCmd->SetParameterName("pEnergy",false);
  fPrimaryEnergyCmd->SetRange("pEnergy>0.");
  fPrimaryEnergyCmd->AvailableForStates(G4State_PreInit,G4State_Idle);
+     
+ fPrimaryLifetimeCmd = new G4UIcmdWithADoubleAndUnit("/mygun/lifetime",this);
+ fPrimaryLifetimeCmd->SetGuidance("set primary particle lifetime");
+ fPrimaryLifetimeCmd->SetParameterName("pLifetime",false);
+ fPrimaryLifetimeCmd->SetRange("pLifetime>0.");
+ fPrimaryLifetimeCmd->AvailableForStates(G4State_PreInit,G4State_Idle);//to be checked
 
  fPrimaryDirCmd       = new G4UIcmdWith3Vector("/mygun/direction",this);
  fPrimaryDirCmd->SetGuidance("set primary particle direction");
@@ -39,6 +45,7 @@ MyPrimaryGeneratorMessenger::~MyPrimaryGeneratorMessenger() {
   delete fNumPrimaryPerEvtCmd;
   delete fPrimaryTypeCmd;
   delete fPrimaryEnergyCmd;
+  delete fPrimaryLifetimeCmd;
   delete fPrimaryDirCmd;
 }
 
@@ -51,6 +58,10 @@ void MyPrimaryGeneratorMessenger::SetNewValue(G4UIcommand* command, G4String new
   }
   if (command==fPrimaryEnergyCmd) {
     fTheGun->SetPrimaryEnergy(fPrimaryEnergyCmd->GetNewDoubleValue(newValue));
+  }
+  if (command==fPrimaryLifetimeCmd) {
+      std::cout<<"Setting the particle lifetime to: "<<newValue<<std::endl;
+      fTheGun->SetPrimaryLifetime(fPrimaryLifetimeCmd->GetNewDoubleValue(newValue));
   }
   if (command==fPrimaryDirCmd) {
     fTheGun->SetPrimaryDirection(fPrimaryDirCmd->GetNew3VectorValue(newValue));
