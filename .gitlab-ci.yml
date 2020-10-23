@@ -39,6 +39,10 @@ variables:
   <<: *ubuntu-job-base
   before_script:
     - apt-get update -qq && apt-get install -y -qq snapd git wget unzip build-essential freeglut3-dev libboost-all-dev qt5-default mercurial libeigen3-dev libsqlite3-dev
+    - systemctl enable snapd.service
+    - systemctl start snapd.service
+    - systemctl status snapd
+    - snap version
     - snap install cmake --classic
 
 # .ubuntu-template-job-registry: &ubuntu-job-registry
