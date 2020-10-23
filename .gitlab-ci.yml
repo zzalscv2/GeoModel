@@ -38,12 +38,13 @@ variables:
 .ubuntu-template-job-default: &ubuntu-job
   <<: *ubuntu-job-base
   before_script:
-    - apt-get update -qq && apt-get install -y -qq snapd git wget unzip build-essential freeglut3-dev libboost-all-dev qt5-default mercurial libeigen3-dev libsqlite3-dev
-    - systemctl enable snapd.service
-    - systemctl start snapd.service
-    - systemctl status snapd
-    - snap version
-    - snap install cmake --classic
+    - apt-get update -qq && apt-get install -y -qq git wget unzip build-essential freeglut3-dev libboost-all-dev qt5-default mercurial libeigen3-dev libsqlite3-dev libssl-dev
+    - wget https://github.com/Kitware/CMake/releases/download/v3.16.5/cmake-3.16.5.tar.gz
+    - tar -zxvf cmake-3.16.5.tar.gz
+    - cd cmake-3.16.5
+    - ./bootstrap
+    - make -j2 
+    - sudo make install
 
 # .ubuntu-template-job-registry: &ubuntu-job-registry
 #   image: gitlab-registry.cern.ch/mbandier/geant4-ubuntu/base-image:1.1
