@@ -1,7 +1,7 @@
 # Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
 
 # === Preamble ===
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.10) # we still use 3.10 because of the CI Ubuntu image. TODO: should we update the CI image?
 project( "GeoModel" VERSION 1.0.0 LANGUAGES CXX )
 # enable_testing()
 
