@@ -12,9 +12,6 @@ option( GEOMODEL_USE_BUILTIN_XERCESC
 if( GEOMODEL_USE_BUILTIN_XERCESC )
 
    # Tell the user what's happening.
-   message( STATUS "Building XercesC as part of the project" )
-
-   # Tell the user what's happening.
    if( COLOR_DEFS )
      message( STATUS "${BoldMagenta}'GEOMODEL_USE_BUILTIN_XERCESC' was set to 'true' ==> Building XercesC as part of the project${ColourReset}" )
    else()

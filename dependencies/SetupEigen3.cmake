@@ -12,7 +12,11 @@ option( GEOMODEL_USE_BUILTIN_EIGEN3
 if( GEOMODEL_USE_BUILTIN_EIGEN3 )
 
    # Tell the user what's happening.
-   message( STATUS "Building Eigen3 as part of the project" )
+   if( COLOR_DEFS )
+       message( STATUS "${BoldMagenta}'GEOMODEL_USE_BUILTIN_EIGEN3' was set to 'true' ==> Building Eigen3 as part of the project${ColourReset}" )
+   else()
+       message( STATUS "'GEOMODEL_USE_BUILTIN_EIGEN3' was set to 'true' ==> Building Eigen3 as part of the project" )
+   endif()
 
    # Build/install Eigen3 using ExternalProject_Add(...).
    include( ExternalProject )
@@ -38,9 +42,20 @@ if( GEOMODEL_USE_BUILTIN_EIGEN3 )
       $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/Eigen3Install/include/eigen3>
       $<INSTALL_INTERFACE:include/eigen3> )
 
+  # Set up XercesC's imported target.
+  add_library( Eigen3::Eigen UNKNOWN IMPORTED )
+  set_target_properties( Eigen3::Eigen PROPERTIES
+      INTERFACE_INCLUDE_DIRECTORIES "${EIGEN_INCLUDE_DIR}"
+      IMPORTED_LOCATION "${EIGEN_INCLUDE_DIR}" )
+
+
+   
 else()
 
    # Just find an existing installation of Eigen3.
-   find_package( Eigen3 REQUIRED )
+   find_package( Eigen3 REQUIRED NO_MODULE )
+   if (TARGET Eigen3::Eigen)
+       message(STATUS "Eigen3 imported target FOUND. Version: ${Eigen3_VERSION}, Dir: ${EIGEN3_INCLUDE_DIR}")
+   endif (TARGET Eigen3::Eigen)
 
 endif()
