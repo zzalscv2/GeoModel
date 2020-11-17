@@ -894,7 +894,7 @@ void MyDetectorConstruction::ConstructSDandField()
 #ifdef G4ATLAS
           std::string m_integratorStepper = "AtlasRK4";
 #else
-          std::string m_integratorStepper = "DormandPrinceRK56";
+          std::string m_integratorStepper = "DormandPrince745";
           //or "ClassicalRK4"
 #endif
           std::cout<<"G4VERSION_NUMBER: "<<G4VERSION_NUMBER<<std::endl;
