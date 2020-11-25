@@ -23,7 +23,7 @@ MyRunAction::MyRunAction(bool isGeantino, G4String geantinoMapFilename) : G4User
 }
 
 MyRunAction::~MyRunAction() {
-    if(fIsGeantino)
+    //if(fIsGeantino)
         delete G4AnalysisManager::Instance();
 }
 
@@ -98,10 +98,39 @@ void MyRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
         }
         
     }
+    //Create step histograms only if not geantino simulation
+    else
+    {
+        //here create the "DEFAULT ONES"
+        // Create analysis manager
+        G4AnalysisManager* analysisManager = G4AnalysisManager::Instance();
+        if (isMaster) {
+        fMasterAnalysisManager = analysisManager;
+        G4cout<<"MyRunAction::BeginOfRunAction, created MASTER istance of the G4AnalysisManager: "<<fMasterAnalysisManager<<G4endl;
+                   
+        }
+            
+        G4cout<<"MyRunAction::BeginOfRunAction, created WORKER istance of the G4AnalysisManager: "<<analysisManager<<G4endl;
+            
+        G4cout << "Using G4AnalysisManager type: " << analysisManager->GetType() << G4endl;
+        analysisManager->SetVerboseLevel(1);
+           
+        G4String histoFileName = "Histo.root"; //TO DO : customizable
+        // Open output root file
+        G4cout<<"\n\nBeginOfRunAction: \n...create a root file using the G4AnalysisManager" << G4endl;
+        if (!analysisManager->OpenFile(histoFileName)){
+                G4cout<<"\nBeginOfRunAction ERROR: File cannot be opened!"<<G4endl;
+                exit(-1);
+            } else
+                G4cout<<"\n...output File "<<histoFileName<<" opened!"<<G4endl;
+            
+        ///There are no global/default histograms to create
+        
+    }
     
     if (isMaster) {
         
-        //G4cout<<"\nBeginOfRunAction isMaster, and fMasterAnalysisManager: "<<fMasterAnalysisManager<<G4endl;
+        G4cout<<"\nBeginOfRunAction isMaster, and fMasterAnalysisManager: "<<fMasterAnalysisManager<<G4endl;
         
         std::vector<G4Region*>* regionVect =  G4RegionStore::GetInstance();
         int numRegions = regionVect->size();
@@ -141,7 +170,7 @@ void MyRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
         fTimer = new G4Timer();
         fTimer->Start();
     }
-    //else G4cout<<"BeginOfRunAction isWorker, and fMasterAnalysisManager: "<<fMasterAnalysisManager<<G4endl;
+    else G4cout<<"BeginOfRunAction isWorker, and fMasterAnalysisManager: "<<fMasterAnalysisManager<<G4endl;
 }
 
 
@@ -155,6 +184,20 @@ void MyRunAction::EndOfRunAction(const G4Run*) {
             G4cout<<"\n\n EndOfRunAction, writing output file: "<<analysisManager->GetFileName() << G4endl;
             analysisManager->Write();
             G4cout<<"... closing output file: "<<analysisManager->GetFileName() << G4endl;
+            analysisManager->CloseFile();
+            G4cout<<"Output File successfully saved and closed! " << G4endl;
+        }
+        
+    }
+    //Histogram stepping action TO DO: remove duplication of code?
+    else {
+        
+        auto analysisManager= G4AnalysisManager::Instance();
+        //Finalize analysisManager and Write out file
+        if (analysisManager->IsOpenFile()){
+            G4cout<<"\n\n EndOfRunAction, writing output file: "<<analysisManager->GetFileName() << G4endl;
+            analysisManager->Write();
+            G4cout<<"... closing histogramming step file: "<<analysisManager->GetFileName() << G4endl;
             analysisManager->CloseFile();
             G4cout<<"Output File successfully saved and closed! " << G4endl;
         }

@@ -61,7 +61,7 @@ void MyActionInitialization::Build() const {
           MyEventAction* evtact = new MyEventAction();
           SetUserAction(evtact);
           SetUserAction(new MyTrackingAction(evtact));
-          SetUserAction(new MySteppingAction(evtact));
+          SetUserAction(new MySteppingAction(evtact, runact));
           
       }
       else
