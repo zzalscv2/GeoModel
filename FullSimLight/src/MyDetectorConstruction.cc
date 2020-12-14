@@ -43,6 +43,7 @@
 #if G4VERSION_NUMBER >= 1060
 #include "G4InterpolationDriver.hh"
 #endif
+#include "SwitchingFieldManager.hh"
 
 
 // **** INCLUDES for GeoModel
@@ -118,6 +119,7 @@ MyDetectorConstruction::MyDetectorConstruction() : fWorld(nullptr), fDetectorMes
   fDetectorMessenger   = new MyDetectorMessenger(this);
   fRunOverlapCheck     = false;
   fDumpGDML            = false;
+  fSwitchFieldManager  = false;
   fReportFileName      = "gmclash_report.json";
   fMinStep             = 1.0e-2;
   fField.Put(0);
@@ -852,8 +854,14 @@ void MyDetectorConstruction::ConstructSDandField()
           fField.Put(g4Field);
         
           //This is thread-local
-          G4FieldManager* fieldMgr =
-          G4TransportationManager::GetTransportationManager()->GetFieldManager();
+          G4FieldManager* fieldMgr;
+          if (fSwitchFieldManager){
+              fieldMgr = new SwitchingFieldManager(g4Field);
+              
+          }
+          else
+              fieldMgr = G4TransportationManager::GetTransportationManager()->GetFieldManager();
+          
           G4cout<< "DeltaStep "<<fieldMgr->GetDeltaOneStep()/mm <<"mm" <<G4endl;
           //G4ChordFinder *pChordFinder = new G4ChordFinder(mymagField);
         
@@ -870,9 +878,10 @@ void MyDetectorConstruction::ConstructSDandField()
         
           fieldMgr->SetDetectorField(fField.Get());
           fieldMgr->CreateChordFinder(fField.Get());
+          fWorld->GetLogicalVolume()->SetFieldManager(fieldMgr, true);
 //#endif
           
-      }
+      } else std::cout<<"MyDetectorConstruction: the field is ZERO"<<std::endl;
       
     
   }
