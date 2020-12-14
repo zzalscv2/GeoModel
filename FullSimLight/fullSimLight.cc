@@ -35,6 +35,7 @@ static G4String     geometryFileName   ;
 static std::string  parMacroFileName   = "";
 static std::string  parPhysListName    = "FTFP_BERT";
 static bool         parRunOverlapCheck = false;
+static bool         parSwitchField     = false;
 
 void GetInputArguments(int argc, char** argv);
 void Help();
@@ -52,6 +53,7 @@ int main(int argc, char** argv) {
     << "   Performance mode   =  " << parIsPerformance                << G4endl
     << "   Geometry file      =  " << geometryFileName                << G4endl
     << "   Run Overlap Check  =  " << parRunOverlapCheck              << G4endl
+    << "   Switch Field       =  " << parSwitchField                  << G4endl
     << " ===================================================== "      << G4endl;
     
     G4Timer myTotalCPUTimer;
@@ -85,6 +87,7 @@ int main(int argc, char** argv) {
     if (parRunOverlapCheck) detector->SetRunOverlapCheck(true);
         
     detector->SetGeometryFileName (geometryFileName);
+    detector->SetSwitchFieldManager(parSwitchField);
     runManager->SetUserInitialization(detector);
   
     // 2. Physics list
@@ -133,6 +136,7 @@ static struct option options[] = {
     {"geometry file name       "  , required_argument, 0, 'g'},
     {"pythia primary generator "  , required_argument, 0, 'P'},
     {"overlap geometry check   "  , no_argument      , 0, 'o'},
+    {"switch field             "  , no_argument      , 0, 's'},
     {"help"                       , no_argument      , 0, 'h'},
     {0, 0, 0, 0}
 };
@@ -167,7 +171,7 @@ void GetInputArguments(int argc, char** argv) {
   }
   while (true) {
    int c, optidx = 0;
-   c = getopt_long(argc, argv, "P:pm:f:g:oh", options, &optidx);
+   c = getopt_long(argc, argv, "P:pm:f:sg:oh", options, &optidx);
    if (c == -1)
      break;
    //
@@ -199,6 +203,9 @@ void GetInputArguments(int argc, char** argv) {
      break;
    case 'o':
      parRunOverlapCheck = true;
+     break;
+   case 's':
+     parSwitchField = true;
      break;
    case 'h':
      Help();

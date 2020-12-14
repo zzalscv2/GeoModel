@@ -38,6 +38,7 @@ public:
   void SetReportFileName(const G4String &reportFileName)     { fReportFileName = reportFileName; }
   void SetOutputGDMLFileName(const G4String &outputGDMLFileName)     { fOutputGDMLFileName = outputGDMLFileName; }
   void SetDumpGDML(const bool dumpGDML)              {fDumpGDML=dumpGDML;}
+  void SetSwitchFieldManager(const bool switchField) {fSwitchFieldManager=switchField;}
 
   /// Common method to construct a driver with a stepper of requested type.
   G4VIntegrationDriver*
@@ -84,6 +85,7 @@ private:
   static G4double gFieldValue;
   G4bool   fRunOverlapCheck;
   G4bool   fDumpGDML;
+  G4bool   fSwitchFieldManager;
   G4double fMinStep;
   G4String fGeometryFileName;
   G4String fReportFileName;
