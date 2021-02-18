@@ -38,6 +38,9 @@ class SwitchingFieldManager : public G4FieldManager
     G4double  m_Zmax = 1000;
     G4int counterON = 0;
     G4int counterOFF = 0;
+    G4int counterNothingOutside = 0;
+    G4int counterNothingInside = 0;
+    G4int counterWTF = 0;
     G4int counterFieldExist = 0;
     G4int counterFieldNotExist = 0;
 };
