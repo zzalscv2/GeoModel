@@ -474,6 +474,15 @@ ubu-gm-fullsimlight-customxercesc-builtinjson:
   allow_failure: true
 
 
+
+### UBUNTU BUILD JOBS
+cc7-coin:
+  <<: *cc7-job
+  <<: *coin-job
+  stage: step-A
+
+
+
 ### Documentation
 
 docs-build:
