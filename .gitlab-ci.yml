@@ -68,8 +68,11 @@ variables:
   rules:
     - when: always
   before_script:
-    - yum -y install cmake glibc-devel which wget unzip gcc gcc-c++
+    - yum -y install cmake glibc-devel which wget unzip
     - set +e && source CI/setup_lcg.sh; set -e
+    - which g++
+    - which gcc
+    - cmake --version
   image: cern/cc7-base
 
 
