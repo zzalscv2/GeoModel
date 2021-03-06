@@ -472,12 +472,17 @@ ubu-gm-fullsimlight-customxercesc-builtinjson:
 
 
 
-### UBUNTU BUILD JOBS
+### CC7 (CERN Centos7) BUILD JOBS
 cc7-coin:
   <<: *cc7-job
   <<: *coin-job
   stage: step-A
 
+cc7-soqt:
+  <<: *cc7-job
+  <<: *soqt-job
+  stage: step-B
+  needs: ["cc7-coin"]
 
 
 ### Documentation
