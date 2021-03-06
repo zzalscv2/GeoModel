@@ -73,6 +73,9 @@ variables:
     - which g++
     - which gcc
     - cmake --version
+    - wget https://cmake.org/files/v3.14/cmake-3.14.7-Linux-x86_64.tar.gz
+    - tar -C /usr/local --strip-components=1 --no-same-owner -xvf cmake-*-Linux-x86_64.tar.gz
+    - rm cmake-*-Linux-x86_64.tar.gz
   image: cern/cc7-base
 
 
