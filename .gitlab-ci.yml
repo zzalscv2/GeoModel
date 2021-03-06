@@ -68,7 +68,7 @@ variables:
   rules:
     - when: always
   before_script:
-    - yum -y install cmake glibc-devel which wget unzip make
+    - yum -y install cmake glibc-devel which wget unzip make freeglut-devel
     - set +e && source CI/setup_lcg.sh; set -e
     - which g++
     - which gcc
