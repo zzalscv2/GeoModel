@@ -77,6 +77,7 @@ variables:
     - tar -C /usr/local --strip-components=1 --no-same-owner -xvf cmake-*-Linux-x86_64.tar.gz
     - rm cmake-*-Linux-x86_64.tar.gz
     - ls /usr/local/bin/cmake
+    - export PATH=/usr/local/bin:$PATH
     - /usr/local/bin/cmake --version
     - cmake --version
   image: cern/cc7-base
