@@ -49,7 +49,7 @@ variables:
 .ubuntu-template-job-default: &ubuntu-job
   <<: *ubuntu-job-base
   before_script:
-    - apt-get update -qq && apt-get install -y -qq git wget unzip build-essential freeglut3-dev libboost-all-dev qt5-default mercurial libeigen3-dev libsqlite3-dev
+    - apt-get update -qq && apt-get install -y -qq git wget unzip build-essential freeglut3-dev libboost-all-dev qt5-default libeigen3-dev libsqlite3-dev
     - wget https://cmake.org/files/v3.14/cmake-3.14.7-Linux-x86_64.tar.gz
     - tar -C /usr/local --strip-components=1 --no-same-owner -xvf cmake-*-Linux-x86_64.tar.gz
     - rm cmake-*-Linux-x86_64.tar.gz
@@ -68,7 +68,7 @@ variables:
   rules:
     - when: always
   before_script:
-    - yum -y install glibc-devel which wget unzip make freeglut-devel
+    - yum -y install glibc-devel which wget unzip make freeglut-devel openssl-devel cryptopp-devel 
     - set +e && source CI/setup_lcg.sh; set -e
     - which g++
     - which gcc
