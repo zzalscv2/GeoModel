@@ -364,7 +364,6 @@ ubu-gm-base-builtin:
   stage: step-A
   variables:
     CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_EXTRA_FLAGS: -DGEOMODEL_USE_BUILTIN_JSON=TRUE -DGEOMODEL_USE_BUILTIN_XERCESC=TRUE
 
 ubu-gm-tools-builtin:
   <<: *ubuntu-job
@@ -497,7 +496,6 @@ cc7-gm-base-builtin:
   stage: step-A
   variables:
     CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_EXTRA_FLAGS: -DGEOMODEL_USE_BUILTIN_JSON=TRUE -DGEOMODEL_USE_BUILTIN_XERCESC=TRUE
 
 cc7-gm-tools-builtin:
   <<: *cc7-job
