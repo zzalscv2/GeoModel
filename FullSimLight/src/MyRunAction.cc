@@ -18,12 +18,12 @@
 
 G4AnalysisManager* MyRunAction::fMasterAnalysisManager = nullptr;
 
-MyRunAction::MyRunAction(bool isGeantino, G4String geantinoMapFilename) : G4UserRunAction(), fIsPerformance(false), fIsGeantino(isGeantino), fRun(nullptr), fTimer(nullptr), fGeantinoMapsFilename(geantinoMapFilename){
+MyRunAction::MyRunAction(bool isGeantino, G4String geantinoMapFilename, bool isStepStats, G4String stepStatsFilename) : G4UserRunAction(), fIsPerformance(false), fIsGeantino(isGeantino), fIsStepStats(isStepStats), fRun(nullptr), fTimer(nullptr), fGeantinoMapsFilename(geantinoMapFilename), fStepStatsFilename(stepStatsFilename){
     
 }
 
 MyRunAction::~MyRunAction() {
-    if(fIsGeantino)
+    if(fIsGeantino || fIsStepStats)
         delete G4AnalysisManager::Instance();
 }
 
@@ -97,6 +97,39 @@ void MyRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
             analysisManager->SetP1YAxisTitle(fEtaInt_id,"Interaction Length #lambda");
         }
         
+    }
+
+    if(fIsStepStats)
+    {
+        // Create analysis manager
+        G4AnalysisManager* analysisManager = G4AnalysisManager::Instance();
+        if (isMaster) {
+            fMasterAnalysisManager = analysisManager;
+            //G4cout<<"MyRunAction::BeginOfRunAction, created MASTER istance of the G4AnalysisManager: "<<fMasterAnalysisManager<<G4endl;
+            
+        }
+        //else
+        //    G4cout<<"MyRunAction::BeginOfRunAction, created WORKER istance of the G4AnalysisManager: "<<analysisManager<<G4endl;
+        
+        G4cout << "Using G4AnalysisManager type: " << analysisManager->GetType() << G4endl;
+        analysisManager->SetVerboseLevel(1);
+        
+        // Open output root file
+        G4cout<<"\n\nBeginOfRunAction: \n...create a root file using the G4AnalysisManager" << G4endl;
+        if (!analysisManager->OpenFile(fStepStatsFilename)){
+            G4cout<<"\nBeginOfRunAction ERROR: File cannot be opened!"<<G4endl;
+            exit(-1);
+        } else
+            G4cout<<"\n...output File "<<fStepStatsFilename<<" opened!"<<G4endl;
+        
+        const char* stepHeatMapName = "ZRSteps";
+        if(analysisManager->GetH2Id(stepHeatMapName, false) < 0) {
+            fStepHeatMap_id = analysisManager->CreateH2(stepHeatMapName,stepHeatMapName,1000,-25000.,25000.,2000,0.,15000.);
+            // G4cout<<"MyRunAction::BeginOfRunAction: G4AnalysisManager Created ZRSteps 2DHistogram with name: "<<stepHeatMapName<< " and  with id: "<<fStepHeatMap_id<<G4endl;
+            analysisManager->SetH2XAxisTitle(fStepHeatMap_id,"Z[mm]");
+            analysisManager->SetH2YAxisTitle(fStepHeatMap_id,"R[mm]");
+            analysisManager->SetH2ZAxisTitle(fStepHeatMap_id,"NumberOfSteps");
+        }
     }
     
     if (isMaster) {

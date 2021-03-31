@@ -16,7 +16,7 @@ class MyRunAction: public G4UserRunAction {
 
 public:
 
-  MyRunAction(bool isGeantino, G4String geantinoMapsFileName="geantinoMaps.root");
+  MyRunAction(bool isGeantino, G4String geantinoMapsFileName="geantinoMaps.root", bool isStepStats=false, G4String stepStatsFilename="stepStats.root");
   virtual ~MyRunAction();
 
   virtual G4Run* GenerateRun();
@@ -28,9 +28,11 @@ public:
 private:
   G4bool       fIsPerformance;
   G4bool       fIsGeantino;
+  G4bool       fIsStepStats;
   MyRun*       fRun;
   G4Timer*     fTimer;
   G4String     fGeantinoMapsFilename;
+  G4String     fStepStatsFilename;
   
 
     //TO DO: make private and add Get methods
@@ -45,6 +47,8 @@ public:
     int fEtaRad_id;
     // ID of the Eta IntLen 1D Profile
     int fEtaInt_id;
+    // ID of the ZRSteps 2D Histogram
+    int fStepHeatMap_id;
 };
 
 #endif
