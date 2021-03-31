@@ -25,6 +25,7 @@ G4int            MyPrimaryGeneratorAction::gNumPrimaryPerEvt(-1);
 G4double         MyPrimaryGeneratorAction::gPrimaryEnergy(-1.);
 std::string      MyPrimaryGeneratorAction::gPrimaryType("");
 G4ThreeVector    MyPrimaryGeneratorAction::gPrimaryDir(0.,0.,0.);
+G4ThreeVector    MyPrimaryGeneratorAction::gPrimaryPos(0.,0.,0.);
 
 
 // These are the particle types that can be used as primary beam particle, on a event-by-event based.
@@ -88,6 +89,7 @@ void MyPrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent) {
       fPrimaryParticleDirection = G4RandomDirection();
     }
     // Beam position: always the origin i.e. [0,0,0].
+    // unless specified by user via SetPrimaryPosition
     //
     // Set the particle gun
     G4ParticleDefinition* pDef = fParticleTable->FindParticle(fPrimaryParticleName);
@@ -134,6 +136,12 @@ void  MyPrimaryGeneratorAction::SetPrimaryDirection(const G4ThreeVector &pdir) {
   fIsUserPrimaryDir         = true;
 }
 
+void  MyPrimaryGeneratorAction::SetPrimaryPosition(const G4ThreeVector &ppos) {
+  fPrimaryParticlePosition = ppos;
+  gPrimaryPos = fPrimaryParticlePosition;
+  fIsUserPrimaryPos         = true;
+}
+
 G4int MyPrimaryGeneratorAction::GetPrimaryTypeIndex(const G4String& pname) {
   G4int indx = gPrimaryNameToIndexMap.find(pname)->second;
   return indx;
@@ -161,6 +169,11 @@ void  MyPrimaryGeneratorAction::Print() {
   } else {
     str += "     Primary energy        : " + std::to_string(gPrimaryEnergy/GeV) + " [GeV] \n";
   }
+  G4String spos= "[";
+  spos += std::to_string(gPrimaryPos.x()) + ", "
+        + std::to_string(gPrimaryPos.y()) + ", "
+        + std::to_string(gPrimaryPos.x()) + "]\n";
+    str += "     Primary position     : " + spos;
   if (gPrimaryDir.mag()==0.) {
     str += "     Primary direction     : isotropic for each primary \n";
   } else {

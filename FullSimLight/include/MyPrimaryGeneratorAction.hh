@@ -26,6 +26,7 @@ public:
   void SetPrimaryEnergy(G4double ekin);
   void SetPrimaryName(const G4String& pname);
   void SetPrimaryDirection(const G4ThreeVector &pdir);
+  void SetPrimaryPosition(const G4ThreeVector &ppos);
 
   static void   Print();
   static G4int  GetNumberOfPrimaryTypes()  {  return gNumberCandidateParticles; }
@@ -49,11 +50,13 @@ private:
   static G4double          gPrimaryEnergy;
   static std::string       gPrimaryType;
   static G4ThreeVector     gPrimaryDir;
+  static G4ThreeVector     gPrimaryPos;
 
 
   G4bool                   fIsUserNumPrimaryPerEvt;
   G4bool                   fIsUserPrimaryType;
   G4bool                   fIsUserPrimaryDir;
+  G4bool                   fIsUserPrimaryPos;
   G4bool                   fIsUserPrimaryEnergy;
 
   G4int                    fNumPrimaryPerEvt;
