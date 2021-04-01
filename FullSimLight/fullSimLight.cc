@@ -36,6 +36,7 @@ static std::string  parMacroFileName   = "";
 static std::string  parPhysListName    = "FTFP_BERT";
 static bool         parRunOverlapCheck = false;
 static bool         parSwitchField     = false;
+static bool         parStepStats       = false;
 
 void GetInputArguments(int argc, char** argv);
 void Help();
@@ -48,12 +49,13 @@ int main(int argc, char** argv) {
     
     G4cout
     << " =============== Running FullSimLight ================ "      << G4endl
-    << "   Physics list name  =  " << parPhysListName                 << G4endl
-    << "   Geant4 macro       =  " << parMacroFileName                << G4endl
-    << "   Performance mode   =  " << parIsPerformance                << G4endl
-    << "   Geometry file      =  " << geometryFileName                << G4endl
-    << "   Run Overlap Check  =  " << parRunOverlapCheck              << G4endl
-    << "   Switch Field       =  " << parSwitchField                  << G4endl
+    << "   Physics list name        =  " << parPhysListName           << G4endl
+    << "   Geant4 macro             =  " << parMacroFileName          << G4endl
+    << "   Performance mode         =  " << parIsPerformance          << G4endl
+    << "   Geometry file            =  " << geometryFileName          << G4endl
+    << "   Run Overlap Check        =  " << parRunOverlapCheck        << G4endl
+    << "   Switch Field             =  " << parSwitchField            << G4endl
+    << "   Collect Step Statistics  =  " << parStepStats              << G4endl
     << " ===================================================== "      << G4endl;
     
     G4Timer myTotalCPUTimer;
@@ -104,7 +106,9 @@ int main(int argc, char** argv) {
     }
   
     // 3. User action
-    runManager->SetUserInitialization(new MyActionInitialization(parIsPerformance));
+    G4String stepStatsFilename = "stepStats_FieldOn.root";
+    if (parSwitchField) stepStatsFilename = "stepStats_FieldOff.root";
+    runManager->SetUserInitialization(new MyActionInitialization(parIsPerformance, false, std::string(), parStepStats, stepStatsFilename));
   
     // 4. Run the simulation in batch mode
     G4UImanager* UI = G4UImanager::GetUIpointer();
@@ -137,6 +141,7 @@ static struct option options[] = {
     {"pythia primary generator "  , required_argument, 0, 'P'},
     {"overlap geometry check   "  , no_argument      , 0, 'o'},
     {"switch field             "  , no_argument      , 0, 's'},
+    {"collect step stats       "  , no_argument      , 0, 't'},
     {"help"                       , no_argument      , 0, 'h'},
     {0, 0, 0, 0}
 };
@@ -171,7 +176,7 @@ void GetInputArguments(int argc, char** argv) {
   }
   while (true) {
    int c, optidx = 0;
-   c = getopt_long(argc, argv, "P:pm:f:sg:oh", options, &optidx);
+   c = getopt_long(argc, argv, "P:pm:f:stg:oh", options, &optidx);
    if (c == -1)
      break;
    //
@@ -206,6 +211,9 @@ void GetInputArguments(int argc, char** argv) {
      break;
    case 's':
      parSwitchField = true;
+     break;
+   case 't':
+     parStepStats = true;
      break;
    case 'h':
      Help();

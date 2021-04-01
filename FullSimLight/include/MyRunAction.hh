@@ -16,14 +16,15 @@ class MyRunAction: public G4UserRunAction {
 
 public:
 
-  MyRunAction(bool isGeantino, G4String geantinoMapsFileName="geantinoMaps.root", bool isStepStats=false, G4String stepStatsFilename="stepStats.root");
+  MyRunAction(bool isGeantino, bool isStepStats, G4String geantinoMapsFileName="geantinoMaps.root", G4String stepStatsFilename="stepStats.root");
   virtual ~MyRunAction();
 
   virtual G4Run* GenerateRun();
   virtual void BeginOfRunAction(const G4Run* aRun);
   virtual void EndOfRunAction(const G4Run* aRun);
 
-  void    SetPerformanceFlag(G4bool val) { fIsPerformance=val;   }
+  void SetPerformanceFlag(G4bool val) { fIsPerformance=val;   }
+  bool getIsStepStats() { return fIsStepStats; }
 
 private:
   G4bool       fIsPerformance;
@@ -49,6 +50,9 @@ public:
     int fEtaInt_id;
     // ID of the ZRSteps 2D Histogram
     int fStepHeatMap_id;
+    // ID of the ESteps 1D Histogram
+    int fStepKinetic_id;
+
 };
 
 #endif

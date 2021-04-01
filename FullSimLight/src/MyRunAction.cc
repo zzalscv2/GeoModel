@@ -18,7 +18,7 @@
 
 G4AnalysisManager* MyRunAction::fMasterAnalysisManager = nullptr;
 
-MyRunAction::MyRunAction(bool isGeantino, G4String geantinoMapFilename, bool isStepStats, G4String stepStatsFilename) : G4UserRunAction(), fIsPerformance(false), fIsGeantino(isGeantino), fIsStepStats(isStepStats), fRun(nullptr), fTimer(nullptr), fGeantinoMapsFilename(geantinoMapFilename), fStepStatsFilename(stepStatsFilename){
+MyRunAction::MyRunAction(bool isGeantino, bool isStepStats, G4String geantinoMapFilename, G4String stepStatsFilename) : G4UserRunAction(), fIsPerformance(false), fIsGeantino(isGeantino), fIsStepStats(isStepStats), fRun(nullptr), fTimer(nullptr), fGeantinoMapsFilename(geantinoMapFilename), fStepStatsFilename(stepStatsFilename){
     
 }
 
@@ -106,7 +106,6 @@ void MyRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
         if (isMaster) {
             fMasterAnalysisManager = analysisManager;
             //G4cout<<"MyRunAction::BeginOfRunAction, created MASTER istance of the G4AnalysisManager: "<<fMasterAnalysisManager<<G4endl;
-            
         }
         //else
         //    G4cout<<"MyRunAction::BeginOfRunAction, created WORKER istance of the G4AnalysisManager: "<<analysisManager<<G4endl;
@@ -116,19 +115,26 @@ void MyRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
         
         // Open output root file
         G4cout<<"\n\nBeginOfRunAction: \n...create a root file using the G4AnalysisManager" << G4endl;
-        if (!analysisManager->OpenFile(fStepStatsFilename)){
+        if (!analysisManager->OpenFile(fStepStatsFilename)) {
             G4cout<<"\nBeginOfRunAction ERROR: File cannot be opened!"<<G4endl;
             exit(-1);
-        } else
+        }
+        else
             G4cout<<"\n...output File "<<fStepStatsFilename<<" opened!"<<G4endl;
         
         const char* stepHeatMapName = "ZRSteps";
         if(analysisManager->GetH2Id(stepHeatMapName, false) < 0) {
             fStepHeatMap_id = analysisManager->CreateH2(stepHeatMapName,stepHeatMapName,1000,-25000.,25000.,2000,0.,15000.);
-            // G4cout<<"MyRunAction::BeginOfRunAction: G4AnalysisManager Created ZRSteps 2DHistogram with name: "<<stepHeatMapName<< " and  with id: "<<fStepHeatMap_id<<G4endl;
-            analysisManager->SetH2XAxisTitle(fStepHeatMap_id,"Z[mm]");
-            analysisManager->SetH2YAxisTitle(fStepHeatMap_id,"R[mm]");
-            analysisManager->SetH2ZAxisTitle(fStepHeatMap_id,"NumberOfSteps");
+            analysisManager->SetH2XAxisTitle(fStepHeatMap_id,"Z [mm]");
+            analysisManager->SetH2YAxisTitle(fStepHeatMap_id,"R [mm]");
+            analysisManager->SetH2ZAxisTitle(fStepHeatMap_id,"Steps");
+        }
+
+        const char* stepKineticName = "ESteps";
+        if(analysisManager->GetH1Id(stepKineticName, false) < 0) {
+            fStepKinetic_id = analysisManager->CreateH1(stepKineticName,stepKineticName,1000,-9,7);
+            analysisManager->SetH1XAxisTitle(fStepKinetic_id, "log(pre-step kinetic energy [MeV])");
+            analysisManager->SetH1YAxisTitle(fStepKinetic_id, "Steps");
         }
     }
     
@@ -180,7 +186,7 @@ void MyRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
 
 void MyRunAction::EndOfRunAction(const G4Run*) {
     
-    if(fIsGeantino){
+    if(fIsGeantino || fIsStepStats){
         
         auto analysisManager= G4AnalysisManager::Instance();
         //Finalize analysisManager and Write out file

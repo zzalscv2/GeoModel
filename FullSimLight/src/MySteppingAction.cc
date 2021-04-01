@@ -2,14 +2,16 @@
 #include "MySteppingAction.hh"
 
 #include "MyEventAction.hh"
+#include "MyRunAction.hh"
 #include "MyTrackInformation.hh"
 #include "G4Step.hh"
 #include "G4ParticleDefinition.hh"
 #include "G4FieldManager.hh"
 #include "G4Field.hh"
+#include <cmath>
 
 
-MySteppingAction::MySteppingAction(MyEventAction* evtact) : G4UserSteppingAction(), fEventAction(evtact) {}
+MySteppingAction::MySteppingAction(MyEventAction* evtact, MyRunAction* runact) : G4UserSteppingAction(), fEventAction(evtact), fRunAction(runact) {}
 
 
 MySteppingAction::~MySteppingAction() {}
@@ -47,5 +49,34 @@ void MySteppingAction::UserSteppingAction(const G4Step* theStep) {
   }
   else 
   	std::cout<<"Field manager does NOT exist!"<<std::endl;
+  
   */
+
+  // Collect step statistics
+  G4bool doStepStats = fRunAction->getIsStepStats();
+  if (doStepStats) {
+    
+    // pre-step point
+    const G4StepPoint* PreStepPoint = theStep->GetPreStepPoint();
+    // post-step point
+    const G4StepPoint* PostStepPoint = theStep->GetPostStepPoint();
+    // pre-step position
+    const G4ThreeVector position = PreStepPoint->GetPosition();
+    const G4double rXY = position.rho();
+    const G4double Z = position.z();
+    // pre-step kinetic energy
+    const G4double stepKinetic = PreStepPoint->GetKineticEnergy();
+
+    // Fill histograms
+    auto analysisManager = G4AnalysisManager::Instance();
+    {
+      // Protect concurrent histo filling
+      static std::mutex mutex_instance;
+      std::lock_guard<std::mutex> lock(mutex_instance);
+
+      analysisManager->FillH2(fRunAction->fStepHeatMap_id, Z, rXY);
+      analysisManager->FillH1(fRunAction->fStepKinetic_id, log10(stepKinetic));
+    }
+  }
+
 }

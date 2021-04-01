@@ -7,7 +7,7 @@
 
 class MyActionInitialization : public G4VUserActionInitialization {
 public:
-  MyActionInitialization(bool isperformance=false, bool createGeantinoMaps=false, G4String geantinoMapsFilename="geantinoMaps.root");
+  MyActionInitialization(bool isperformance=false, bool createGeantinoMaps=false, G4String geantinoMapsFilename="geantinoMaps.root", bool createStepStats=false, G4String stepStatsFilename="stepStats.root");
   virtual ~MyActionInitialization();
 
   virtual void BuildForMaster() const;
@@ -15,6 +15,7 @@ public:
 
   void SetPerformanceModeFlag(bool val) { fIsPerformance = val; }
   void SetCreateGeantinoMaps (bool val) { fCreateGeantinoMaps = val; }
+  void SetCreateStepStats    (bool val) { fCreateStepStats = val; }
   void SetCreateEtaPhiMaps   (bool val) { fCreateEtaPhiMaps = val; }
   void SetCreateDetectorsMaps(bool val) { fCreateDetectorsMaps = val; }
   void SetCreateMaterialsMaps(bool val) { fCreateMaterialsMaps = val; }
@@ -32,6 +33,8 @@ private:
   bool fCreateMaterialsMaps;
   bool fCreateElementsMaps;
   G4String fGeantinoMapsFilename;
+  bool fCreateStepStats;
+  G4String fStepStatsFilename;
   G4double fRlimit;
   G4double fZlimit;
   G4double fXlimit;
