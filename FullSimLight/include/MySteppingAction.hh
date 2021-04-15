@@ -24,6 +24,10 @@ public:
 private:
   MyEventAction*	fEventAction;
   MyRunAction*		fRunAction;
+  int				fTrackID;
+  int				fBoundXings;
+  int				fNSteps;
+  G4double			fInitStepKinetic;
 };
 
 #endif

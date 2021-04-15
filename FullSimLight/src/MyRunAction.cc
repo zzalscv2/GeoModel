@@ -124,7 +124,7 @@ void MyRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
         
         const char* stepHeatMapName = "ZRSteps";
         if(analysisManager->GetH2Id(stepHeatMapName, false) < 0) {
-            fStepHeatMap_id = analysisManager->CreateH2(stepHeatMapName,stepHeatMapName,1000,-25000.,25000.,2000,0.,15000.);
+            fStepHeatMap_id = analysisManager->CreateH2(stepHeatMapName,stepHeatMapName,1600,-4000.,4000.,2000,0.,5000.);
             analysisManager->SetH2XAxisTitle(fStepHeatMap_id,"Z [mm]");
             analysisManager->SetH2YAxisTitle(fStepHeatMap_id,"R [mm]");
             analysisManager->SetH2ZAxisTitle(fStepHeatMap_id,"Steps");
@@ -133,8 +133,43 @@ void MyRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
         const char* stepKineticName = "ESteps";
         if(analysisManager->GetH1Id(stepKineticName, false) < 0) {
             fStepKinetic_id = analysisManager->CreateH1(stepKineticName,stepKineticName,1000,-9,7);
-            analysisManager->SetH1XAxisTitle(fStepKinetic_id, "log(pre-step kinetic energy [MeV])");
+            analysisManager->SetH1XAxisTitle(fStepKinetic_id, "log( pre-step kinetic energy [MeV] )");
             analysisManager->SetH1YAxisTitle(fStepKinetic_id, "Steps");
+        }
+
+        const char* stepLengthName = "LSteps";
+        if(analysisManager->GetH1Id(stepLengthName, false) < 0) {
+            fStepLength_id = analysisManager->CreateH1(stepLengthName,stepLengthName,1000,-12,4);
+            analysisManager->SetH1XAxisTitle(fStepLength_id, "log( step length [mm] )");
+            analysisManager->SetH1YAxisTitle(fStepLength_id, "Steps");
+        }
+
+        const char* trackInitKineticName = "InitETracks";
+        if(analysisManager->GetH1Id(trackInitKineticName, false) < 0) {
+            fInitTrackKinetic_id = analysisManager->CreateH1(trackInitKineticName,trackInitKineticName,1000,-9,7);
+            analysisManager->SetH1XAxisTitle(fInitTrackKinetic_id, "log( initial kinetic energy [MeV] )");
+            analysisManager->SetH1YAxisTitle(fInitTrackKinetic_id, "Tracks");
+        }
+
+        const char* numOfStepsName = "NumOfSteps";
+        if(analysisManager->GetH1Id(numOfStepsName, false) < 0) {
+            fNumOfSteps_id = analysisManager->CreateH1(numOfStepsName,numOfStepsName,10000,0.5,10000.5);
+            analysisManager->SetH1XAxisTitle(fNumOfSteps_id, "Number of steps");
+            analysisManager->SetH1YAxisTitle(fNumOfSteps_id, "Tracks");
+        }
+
+        const char* numOfStepsPerInitEName = "NumOfStepsPerInitE";
+        if(analysisManager->GetH1Id(numOfStepsPerInitEName, false) < 0) {
+            fNumOfStepsPerInitE_id = analysisManager->CreateH1(numOfStepsPerInitEName,numOfStepsPerInitEName,1000,-9,7);
+            analysisManager->SetH1XAxisTitle(fNumOfStepsPerInitE_id, "log( step-weighted initial kinetic energy [MeV] )");
+            analysisManager->SetH1YAxisTitle(fNumOfStepsPerInitE_id, "Tracks");
+        }
+
+        const char* numOfBoundXingsName = "NumOfBoundXings";
+        if(analysisManager->GetH1Id(numOfBoundXingsName, false) < 0) {
+            fNumOfBoundXings_id = analysisManager->CreateH1(numOfBoundXingsName,numOfBoundXingsName,1000,0.5,1000.5);
+            analysisManager->SetH1XAxisTitle(fNumOfBoundXings_id, "Number of boundary crossings");
+            analysisManager->SetH1YAxisTitle(fNumOfBoundXings_id, "Tracks");
         }
     }
     

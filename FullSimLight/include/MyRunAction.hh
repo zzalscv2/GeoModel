@@ -52,6 +52,16 @@ public:
     int fStepHeatMap_id;
     // ID of the ESteps 1D Histogram
     int fStepKinetic_id;
+    // ID of the LSteps 1D Histogram
+    int fStepLength_id;
+    // ID of the InitETracks 1D Histogram
+    int fInitTrackKinetic_id;
+    // ID of the NumOfSteps 1D Histogram
+    int fNumOfSteps_id;
+    // ID of the numOfStepsPerInitE 1D Histogram
+    int fNumOfStepsPerInitE_id;
+    // ID of the numOfBoundXings 1D Histogram
+    int fNumOfBoundXings_id;
 
 };
 

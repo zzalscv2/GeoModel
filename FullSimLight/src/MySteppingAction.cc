@@ -66,6 +66,31 @@ void MySteppingAction::UserSteppingAction(const G4Step* theStep) {
     const G4double Z = position.z();
     // pre-step kinetic energy
     const G4double stepKinetic = PreStepPoint->GetKineticEnergy();
+    // first step (after initial step)
+    if (theTrack->GetCurrentStepNumber() == 1) {
+      // save track ID in the first step
+      fTrackID = theTrack->GetTrackID();
+      // reset boundary crossings counter
+      fBoundXings = 0;
+      // initial kinetic energy
+      fInitStepKinetic = stepKinetic;
+    }
+
+    // check boundary crossings
+    bool boundaryXing = (not (theStep->GetTrack()->GetVolume() == theStep->GetTrack()->GetNextVolume()));
+    if (boundaryXing)
+      fBoundXings++;
+
+    // last step
+    if (theTrack->GetTrackStatus() == 2) {
+      // assert to check if we have the correct track
+      if (not (theTrack->GetTrackID() == fTrackID)) {
+        G4cout << "Track ID changed between the assumed first step and the last." << G4endl;
+        throw std::exception();
+      }
+      // number of steps
+      fNSteps = theTrack->GetCurrentStepNumber() + 1;
+    }
 
     // Fill histograms
     auto analysisManager = G4AnalysisManager::Instance();
@@ -74,8 +99,27 @@ void MySteppingAction::UserSteppingAction(const G4Step* theStep) {
       static std::mutex mutex_instance;
       std::lock_guard<std::mutex> lock(mutex_instance);
 
+      // steps in Z/R
       analysisManager->FillH2(fRunAction->fStepHeatMap_id, Z, rXY);
+      // step kinetic energy
       analysisManager->FillH1(fRunAction->fStepKinetic_id, log10(stepKinetic));
+      // step length
+      analysisManager->FillH1(fRunAction->fStepLength_id, log10(stepl));
+
+      // first step (after initial step)
+      if (theTrack->GetCurrentStepNumber() == 1)
+        analysisManager->FillH1(fRunAction->fInitTrackKinetic_id, log10(fInitStepKinetic));
+
+      // last step
+      if (theTrack->GetTrackStatus() == 2) {
+        // number of steps
+        analysisManager->FillH1(fRunAction->fNumOfSteps_id, fNSteps);
+        // number of steps vs initial energy
+        analysisManager->FillH1(fRunAction->fNumOfStepsPerInitE_id, log10(fInitStepKinetic), fNSteps);
+        // number of boundary crossings
+        analysisManager->FillH1(fRunAction->fNumOfBoundXings_id, fBoundXings);
+      }
+
     }
   }
 
