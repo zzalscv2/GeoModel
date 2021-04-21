@@ -1,7 +1,15 @@
 #include "GDMLInterface/volumeHandler.h"
 
+#include "GeoModelXMLParser/XercesParser.h"
+
+#include "GDMLInterface/replicaHandler.h"
+
+#include "GeoModelKernel/GeoTransform.h"
+
+
 volumeHandler::volumeHandler(std::string n, GDMLController* c): GDMLHandler(n,c) 
 {
+	new replicaHandler("replicavol",c);
 }
 
 void volumeHandler::ElementHandle() 
@@ -11,7 +19,7 @@ void volumeHandler::ElementHandle()
 	shape=nullptr;
 	name=getAttributeAsString("name");
 	//name=stripPointer(getAttributeAsString("name"));
-	//std::cout<<" this is volumeHandler: name "<<name<<std::endl;
+	std::cout<<" this is volumeHandler: name "<<name<<std::endl;
 
 	StopLoop(true);
 	xercesc::DOMNode *child;
@@ -23,29 +31,42 @@ void volumeHandler::ElementHandle()
 		if (child->getNodeType()==xercesc::DOMNode::ELEMENT_NODE) {
 			XercesParser::elementLoop(child);
 			XMLHandler *h=theController->XMLStore()->GetHandler(child);
-            if (h){
-                std::string nH=h->GetName();
-                //std::cout<<" handler name "<<nH<<std::endl;
-                if (nH=="materialref") {
-                    materialrefHandler* mH=dynamic_cast<materialrefHandler*>(h);
-                    if (!mH) std::cout<<" something is wrong! can not retrieve materialrefHandler!!!"<<std::endl;
-                    else material=mH->getMaterial();
-                }
-                else if (nH=="solidref") {
-                    solidrefHandler* sH=dynamic_cast<solidrefHandler*>(h);
-                    if (!sH) std::cout<<" something is wrong! can not retrieve solidrefHandler!!!"<<std::endl;
-                    else shape=sH->getSolid();
-                }
-                else if (nH=="physvol") {
-                    physvolHandler* pH=dynamic_cast<physvolHandler*>(h);
-                    if (!pH) std::cout<<" something is wrong! can not retrieve solidrefHandler!!!"<<std::endl;
-                    else
-                    {
-                        tempPhys.push_back(pH->getPhysicalVolume());
-                        tempTransform.push_back(pH->getTransform());
-                    }
-                }
-                else std::cout<<" handler name not defined "<<nH<<std::endl;
+            		if (h){
+                		std::string nH=h->GetName();
+                		//std::cout<<" handler name "<<nH<<std::endl;
+                		if (nH=="materialref") {
+                    			materialrefHandler* mH=dynamic_cast<materialrefHandler*>(h);
+                    			if (!mH) std::cout<<" something is wrong! can not retrieve materialrefHandler!!!"<<std::endl;
+                    			else material=mH->getMaterial();
+                		}
+                		else if (nH=="solidref") {
+                    			solidrefHandler* sH=dynamic_cast<solidrefHandler*>(h);
+                    			if (!sH) std::cout<<" something is wrong! can not retrieve solidrefHandler!!!"<<std::endl;
+                    			else shape=sH->getSolid();
+                		}
+                        else if (nH=="physvol") {
+                    			physvolHandler* pH=dynamic_cast<physvolHandler*>(h);
+                    			if (!pH) std::cout<<" something is wrong! can not retrieve solidrefHandler!!!"<<std::endl;
+                    			else
+                    			{
+                        			tempPhys.push_back(pH->getPhysicalVolume());
+                        			tempTransform.push_back(pH->getTransform());
+                    			}
+                		}
+				        else if (nH=="replicavol") {
+					        replicaHandler* rH=dynamic_cast<replicaHandler*>(h);
+					        if (!rH) std::cout<<" something is wrong! can not retrieve replicaHandler!!!"<<std::endl;
+					        else
+					        {
+						        std::cout<<" from replicaHandler: nCopies="<<rH->getNCopies()<<std::endl;
+						        for (int i=0;i<rH->getNCopies();i++)
+						        {
+						            tempPhys.push_back(rH->getPhysicalVolume());
+                                    tempTransform.push_back(rH->getTransform(i));
+						        }
+					        }
+				        }
+                        else std::cout<<" handler name not defined "<<nH<<std::endl;
             }
             
         } //else std::cout<<"WARNING: handler not defined.. continuing"<<std::endl;

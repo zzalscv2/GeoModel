@@ -1,4 +1,3 @@
-
 #ifndef atomHandler_H
 #define atomHandler_H
 
@@ -12,22 +11,10 @@
 
 class atomHandler:public GDMLHandler {
 public:
-	atomHandler(std::string n, GDMLController* c): GDMLHandler(n,c) {}
-	void ElementHandle() {
-		unit=value=atomic_weight=0;
-		unit=getAttributeAsDouble("unit", GeoModelKernelUnits::g/GeoModelKernelUnits::mole);
-		value=getAttributeAsDouble("value");
-		atomic_weight=unit*value;
-	}
-	void postLoopHandling()
-	{
-		XMLHandler* h=theController->XMLStore()->GetHandler(s_currentElement->getParentNode());
-		// if (h) std::cout<<h->GetName();
-		isotopeHandler* theParentHandler=dynamic_cast<isotopeHandler*> (h);
-		if (theParentHandler) theParentHandler->setAtomicWeight(atomic_weight);
-		//else std::cout<<" Help!!!! wrong type of Handler!!!!"<<std::endl;
-	}
-	double atomicWeight() {return atomic_weight;}
+	atomHandler(std::string n, GDMLController* c);
+	void ElementHandle();
+	void postLoopHandling();
+	double atomicWeight();
 private:
 	double unit;
 	double value;

@@ -4,37 +4,45 @@ site_author: ATLAS Collaboration & Contributors
 site_url: https://cern.ch/geomodel/home
 repo_name: GeoModel
 repo_url: https://gitlab.cern.ch/GeoModelDev/GeoModel
+site_author: geomodel-developers@cern.ch
 
 theme:
     name: material
 
 nav:
     - Home: 'index.md'
-    - Getting Started:
-        - 'Intro': 'start/index.md'
-        - 'Install Libraries & Tools': 'start/install.md'
-        - 'The Basic Concepts': 'start/basic_concepts.md'
-        - 'The Basic Building Blocks': 'start/basic_building_blocks.md'
-    - How To:
-        - 'Build a basic geometry': 'how/how_basic_geo_cpp.md'
-        - 'Build a simple detector': 'how/how_simple_detector_cpp.md'
-        - 'Dump the geometry with `dump-geo`': 'how/how_dump_geo.md'
-        - 'Load a geometry from a file': 'how/how_load_geo.md'
-        - 'Describe a geometry with a file': 'how/how_describe_geo_file.md'
-        - 'Build FullSimLight': 'how/how_build_fullsimlight.md'
-    - Papers & Presentations:
-        - 'Public': 'papers/public.md'
-        - 'Internal': 'papers/internal.md'
+    #- Getting Started:
+    - 'Install Libraries & Tools': 'start/install.md'
+    #    - 'The Basic Concepts': 'start/basic_concepts.md'
+    #   - 'The Basic Building Blocks': 'start/basic_building_blocks.md'
+    #- How To:
+    #    - 'Build a basic geometry': 'how/how_basic_geo_cpp.md'
+    #    - 'Build a simple detector': 'how/how_simple_detector_cpp.md'
+    #    - 'Dump the geometry with `dump-geo`': 'how/how_dump_geo.md'
+    #    - 'Load a geometry from a file': 'how/how_load_geo.md'
+    #    - 'Describe a geometry with a file': 'how/how_describe_geo_file.md'
     - GeoModel Components:
         - Kernel:
             - 'Overview': 'components/kernel/overview/index.md'
             - 'Class Reference': 'components/kernel/reference/index.md'
+              #- 'Box': 'components/kernel/reference/RCBase/GeoShape/GeoBox.md'
+    - FullSimLight tools:
+        - 'FullSimLight': 'fullsimlight/fullsimlight/index.md'
+        - 'GeoModelClash': 'fullsimlight/gmclash/index.md'
+        - 'GeoModelGeantino': 'fullsimlight/gmgeantino/index.md'
+        - 'GeoModel2GDML': 'fullsimlight/gm2gdml/index.md'
+    - FAQ: 'faq.md'
     - For Developers:
         - 'Build the Libraries and Tools': 'dev/index.md'
+        - 'Build FullSimLight': 'dev/build_fullsimlight.md'
         - 'Install single packages': 'dev/install-single-packages.md'
         - 'Troubleshooting': 'dev/troubleshooting.md'
         - 'Doxygen documentation': https://cern.ch/geomodel/doxygen
         - 'Contributing to the Documentation': 'dev/docs-contrib.md'
+        - 'Dev FAQ': 'dev/dev-faq.md'
+    - Papers & Presentations:
+        - 'Public': 'papers/public.md'
+        - 'Internal': 'papers/internal.md'
     - Team & History: 'about/team.md'
     - Contacts: 'about/contacts.md'
 
@@ -60,9 +68,11 @@ markdown_extensions:
 
 plugins:
   - search
-  - macros
+  - macros:
+        module_name: imgutils
+        verbose: true # enables debug through the 'chatter' method
   - mermaid2 # for diagrams
-  #- git-revision-date #TODO: teh mkdocs docker image apparently lacks the git exec, so this cannot be used. Update the image!
+  #- git-revision-date #TODO: the mkdocs docker image apparently lacks the git exec, so this cannot be used. Update the image!
 
 extra_javascript:
   - javascripts/config.js

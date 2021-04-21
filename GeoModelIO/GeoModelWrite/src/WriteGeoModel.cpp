@@ -9,6 +9,7 @@
 // - May 2020 - Riccardo Maria Bianchi
 // - Aug 2020 - Riccardo Maria Bianchi - Added support to publish lists of FPV and AXF nodes
 // - Aug 2020 - Marilena Bandieramonte (e-mail: marilena.bandieramonte@cern.ch)
+// - Jan 2021 - Riccardo Maria Bianchi, <riccardo.maria.bianchi@cern.ch> - Added support for custom tables, to store auxiliary data
 
 
 // local includes
@@ -32,6 +33,7 @@
 #include "GeoModelKernel/GeoSimplePolygonBrep.h"
 #include "GeoModelKernel/GeoTessellatedSolid.h"
 #include "GeoModelKernel/GeoTrap.h"
+#include "GeoModelKernel/GeoTwistedTrap.h"
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
@@ -922,6 +924,22 @@ std::string WriteGeoModel::getShapeParameters(const GeoShape* shape)
 		pars.push_back("Dxdypdzp=" + to_string_with_precision(shapeIn->getDxdypdzp())) ;
 		pars.push_back("Angleydzp=" + to_string_with_precision(shapeIn->getAngleydzp())) ;
 	}
+  else if (shapeType == "TwistedTrap") {
+      
+      const GeoTwistedTrap* shapeIn = dynamic_cast<const GeoTwistedTrap*>(shape);
+      pars.push_back("PhiTwist=" + to_string_with_precision(shapeIn->getPhiTwist())) ;
+      pars.push_back("ZHalfLength=" + to_string_with_precision(shapeIn->getZHalfLength())) ;
+      pars.push_back("Theta=" + to_string_with_precision(shapeIn->getTheta())) ;
+      pars.push_back("Phi=" + to_string_with_precision(shapeIn->getPhi())) ;
+      pars.push_back("DY1HalfLength=" + to_string_with_precision(shapeIn->getY1HalfLength())) ;
+      pars.push_back("DX1HalfLength=" + to_string_with_precision(shapeIn->getX1HalfLength())) ;
+      pars.push_back("DX2HalfLength=" + to_string_with_precision(shapeIn->getX2HalfLength())) ;
+      pars.push_back("DY2HalfLength=" + to_string_with_precision(shapeIn->getY2HalfLength())) ;
+      pars.push_back("DX3HalfLength=" + to_string_with_precision(shapeIn->getX3HalfLength())) ;
+      pars.push_back("DX4HalfLength=" + to_string_with_precision(shapeIn->getX4HalfLength())) ;
+      pars.push_back("DTiltAngleAlpha=" + to_string_with_precision(shapeIn->getTiltAngleAlpha())) ;
+
+  }
   else if (shapeType == "Trd") {
 		const GeoTrd* shapeIn = dynamic_cast<const GeoTrd*>(shape);
 		pars.push_back("XHalfLength1=" + to_string_with_precision(shapeIn->getXHalfLength1())) ;
@@ -1513,6 +1531,9 @@ void WriteGeoModel::saveToDB( GeoPublisher* publisher )
         vec.push_back(publisher);
     saveToDB(vec);
 }
+/*
+ * Note: The vector of GeoPublishers is completely optional, it is empty by default and not handled.
+ */
 void WriteGeoModel::saveToDB( std::vector<GeoPublisher*>& publishers )
 {
     std::cout << "Saving the GeoModel tree to file: '" << m_dbpath << "'" << std::endl;
@@ -1533,14 +1554,38 @@ void WriteGeoModel::saveToDB( std::vector<GeoPublisher*>& publishers )
 	m_dbManager->addListOfChildrenPositions(m_childrenPositions);
 	m_dbManager->addRootVolume(m_rootVolume);
 
+    // save data stored in instances of GeoPublisher
     if(publishers.size()) {
             std::cout << "\nINFO: A pointer to a GeoPublisher instance has been provided, "
-                << "so we dump the published list of FullPhysVol and AlignableTransforms\n" 
+                << "so we dump the published list of FullPhysVol and AlignableTransforms nodes and auxiliary data, if any.\n" 
                 << std::endl;
         for(GeoPublisher* publisher : publishers) {
             storePublishedNodes(publisher);
+            storePublishedAuxiliaryData(publisher);
         }
 	}
+
+    // save auxiliary data stored through WriteGeoModel directly
+    /*
+    if ( m_auxiliaryTablesStr.size() ) {
+             std::cout << "\nINFO: Custom tables to store auxiliary data have been added, "
+                << "so we create these custom tables in the DB:" 
+                << std::endl; 
+       for ( auto& tableData : m_auxiliaryTablesStr ) {
+            std::cout << "\tsaving table: " << tableData.first << std::endl; 
+            m_dbManager->createCustomTable( tableData.first, (tableData.second).first, (tableData.second).second, m_auxiliaryTablesStrData[ tableData.first ] );
+       }
+    }*/
+    if ( m_auxiliaryTablesVar.size() ) {
+             std::cout << "\nINFO: Custom tables to store auxiliary data have been added, "
+                << "so we create these custom tables in the DB:" 
+                << std::endl; 
+       for ( auto& tableData : m_auxiliaryTablesVar ) {
+            std::cout << "\nsaving table: " << tableData.first << std::endl; 
+            m_dbManager->createCustomTable( tableData.first, (tableData.second).first, (tableData.second).second, m_auxiliaryTablesVarData[ tableData.first ] );
+       }
+    }
+
 
 	if ( !m_objectsNotPersistified.empty() ) {
         std::cout << "\n\tWARNING!! There are shapes/nodes which need to be persistified! --> ";
@@ -1551,6 +1596,21 @@ void WriteGeoModel::saveToDB( std::vector<GeoPublisher*>& publishers )
 	return;
 }
 
+void WriteGeoModel::storePublishedAuxiliaryData(GeoPublisher* publisher)
+{
+    AuxTableDefs tableDefs = publisher->getPublishedAuxData().first;
+    AuxTableData tableAuxData = publisher->getPublishedAuxData().second;
+    if ( tableDefs.size() ) {
+             std::cout << "\nINFO: Custom tables to store auxiliary data have been added to an instance of GeoPublisher, "
+                << "so we create these custom tables in the DB:" 
+                << std::endl; 
+       for ( auto& tableData : tableDefs ) {
+            std::cout << "\nsaving table: " << tableData.first << std::endl; 
+            m_dbManager->createCustomTable( tableData.first, (tableData.second).first, (tableData.second).second, tableAuxData[ tableData.first ] );
+       }
+    }
+
+}
 
 void WriteGeoModel::storePublishedNodes(GeoPublisher* store)
 {
@@ -1637,6 +1697,22 @@ template <typename TT> void WriteGeoModel::storeRecordPublishedNodes(const TT st
         //std::cout << "Pushed record: " << recordID << std::endl; // debug msg
     }
 }
+
+/*
+void WriteGeoModel::storeDataTable( std::string tableName, std::vector<std::string> colNames, std::vector<std::string> colTypes, std::vector<std::vector<std::string>> tableData )
+{
+    m_auxiliaryTablesStr[ tableName ] = std::make_pair(colNames, colTypes);
+    m_auxiliaryTablesStrData[ tableName ] = tableData;
+}
+*/
+
+void WriteGeoModel::storeDataTable( std::string tableName, std::vector<std::string> colNames, std::vector<std::string> colTypes, std::vector<std::vector<std::variant<int,long,float,double,std::string>>> tableData )
+{
+    m_auxiliaryTablesVar[ tableName ] = std::make_pair(colNames, colTypes);
+    m_auxiliaryTablesVarData[ tableName ] = tableData;
+}
+
+
 
   void WriteGeoModel::storeAddress(const std::string &address, const unsigned int &id)
 {

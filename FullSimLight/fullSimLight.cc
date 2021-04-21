@@ -177,6 +177,7 @@ void GetInputArguments(int argc, char** argv) {
   while (true) {
    int c, optidx = 0;
    c = getopt_long(argc, argv, "P:pm:f:stg:oh", options, &optidx);
+
    if (c == -1)
      break;
    //

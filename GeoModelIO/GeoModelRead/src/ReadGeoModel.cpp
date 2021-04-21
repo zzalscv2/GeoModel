@@ -45,6 +45,7 @@
 #include "GeoModelKernel/GeoTessellatedSolid.h"
 #include "GeoModelKernel/GeoGenericTrap.h"
 #include "GeoModelKernel/GeoTrap.h"
+#include "GeoModelKernel/GeoTwistedTrap.h"
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
@@ -134,7 +135,8 @@ ReadGeoModel::ReadGeoModel(GMDBManager* db, unsigned long* progress) : m_deepDeb
 	}
   // build caches
   m_dbManager->loadGeoNodeTypesAndBuildCache();
-
+  m_dbManager->createTableDataCaches();
+  
 
   // Check if the user asked for running in serial or multi-threading mode
   if ( "" != getEnvVar("GEOMODEL_ENV_IO_NTHREADS"))
@@ -888,11 +890,11 @@ GeoMaterial* ReadGeoModel::buildMaterial(const unsigned int id)
     const std::vector<std::string> elements = splitString(matElements, ';');
     for( auto& par : elements) {
 
-		  if (m_deepDebug) {
-        muxCout.lock();
-        std::cout << "par:" << par;
-        muxCout.unlock();
-      }
+        if (m_deepDebug) {
+            muxCout.lock();
+            std::cout << "par: " << par << std::endl;
+            muxCout.unlock();
+        }
       std::vector<std::string> vars = splitString(par, ':');
       const unsigned int elId = std::stoi(vars[0]);
       double elFraction = std::stod(vars[1]);
@@ -1795,6 +1797,39 @@ GeoShape* ReadGeoModel::buildShape(const unsigned int shapeId, type_shapes_boole
 			}
 		shape = new GeoTrap (ZHalfLength, Theta, Phi, Dydzn, Dxdyndzn, Dxdypdzn, Angleydzn, Dydzp, Dxdyndzp, Dxdypdzp, Angleydzp);
 	}
+    else if (type == "TwistedTrap") {
+        // shape constructor parameters
+        const GeoTwistedTrap* shapeIn = dynamic_cast<const GeoTwistedTrap*>(shape);
+        double PhiTwist = 0;
+        double ZHalfLength = 0.;
+        double Theta = 0.;
+        double Phi = 0.;
+        double DY1HalfLength = 0.;
+        double DX1HalfLength = 0.;
+        double DX2HalfLength = 0.;
+        double DY2HalfLength = 0.;
+        double DX3HalfLength = 0.;
+        double DX4HalfLength = 0.;
+        double DTiltAngleAlpha = 0.;
+        // get parameters
+        for( auto& par : shapePars) {
+            std::vector<std::string> vars = splitString(par, '=');
+            std::string varName = vars[0];
+            std::string varValue = vars[1];
+            if (varName == "PhiTwist")    PhiTwist = std::stod(varValue);// angle
+            if (varName == "ZHalfLength") ZHalfLength = std::stod(varValue);// * SYSTEM_OF_UNITS::mm;
+            if (varName == "Theta")       Theta = std::stod(varValue); // angle
+            if (varName == "Phi")         Phi = std::stod(varValue);   // angle
+            if (varName == "DY1HalfLength")  DY1HalfLength = std::stod(varValue);// * SYSTEM_OF_UNITS::mm;
+            if (varName == "DX1HalfLength")  DX1HalfLength = std::stod(varValue);// * SYSTEM_OF_UNITS::mm;
+            if (varName == "DX2HalfLength")  DX2HalfLength = std::stod(varValue);// * SYSTEM_OF_UNITS::mm;
+            if (varName == "DY2HalfLength")  DY2HalfLength = std::stod(varValue);// * SYSTEM_OF_UNITS::mm;
+            if (varName == "DX3HalfLength")  DX3HalfLength = std::stod(varValue);// * SYSTEM_OF_UNITS::mm;
+            if (varName == "DX4HalfLength")  DX4HalfLength = std::stod(varValue);// * SYSTEM_OF_UNITS::mm;
+            if (varName == "DTiltAngleAlpha")DTiltAngleAlpha = std::stod(varValue);//angle
+        }
+        shape = new GeoTwistedTrap (PhiTwist, ZHalfLength, Theta, Phi, DY1HalfLength, DX1HalfLength, DX2HalfLength, DY2HalfLength, DX3HalfLength, DX4HalfLength, DTiltAngleAlpha);
+    }
 	else if (type == "Trd") {
 			// shape constructor parameters
 			double XHalfLength1 = 0.;
@@ -2055,6 +2090,12 @@ GeoShape* ReadGeoModel::buildShape(const unsigned int shapeId, type_shapes_boole
   else if (type=="UnidentifiedShape") {
     std::string name = "";
     std::string asciiData = "";
+   
+    // debug
+    muxCout.lock();
+    if (m_deepDebug) std::cout << "GeoModelRead - loading 'UnidentifiedShape' - parameters: " << parameters << std::endl;
+    muxCout.unlock();
+    
     // check parameters
     // this complex test is needed to handle null strings in the DB records
     bool okPars = false;
@@ -2062,23 +2103,38 @@ GeoShape* ReadGeoModel::buildShape(const unsigned int shapeId, type_shapes_boole
       std::string str = par.substr( par.find("=") );     // get from "=" to the end
       if (str.size() > 0) okPars = true;
     }
-    //if ( shapePars.size() > 0 && ((shapePars.filter("=")).size() > 0) )  // this complex test is needed to handle null strings
     if ( shapePars.size() > 0 && okPars )
-  	{
-      // get parameters
-      for( auto& par : shapePars) {
-        std::vector<std::string> vars = splitString(par, '=');
-        std::string varName = vars[0];
-        std::string varValue = vars[1];
-        if (varName == "name")      name = varValue;
-        if (varName == "asciiData") asciiData = varValue;
-      }
+    {
+        // get parameters
+        for( auto& par : shapePars) {
+            
+            // debug
+            muxCout.lock();
+            if (m_deepDebug) std::cout << "GeoModelRead - loading 'UnidentifiedShape' - par: " << par << std::endl;
+            muxCout.unlock();
+            
+            std::vector<std::string> vars = splitString(par, '=');
+            if (vars.size() > 1) {
+            std::string varName = vars[0];
+            std::string varValue = vars[1];
+            if (varName == "name")      name = varValue;
+            if (varName == "asciiData") asciiData = varValue;
+            } else {
+                okPars = false;
+            }
+        }
     } else {
+        okPars = false;
+    }
+    if ( !okPars ) {
       // throw std::invalid_argument("UnidentifiedShape parameters' list is empty!!");
       muxCout.lock();
-      std::cout << "ERROR!!! --> UnidentifiedShape parameters' list is empty!! It seems the geometry file you are running on is corrupted." << std::endl;
+      std::cout << "\n\n\tERROR!!! --> UnidentifiedShape is not properly defined!! It seems the geometry file you are running on is corrupted." << std::endl;
+      std::cout << "\tINFO --> UnidentifiedShape should be defined from two strings: a string defining its type/name; and a ASCII data string defining its parameters. The latter can be set to an empty string if not used/needed." << std::endl;
+      std::cout << "\tINFO --> UnidentifiedShape parameters' list is empty or one datum is missing!! --> parameters: " << parameters << std::endl;
+      std::cout << "\tINFO --> parameters: " << parameters << std::endl << std::endl;
       muxCout.unlock();
-      exit(EXIT_FAILURE);
+      std::runtime_error("UnidentifiedShape parameters' list are empty or incomplete!!");
     }
     shape = new GeoUnidentifiedShape(name,asciiData);
 

@@ -49,6 +49,7 @@ void MySteppingAction::UserSteppingAction(const G4Step* theStep) {
   }
   else 
   	std::cout<<"Field manager does NOT exist!"<<std::endl;
+<<<<<<< HEAD
   
   */
 
@@ -134,4 +135,7 @@ void MySteppingAction::UserSteppingAction(const G4Step* theStep) {
     }
   }
 
+=======
+  */
+>>>>>>> 4ed68ed15e5487ec89cde8cfa8b3ed761c16eb66
 }

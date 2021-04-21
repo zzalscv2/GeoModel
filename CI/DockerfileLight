@@ -1,0 +1,18 @@
+# Setup the most basic image
+ARG BASEIMAGE=gitlab-registry.cern.ch/jojungge/geomodel:docker_imageBase
+FROM ${BASEIMAGE}
+
+COPY . /workdir/GeoModel_src/ 
+RUN mkdir -p /workdir/build_geomodel/ && \
+    cd /workdir/build_geomodel/ && \    
+    cmake -DCMAKE_INSTALL_PREFIX=/usr/local/GeoModel -DGEOMODEL_BUILD_VISUALIZATION=1 -DGEOMODEL_USE_BUILTIN_JSON=1 -DGEOMODEL_BUILD_TOOLS=1 -DGEOMODEL_USE_BUILTIN_XERCESC=1 -DGEOMODEL_USE_BUILTIN_COIN3D=1 ../GeoModel_src/ && \
+    make -j2 && \
+    sudo make install && \
+    cd .. && \
+    sudo rm -rf build_geomodel GeoModel_src && \
+    echo "#!/bin/bash" > ~/setup_docker.sh && \
+    echo "export PATH=\"/usr/local/GeoModel/bin:\${PATH}\"" >> ~/setup_docker.sh && \
+    echo "export LD_LIBRARY_PATH=\"/usr/local/GeoModel/lib:\${LD_LIBRARY_PATH}\"" >> ~/setup_docker.sh  && \
+    sudo mv ~/setup_docker.sh /usr/local/GeoModel/setup_docker.sh && \
+    echo "source /usr/local/GeoModel/setup_docker.sh" >> ~/.bashrc
+    
