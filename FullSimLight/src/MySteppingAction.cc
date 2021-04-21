@@ -64,6 +64,13 @@ void MySteppingAction::UserSteppingAction(const G4Step* theStep) {
     const G4ThreeVector position = PreStepPoint->GetPosition();
     const G4double rXY = position.rho();
     const G4double Z = position.z();
+
+    const G4double r2XY = position.x()*position.x() + position.y()*position.y();
+    const G4double dOffset = 100.0; // 'zero field area' dOffset mm away of the Calo boudaries
+    const G4double r2Min = (1500 + dOffset)*(1500 + dOffset);
+    const G4double r2Max = (3700 - dOffset)*(3700 - dOffset);
+    const bool inSide = (r2XY > r2Min) && (r2XY < r2Max) && (abs(Z) < 1000 - dOffset);
+
     // pre-step kinetic energy
     const G4double stepKinetic = PreStepPoint->GetKineticEnergy();
     // first step (after initial step)
@@ -105,6 +112,10 @@ void MySteppingAction::UserSteppingAction(const G4Step* theStep) {
       analysisManager->FillH1(fRunAction->fStepKinetic_id, log10(stepKinetic));
       // step length
       analysisManager->FillH1(fRunAction->fStepLength_id, log10(stepl));
+      if (inSide)
+        analysisManager->FillH1(fRunAction->fStepLengthIn_id, log10(stepl));
+      else
+        analysisManager->FillH1(fRunAction->fStepLengthOut_id, log10(stepl));
 
       // first step (after initial step)
       if (theTrack->GetCurrentStepNumber() == 1)

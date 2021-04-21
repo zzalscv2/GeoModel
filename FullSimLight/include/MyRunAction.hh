@@ -54,6 +54,10 @@ public:
     int fStepKinetic_id;
     // ID of the LSteps 1D Histogram
     int fStepLength_id;
+    // ID of the LStepsIn 1D Histogram
+    int fStepLengthIn_id;
+    // ID of the LSteps 1D Histogram
+    int fStepLengthOut_id;
     // ID of the InitETracks 1D Histogram
     int fInitTrackKinetic_id;
     // ID of the NumOfSteps 1D Histogram

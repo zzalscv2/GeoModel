@@ -144,6 +144,20 @@ void MyRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
             analysisManager->SetH1YAxisTitle(fStepLength_id, "Steps");
         }
 
+        const char* stepLengthInName = "LStepsIn";
+        if(analysisManager->GetH1Id(stepLengthInName, false) < 0) {
+            fStepLengthIn_id = analysisManager->CreateH1(stepLengthInName,stepLengthInName,1000,-12,4);
+            analysisManager->SetH1XAxisTitle(fStepLengthIn_id, "log( step length [mm] )");
+            analysisManager->SetH1YAxisTitle(fStepLengthIn_id, "Steps");
+        }
+
+        const char* stepLengthOutName = "LStepsOut";
+        if(analysisManager->GetH1Id(stepLengthOutName, false) < 0) {
+            fStepLengthOut_id = analysisManager->CreateH1(stepLengthOutName,stepLengthOutName,1000,-12,4);
+            analysisManager->SetH1XAxisTitle(fStepLengthOut_id, "log( step length [mm] )");
+            analysisManager->SetH1YAxisTitle(fStepLengthOut_id, "Steps");
+        }
+
         const char* trackInitKineticName = "InitETracks";
         if(analysisManager->GetH1Id(trackInitKineticName, false) < 0) {
             fInitTrackKinetic_id = analysisManager->CreateH1(trackInitKineticName,trackInitKineticName,1000,-9,7);
