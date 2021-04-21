@@ -10,7 +10,7 @@
 
 
 MyPrimaryGeneratorMessenger::MyPrimaryGeneratorMessenger(MyPrimaryGeneratorAction *gun) : G4UImessenger(),
- fTheGun(gun), fGunDirectory(nullptr), fPrimaryTypeCmd(nullptr), fPrimaryEnergyCmd(nullptr), fPrimaryDirCmd(nullptr) {
+ fTheGun(gun), fGunDirectory(nullptr), fPrimaryTypeCmd(nullptr), fPrimaryEnergyCmd(nullptr), fPrimaryDirCmd(nullptr), fPrimaryPosCmd(nullptr) {
  fGunDirectory     = new G4UIdirectory("/mygun/");
  fGunDirectory->SetGuidance("gun control");
 
