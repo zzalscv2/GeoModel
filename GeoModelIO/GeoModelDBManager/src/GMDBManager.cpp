@@ -1,14 +1,18 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
 */
 
 
 /*
-* author: Riccardo Maria Bianchi @ CERN - 2017
+* author: Riccardo Maria Bianchi <riccardo.maria.bianchi@cern.ch>
+* first version: 2017
+*
 * major updates:
 *  - Aug 2018, R.M.Bianchi
 *  - Jun 2020, R.M.Bianchi
 *  - Aug 2020, R.M.Bianchi - Added support to publish lists of FullPhysVol and AlignableTransform nodes
+*  - May 2021, R.M.Bianchi - Added support for the publication of standalone tabular data, 
+*                            needed for an export of XML tables to SQLite
 */
 
 #include <GeoModelDBManager/GMDBManager.h>
@@ -90,7 +94,10 @@ GMDBManager::GMDBManager(const std::string &path) : m_dbpath(path), m_dbIsOK(fal
     m_debug = true;
     std::cout << "You defined the GEOMODEL_IO_DEBUG variable, so you will see a verbose output." << std::endl;
   }
-
+  
+  // set default logLevel
+  m_logLevel = 0;
+  
   m_dbIsOK = false;
 
   // FIXME: TODO: we should check the existence of the file, otherwise SQLite will create a new file from scratch
@@ -413,8 +420,9 @@ bool GMDBManager::addListOfRecordsToTable(const std::string tableName, const std
   if(m_debug) std::cout << "tableColString:" << tableColString << std::endl;
 
   unsigned int nRecords = records.size();
-  std::cout << "Info: number of " << tableName << " records to dump into the DB:" << nRecords << std::endl;
-
+  if (m_logLevel > 0) {
+      std::cout << "Info: number of " << tableName << " records to dump into the DB:" << nRecords << std::endl;
+  }
   // preparing the SQL query
   std::string sql = fmt::format("INSERT INTO {0} {1} VALUES ", tableName, tableColString);
   unsigned int id = 0;
@@ -450,7 +458,9 @@ bool GMDBManager::addListOfRecordsToTable(const std::string tableName, const std
   if(m_debug) std::cout << "tableColString:" << tableColString << std::endl;
 
   unsigned int nRecords = records.size();
-  std::cout << "Info: number of " << tableName << " records to dump into the DB:" << nRecords << std::endl;
+  if (m_logLevel > 0) {
+      std::cout << "Info: number of " << tableName << " records to dump into the DB:" << nRecords << std::endl;
+  }
 
   // preparing the SQL query
   std::string sql = fmt::format("INSERT INTO {0} {1} VALUES ", tableName, tableColString);
@@ -696,6 +706,7 @@ bool GMDBManager::addRootVolume(const std::vector<std::string> &values)
     std::cout << "ERROR! No records to save for RootVolume! All GeoModel trees must have a 'World'/'Root' volume! Exiting..." << std::endl;
     exit(EXIT_FAILURE);
   }
+  return false;
 }
 
 
@@ -1183,7 +1194,7 @@ bool GMDBManager::createCustomTable(const std::string tableName, const std::vect
     queryStr += colStr;
   }
   queryStr += ")";
-  std::cout << "- table definition: " << queryStr << std::endl;
+  //std::cout << "- table definition: " << queryStr << std::endl; // //TODO: it should be printed with a 'verbose' mode. 
 
   rc = execQuery(queryStr);
   tab.clear();

@@ -1,8 +1,10 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2021 CERN for the benefit of the ATLAS collaboration
 */
-
-// author: Riccardo.Maria.Bianchi@cern.ch, 2017
+//
+// author: Riccardo Maria BIANCHI <riccardo.maria.bianchi@cern.ch>, 2017
+// 
+// First version: 2017
 // major updates:
 // - Aug 2018 - Riccardo Maria Bianchi
 // - Feb 2019 - Riccardo Maria Bianchi
@@ -10,7 +12,8 @@
 // - Aug 2020 - Riccardo Maria Bianchi - Added support to publish lists of FPV and AXF nodes
 // - Aug 2020 - Marilena Bandieramonte (e-mail: marilena.bandieramonte@cern.ch)
 // - Jan 2021 - Riccardo Maria Bianchi, <riccardo.maria.bianchi@cern.ch> - Added support for custom tables, to store auxiliary data
-
+// - May 2021 - Riccardo Maria Bianchi, <riccardo.maria.bianchi@cern.ch> - Added support for standalone export of XML tables into SQLite, needed for the IdDict tables.
+// 
 
 // local includes
 #include "GeoModelWrite/WriteGeoModel.h"
@@ -1121,6 +1124,9 @@ WriteGeoModel::WriteGeoModel(GMDBManager &db)
 
 	// get DB metadata
 	m_memMap_Tables = m_dbManager->getAll_NodeTypesTableIDs();
+
+    // set default logLevel
+    m_logLevel = 0;
 }
 
 WriteGeoModel::~WriteGeoModel()
@@ -1537,6 +1543,7 @@ void WriteGeoModel::saveToDB( GeoPublisher* publisher )
 void WriteGeoModel::saveToDB( std::vector<GeoPublisher*>& publishers )
 {
     std::cout << "Saving the GeoModel tree to file: '" << m_dbpath << "'" << std::endl;
+    
 
 	m_dbManager->addListOfRecords("GeoMaterial", m_materials);
 	m_dbManager->addListOfRecords("GeoElement", m_elements);
@@ -1551,14 +1558,27 @@ void WriteGeoModel::saveToDB( std::vector<GeoPublisher*>& publishers )
 	m_dbManager->addListOfRecords("GeoFullPhysVol", m_fullPhysVols);
 	m_dbManager->addListOfRecords("GeoLogVol", m_logVols);
 
-	m_dbManager->addListOfChildrenPositions(m_childrenPositions);
-	m_dbManager->addRootVolume(m_rootVolume);
+    if ( m_childrenPositions.size() ) {
+        m_dbManager->addListOfChildrenPositions(m_childrenPositions);
+    } 
+	if ( m_rootVolume.size() ) {
+        m_dbManager->addRootVolume(m_rootVolume);
+    }
+
+    // safety check
+    if ( ( m_physVols.size() || m_fullPhysVols.size() ) && m_rootVolume.size()==0 ) {
+        std::cout << "*** ERROR!!! There are PhysVol and/or FullPhysVol instances to save into the DB, but there is no RootVolume" 
+                  << std::endl;
+        exit(EXIT_FAILURE);
+    }
 
     // save data stored in instances of GeoPublisher
     if(publishers.size()) {
-            std::cout << "\nINFO: A pointer to a GeoPublisher instance has been provided, "
+            if (m_logLevel > 0) {
+                std::cout << "\nINFO: A pointer to a GeoPublisher instance has been provided, "
                 << "so we dump the published list of FullPhysVol and AlignableTransforms nodes and auxiliary data, if any.\n" 
                 << std::endl;
+            }
         for(GeoPublisher* publisher : publishers) {
             storePublishedNodes(publisher);
             storePublishedAuxiliaryData(publisher);
@@ -1581,7 +1601,9 @@ void WriteGeoModel::saveToDB( std::vector<GeoPublisher*>& publishers )
                 << "so we create these custom tables in the DB:" 
                 << std::endl; 
        for ( auto& tableData : m_auxiliaryTablesVar ) {
-            std::cout << "\nsaving table: " << tableData.first << std::endl; 
+           if (m_logLevel > 0) { 
+               std::cout << "\nsaving table: " << tableData.first << std::endl; 
+           }
             m_dbManager->createCustomTable( tableData.first, (tableData.second).first, (tableData.second).second, m_auxiliaryTablesVarData[ tableData.first ] );
        }
     }
@@ -1601,11 +1623,15 @@ void WriteGeoModel::storePublishedAuxiliaryData(GeoPublisher* publisher)
     AuxTableDefs tableDefs = publisher->getPublishedAuxData().first;
     AuxTableData tableAuxData = publisher->getPublishedAuxData().second;
     if ( tableDefs.size() ) {
+        if (m_logLevel > 0) {
              std::cout << "\nINFO: Custom tables to store auxiliary data have been added to an instance of GeoPublisher, "
                 << "so we create these custom tables in the DB:" 
-                << std::endl; 
+                << std::endl;
+        }
        for ( auto& tableData : tableDefs ) {
-            std::cout << "\nsaving table: " << tableData.first << std::endl; 
+           if (m_logLevel > 0) { 
+               std::cout << "\nsaving table: " << tableData.first << std::endl; 
+           }
             m_dbManager->createCustomTable( tableData.first, (tableData.second).first, (tableData.second).second, tableAuxData[ tableData.first ] );
        }
     }
@@ -1627,12 +1653,16 @@ void WriteGeoModel::storePublishedNodes(GeoPublisher* store)
     if (mapAXF.size() > 0) {
         m_dbManager->addListOfPublishedAlignableTransforms(m_publishedAlignableTransforms_String, storeName); 
     } else {
+        if (m_logLevel > 0) {
         std::cout << "\nWARNING! A pointer to a GeoPublisher was provided, but no GeoAlignableTransform nodes have been published. Please, check if that was intended. (If in doubt, please ask to 'geomodel-developers@cern.ch')\n" << std::endl;
+        }
     }
     if (mapFPV.size() > 0) {
         m_dbManager->addListOfPublishedFullPhysVols(m_publishedFullPhysVols_String, storeName);
     } else {
-        std::cout << "\nWARNING! A pointer to a GeoPublisher was provided, but no GeoFullPhysVol nodes have been published. Please, check if that was intended. (If in doubt, please ask to 'geomodel-developers@cern.ch')\n" << std::endl;
+        if (m_logLevel > 0) {
+            std::cout << "\nWARNING! A pointer to a GeoPublisher was provided, but no GeoFullPhysVol nodes have been published. Please, check if that was intended. (If in doubt, please ask to 'geomodel-developers@cern.ch')\n" << std::endl;
+        }
     }
 
     // clear the caches

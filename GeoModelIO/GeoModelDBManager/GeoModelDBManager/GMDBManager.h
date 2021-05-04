@@ -45,6 +45,8 @@ public:
 
   bool initDB();
 
+  void setLogLevel(const unsigned int level) {m_logLevel = level;}
+
   int loadGeoNodeTypesAndBuildCache();
 
 
@@ -269,7 +271,8 @@ private:
 
   bool m_dbIsOK;
 
-  bool m_debug;
+  bool m_debug; //TODO: merge m_debug and m_logLevel...
+  unsigned int m_logLevel;
 
   std::unordered_map<std::string, std::vector<std::string>> m_tableNames; /// stores the column names for each table
   std::unordered_map<std::string, std::string> m_childType_tableName;

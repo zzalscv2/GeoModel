@@ -78,6 +78,8 @@ public:
 	void saveToDB(GeoPublisher* store = nullptr);
     void saveToDB( std::vector<GeoPublisher*>& vecStores);
 
+    void setLogLevel(const unsigned int level) {m_logLevel = level; m_dbManager->setLogLevel(m_logLevel);}
+
 private:
 
 	// define copy constructor, needed for the GeoModelAction subclass
@@ -167,6 +169,8 @@ private:
 
   std::string m_dbpath;
 	GMDBManager* m_dbManager;
+
+  unsigned int m_logLevel;
 
     // work caches
   std::unordered_map<std::string, unsigned int> m_parentChildrenMap;
