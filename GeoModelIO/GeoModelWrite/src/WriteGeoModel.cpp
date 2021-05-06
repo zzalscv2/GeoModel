@@ -1126,7 +1126,7 @@ WriteGeoModel::WriteGeoModel(GMDBManager &db)
 	m_memMap_Tables = m_dbManager->getAll_NodeTypesTableIDs();
 
     // set default logLevel
-    m_logLevel = 0;
+    m_logLevel = 1;
 }
 
 WriteGeoModel::~WriteGeoModel()

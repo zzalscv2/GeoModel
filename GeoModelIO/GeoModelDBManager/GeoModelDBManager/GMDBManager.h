@@ -32,7 +32,7 @@ public:
 	 * Constructor sets up connection with db and opens it
 	 * @param path - absolute path to db file
 	 */
-  GMDBManager(const std::string &path);
+  GMDBManager(const std::string &path, unsigned logLevel = 1);
 //  GMDBManagerStd(const std::string &path);
 
 	/**

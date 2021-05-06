@@ -87,17 +87,21 @@ public:
 
 };
 
-GMDBManager::GMDBManager(const std::string &path) : m_dbpath(path), m_dbIsOK(false), m_debug(false), m_d(new Imp(this))
+GMDBManager::GMDBManager(const std::string &path, unsigned logLevel /*defaulted to: '1' */) : m_dbpath(path), m_dbIsOK(false), m_debug(false), m_d(new Imp(this))
 {
   // Check if the user asked for running in serial or multi-threading mode
   if ( "" != getEnvVar("GEOMODEL_ENV_IO_DBMANAGER_DEBUG")) {
     m_debug = true;
     std::cout << "You defined the GEOMODEL_IO_DEBUG variable, so you will see a verbose output." << std::endl;
   }
-  
-  // set default logLevel
-  m_logLevel = 1; // 0: silenced/production - 1: info - 2: verbose - 3: debug
-  
+
+  if ( logLevel != 1 ) {
+      m_logLevel = logLevel;
+  } else {
+      // set default logLevel
+      m_logLevel = 1; // 0: silenced/production - 1: info - 2: verbose - 3: debug
+  }
+
   m_dbIsOK = false;
 
   // FIXME: TODO: we should check the existence of the file, otherwise SQLite will create a new file from scratch

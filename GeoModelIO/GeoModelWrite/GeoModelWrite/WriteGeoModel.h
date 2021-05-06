@@ -78,7 +78,7 @@ public:
 	void saveToDB(GeoPublisher* store = nullptr);
     void saveToDB( std::vector<GeoPublisher*>& vecStores);
 
-    void setLogLevel(const unsigned int level) {m_logLevel = level; m_dbManager->setLogLevel(m_logLevel);}
+    void setLogLevel(const unsigned int level) {m_logLevel = level;}
 
 private:
 
