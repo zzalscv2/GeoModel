@@ -45,6 +45,7 @@ public:
 
   bool initDB();
 
+  /// level --> 0: silenced/production - 1: info - 2: verbose - 3: debug
   void setLogLevel(const unsigned int level) {m_logLevel = level;}
 
   int loadGeoNodeTypesAndBuildCache();
