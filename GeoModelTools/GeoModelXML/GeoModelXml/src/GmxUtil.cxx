@@ -117,7 +117,7 @@ double GmxUtil::evaluate(char const *expression) {
 #ifndef STANDALONE_GMX
     if (eval.status() != HepTool::Evaluator::OK) {
 #else
-    if (eval.status() != Evaluator::OK) {
+    if (eval.status() != IEvaluator::OK) {
 #endif
 #ifndef STANDALONE_GMX
         msglog << MSG::FATAL << "GeoModelXml Error processing Evaluator expression. Error name <" <<

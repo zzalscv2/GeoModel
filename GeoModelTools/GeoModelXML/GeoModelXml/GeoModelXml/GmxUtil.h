@@ -9,11 +9,9 @@
 //    to element handlers instead of a (changing??) list.
 //
 #include <string>
-#ifndef STANDALONE_GMX
-#include "CLHEP/Evaluator/Evaluator.h"
-#else
-#include "ExpressionEvaluator/Evaluator.h"
-#endif
+
+#include "ExpressionEvaluator/ExprtkEvaluator.h"
+
 #include "GeoModelXml/MaterialManager.h"
 #include "GeoModelXml/ProcessorRegistry.h"
 #include "GeoModelXml/Element2GeoItemRegistry.h"
@@ -38,9 +36,7 @@
 #include "GeoModelXml/MakeTransformationref.h"
 #include "GeoModelXml/MakeTranslation.h"
 #include "GeoModelXml/MakeRotation.h"
-#ifndef STANDALONE_GMX
-#include "GeoModelXml/MakeScaling.h"
-#endif
+// #include "GeoModelXml/MakeScaling.h"
 
 #include "GeoModelXml/shape/MakeSimplePolygonBrep.h"
 #include "GeoModelXml/shape/MakeEllipticalTube.h"
@@ -73,11 +69,9 @@ public:
     GmxInterface *gmxInterface();
     double evaluate(char const *expression);
     std::string debracket(std::string expression);
-#ifndef STANDALONE_GMX
-    HepTool::Evaluator eval;
-#else
-    Evaluator eval;
-#endif
+
+    ExprtkEvaluator eval;
+
     PositionIndex positionIndex;
     MaterialManager* matManager=0;
     ProcessorRegistry processorRegistry;
