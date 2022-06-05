@@ -30,7 +30,7 @@ target_link_libraries(fsl PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
 
 
 if( GEOMODEL_USE_BUILTIN_JSON )
-   add_dependencies( GXClashPointSystems JSONExt )
+   add_dependencies( fsl JSONExt )
 else()
    target_link_libraries(fsl PRIVATE nlohmann_json::nlohmann_json)
 endif()
