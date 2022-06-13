@@ -19,10 +19,10 @@
 #include "G4VModularPhysicsList.hh"
 
 #include "Randomize.hh"
-#include "MyDetectorConstruction.hh"
-#include "MyGVPhysicsList.hh"
+#include "FSLDetectorConstruction.hh"
+//#include "FSLGVPhysicsList.hh"
 
-#include "MyActionInitialization.hh"
+#include "FSLActionInitialization.hh"
 #include "RadMapsActionInitialization.hh"
 
 #include <getopt.h>
@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
     
     // set mandatory initialization classes
     // 1. Detector construction
-    MyDetectorConstruction* detector = new MyDetectorConstruction;
+    FSLDetectorConstruction* detector = new FSLDetectorConstruction;
     
     if (parRunOverlapCheck) detector->SetRunOverlapCheck(true);
         
@@ -122,28 +122,22 @@ int main(int argc, char** argv) {
     if (factory.IsReferencePhysList(parPhysListName)) {
         G4VModularPhysicsList* physList = factory.GetReferencePhysList(parPhysListName);
         runManager->SetUserInitialization(physList);
-    } else if (parPhysListName==G4String("GV")) {
-        G4VUserPhysicsList* physList = new MyGVPhysicsList();
-        runManager->SetUserInitialization(physList);
     } else {
         G4cerr << "ERROR: Physics List " << parPhysListName << " UNKNOWN!" << G4endl;
         return -1;
     }
   
     // 3. User action
-    
-    //MyActionInitialization* myAct = new MyActionInitialization(parIsPerformance, parCreateRadiationMaps,parOutputFileName);
-    
-    RadMapsActionInitialization* myAct = new RadMapsActionInitialization(parIsPerformance, parCreateRadiationMaps,parOutputFileName);
-    myAct->SetRlimit(parRlimit);
-    myAct->SetZlimit(parZlimit);
-    myAct->SetXlimit(parXlimit);
-    myAct->SetYlimit(parYlimit);
-    myAct->SetCreateEtaPhiMaps(parCreateEtaPhiMaps);
-    myAct->SetCreateDetectorsMaps(parCreateDetectorsMaps);
-    myAct->SetCreateMaterialsMaps(parCreateMaterialsMaps);
-    myAct->SetCreateElementsMaps(parCreateElementsMaps);
-    runManager->SetUserInitialization(myAct);
+    RadMapsActionInitialization* radMapsAct = new RadMapsActionInitialization(parIsPerformance, parCreateRadiationMaps,parOutputFileName);
+    radMapsAct->SetRlimit(parRlimit);
+    radMapsAct->SetZlimit(parZlimit);
+    radMapsAct->SetXlimit(parXlimit);
+    radMapsAct->SetYlimit(parYlimit);
+    radMapsAct->SetCreateEtaPhiMaps(parCreateEtaPhiMaps);
+    radMapsAct->SetCreateDetectorsMaps(parCreateDetectorsMaps);
+    radMapsAct->SetCreateMaterialsMaps(parCreateMaterialsMaps);
+    radMapsAct->SetCreateElementsMaps(parCreateElementsMaps);
+    runManager->SetUserInitialization(radMapsAct);
 
 
   

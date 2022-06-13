@@ -17,7 +17,7 @@
  * This singleton stores the detector region configurations (e.g. name, list
  * of root logical volumes, secondary production cuts) that can be utilised by
  * calling its `CreateRegion` method. This method must be invoked at the end of
- * `MyDetectorConstruction::Construct` interface after the detector is built but
+ * `FSLDetectorConstruction::Construct` interface after the detector is built but
  * before the physics is initialised.
  */
 

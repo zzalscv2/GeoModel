@@ -1,12 +1,12 @@
 
-#include "MyPrimaryGeneratorAction.hh"
-#include "MyRunAction.hh"
+#include "FSLPrimaryGeneratorAction.hh"
+#include "FSLRunAction.hh"
 #include "RadiationMapsMaker.hh"
 #include "RadiationMapsRunAction.hh"
 #include "RadMapsActionInitialization.hh"
-#include "MyEventAction.hh"
-#include "MySteppingAction.hh"
-#include "MyTrackingAction.hh"
+#include "FSLEventAction.hh"
+#include "FSLSteppingAction.hh"
+#include "FSLTrackingAction.hh"
 
 #include "PythiaPrimaryGeneratorAction.hh"
 
@@ -35,19 +35,19 @@ void RadMapsActionInitialization::BuildForMaster() const {
 void RadMapsActionInitialization::Build() const {
 
 #if !USE_PYTHIA
-  SetUserAction(new MyPrimaryGeneratorAction());
+  SetUserAction(new FSLPrimaryGeneratorAction());
 #else
   if (use_pythia())
     SetUserAction(new PythiaPrimaryGeneratorAction());
   else
-    SetUserAction(new MyPrimaryGeneratorAction());
+    SetUserAction(new FSLPrimaryGeneratorAction());
 #endif
     
 #ifndef G4MULTITHREADED
     // in sequential mode the BuildForMaster method is not called:
     // - create the only one run action with perfomance flag true i.e. only time is measured
     if (fIsPerformance) {
-        MyRunAction* masterRunAct = new MyRunAction(fCreateGeantinoMaps, fGeantinoMapsFilename);
+        FSLRunAction* masterRunAct = new FSLRunAction(fCreateGeantinoMaps, fGeantinoMapsFilename);
         masterRunAct->SetPerformanceFlag(fIsPerformance);
         SetUserAction(masterRunAct);
     }

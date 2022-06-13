@@ -7,9 +7,9 @@
 #include "RadiationMapsMaker.hh"
 
 //G4AnalysisMananager
-#include "MyAnalysis.hh"
+#include "FSLAnalysis.hh"
 
-class MyRun;
+class FSLRun;
 class G4Timer;
 
 class RadiationMapsRunAction: public G4UserRunAction {
@@ -29,7 +29,7 @@ public:
 private:
   G4bool       fIsPerformance;
   G4bool       fIsGeantino;
-  MyRun*       fRun;
+  FSLRun*       fRun;
   G4Timer*     fTimer;
   G4String     fRadiationMapsFilename;
   G4UA::RadiationMapsMaker::Config m_config;

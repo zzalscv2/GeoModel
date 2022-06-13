@@ -9,8 +9,8 @@
 #include "G4SystemOfUnits.hh"
 #include "globals.hh"
 
-#include "MyRun.hh"
-#include "MyPrimaryGeneratorAction.hh"
+#include "FSLRun.hh"
+#include "FSLPrimaryGeneratorAction.hh"
 
 #include "G4ProductionCutsTable.hh"
 #include "G4Region.hh"
@@ -33,7 +33,7 @@ G4Run* RadiationMapsRunAction::GenerateRun() {
     // don't Generate our Run in perfomance mode but return with nullptr:
     //   the RunManager::RunInitialization will create a base G4Run object if this method gives back nullptr
     if (!fIsPerformance) {
-        fRun = new MyRun();
+        fRun = new FSLRun();
         return fRun;
     }
     return nullptr;
@@ -48,11 +48,11 @@ void RadiationMapsRunAction::BeginOfRunAction(const G4Run* /*aRun*/){
         G4AnalysisManager* analysisManager = G4AnalysisManager::Instance();
         if (isMaster) {
             fMasterAnalysisManager = analysisManager;
-            //G4cout<<"MyRunAction::BeginOfRunAction, created MASTER istance of the G4AnalysisManager: "<<fMasterAnalysisManager<<G4endl;
+            //G4cout<<"FSLRunAction::BeginOfRunAction, created MASTER istance of the G4AnalysisManager: "<<fMasterAnalysisManager<<G4endl;
             
         }
         //else
-        //    G4cout<<"MyRunAction::BeginOfRunAction, created WORKER istance of the G4AnalysisManager: "<<analysisManager<<G4endl;
+        //    G4cout<<"FSLRunAction::BeginOfRunAction, created WORKER istance of the G4AnalysisManager: "<<analysisManager<<G4endl;
         
         G4cout << "Using G4AnalysisManager type: " << analysisManager->GetType() << G4endl;
         analysisManager->SetVerboseLevel(1);
@@ -805,7 +805,7 @@ void RadiationMapsRunAction::EndOfRunAction(const G4Run*) {
     }
     if (isMaster) {
         fTimer->Stop();
-        // get number of events: even in case of perfomance mode when MyRun-s are not generated in GenerateRun()
+        // get number of events: even in case of perfomance mode when FSLRun-s are not generated in GenerateRun()
 #ifdef G4MULTITHREADED
         const G4Run* run = G4MTRunManager::GetMasterRunManager()->GetCurrentRun();
 #else
@@ -820,8 +820,8 @@ void RadiationMapsRunAction::EndOfRunAction(const G4Run*) {
         G4cout << "  =======================================================================================  "<< G4endl;
         delete fTimer;
         // print primary gun properties (not available at the begining of the run)
-        //MyPrimaryGeneratorAction::Print();
-        if (!fIsPerformance) { // otherwise we do not even create any MyRun objects so fRun is nullptr
+        //FSLPrimaryGeneratorAction::Print();
+        if (!fIsPerformance) { // otherwise we do not even create any FSLRun objects so fRun is nullptr
             fRun->EndOfRun();
         }
     }
