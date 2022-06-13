@@ -9,9 +9,8 @@
 
 namespace G4UA{ 
 
-  RadiationMapsMakerTool::RadiationMapsMakerTool(const std::string& type, 
-						 const std::string& name/*,
-						 const IInterface* parent*/)
+  RadiationMapsMakerTool::RadiationMapsMakerTool(const std::string&     ,
+						 const std::string& )
     :m_radMapsFileName("RadMaps.root")
   {
 //    /// Output Filename for the Radiation Maps
@@ -260,7 +259,7 @@ namespace G4UA{
       m_config.rMaxFull,m_config.rMaxFull,m_config.rMaxFull,m_config.rMaxFull,m_config.rMaxFull,m_config.rMaxFull
     };
 
-    const char * xtitle =  (m_config.zMinFull<0?"z [cm]":"|z| [cm]");
+    //const char * xtitle =  (m_config.zMinFull<0?"z [cm]":"|z| [cm]");
 
 //    TH2D * h_rz_vol  = 0;
 //    TH2D * h_rz_norm = 0;

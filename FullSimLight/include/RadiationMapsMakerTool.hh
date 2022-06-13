@@ -30,9 +30,8 @@ class RadiationMapsMakerTool
 
   public:
     /// standard tool ctor
-    RadiationMapsMakerTool(const std::string& type, 
-			   const std::string& name/*,
-			   const IInterface* parent*/);
+    RadiationMapsMakerTool(const std::string& /*type*/,
+			   const std::string& /*name*/);
 
     /// Initialize configurable properties 
     //virtual StatusCode initialize() override final;
