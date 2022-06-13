@@ -86,8 +86,6 @@ int main(int argc, char** argv) {
       G4cout << "INFO: Exiting" <<G4endl;
       return 1;
     }
-
-    // JFB Check that the 
     
     //choose the Random engine: set to MixMax explicitely (default form 10.4)
     G4Random::setTheEngine(new CLHEP::MixMaxRng);

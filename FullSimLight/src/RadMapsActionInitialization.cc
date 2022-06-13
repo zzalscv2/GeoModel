@@ -27,7 +27,7 @@ RadMapsActionInitialization::~RadMapsActionInitialization() {}
 // called in case of MT
 void RadMapsActionInitialization::BuildForMaster() const {
     G4UA::RadiationMapsMaker::Config config;
-    RadiationMapsRunAction* masterRunAct = new RadiationMapsRunAction(true, "radiationMaps.root");
+    RadiationMapsRunAction* masterRunAct = new RadiationMapsRunAction(true, config, "radiationMaps.root");
     SetUserAction(masterRunAct);
 }
 
@@ -52,11 +52,13 @@ void RadMapsActionInitialization::Build() const {
         SetUserAction(masterRunAct);
     }
 #endif
-    RadiationMapsRunAction* runAct = new RadiationMapsRunAction(true, "radiationMaps.root");
+    
+    const G4UA::RadiationMapsMaker::Config config;
+    RadiationMapsRunAction* runAct = new RadiationMapsRunAction(true, config, "radiationMaps.root");
     SetUserAction(runAct);
-    G4UA::RadiationMapsMaker::Config config;
+    //G4UA::RadiationMapsMaker::Config config;
     //Stepping action
-    G4UserSteppingAction* steppingAction = new G4UA::RadiationMapsMaker(config);
+    G4UserSteppingAction* steppingAction = runAct->GetRadMapsMaker(); //new G4UA::RadiationMapsMaker(config);
     SetUserAction(steppingAction);
 
 }
