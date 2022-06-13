@@ -1,6 +1,6 @@
 
 //--------------------------------------------------------
-// radiationMaps application: 5 November 2020 (README)
+// gmradiatiomaps application: 5 November 2020 (README)
 //--------------------------------------------------------
 
 #include "G4Types.hh"
@@ -20,7 +20,6 @@
 
 #include "Randomize.hh"
 #include "FSLDetectorConstruction.hh"
-//#include "FSLGVPhysicsList.hh"
 
 #include "FSLActionInitialization.hh"
 #include "RadMapsActionInitialization.hh"
@@ -57,7 +56,7 @@ int main(int argc, char** argv) {
     GetInputArguments(argc, argv);
     
     G4cout
-    << " =============== Running radiationMaps ================ "      << G4endl
+    << " =============== Running gmradiationmaps ================ "      << G4endl
     << "   Geant4 macro               =  " << parMacroFileName        << G4endl
     << "   Geometry file              =  " << parGeometryFileName     << G4endl
     << "   Output file                =  " << parOutputFileName       << G4endl
@@ -156,7 +155,7 @@ int main(int argc, char** argv) {
     // Delete the RunManager
     delete runManager;
     G4cout
-    << " =============== Running radiationMaps: DONE! ================ "      << G4endl;
+    << " =============== Running gmradiationmaps: DONE! ================ "      << G4endl;
     return 0;
 }
 
@@ -179,7 +178,7 @@ static struct option options[] = {
 
 void Help() {
   std::cout <<"\n " << std::setw(100) << std::setfill('=') << "" << std::setfill(' ') << std::endl;
-    G4cout <<" radiationMaps Geant4 application: generates radiation maps.\n"
+    G4cout <<" gmradiationmaps Geant4 application: generates radiation maps.\n"
             << std::endl
             <<"  **** Parameters: \n\n"
             <<"      -g :   [REQUIRED] the Geometry file name (supported extensions: .db/.gdml/.dylib/.so) \n"
@@ -194,7 +193,7 @@ void Help() {
             <<"      -a :   [FLAG]     use this flag to create xy-rz   radiation-interaction length 2D profile histograms for 'materials' (caveat: the process might run out of memory!)\n"
             <<"      -l :   [FLAG]     use this flag to create xy-rz   radiation-interaction length 2D profile histograms for 'elements'  (caveat: the process might run out of memory!)\n"
             << std::endl;
-  std::cout <<"\nUsage: ./radiationMaps [OPTIONS] -g <geometry-file-name> \n" <<std::endl;
+  std::cout <<"\nUsage: ./gmradiationmaps [OPTIONS] -g <geometry-file-name> \n" <<std::endl;
   for (int i=0; options[i].name!=NULL; i++) {
     printf("\t-%c  --%s\t\n", options[i].val, options[i].name);
   }
