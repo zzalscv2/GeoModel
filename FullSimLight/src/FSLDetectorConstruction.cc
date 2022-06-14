@@ -69,7 +69,7 @@
 #include "GeoModelKernel/GeoVGeometryPlugin.h"
 #include "GeoModelKernel/GeoGeometryPluginLoader.h"
 #include "GeoModelKernel/GeoVolumeCursor.h"
-
+#include "GeoModelKernel/GeoPluginLoader.h"
 // For Sensitive Detector plugins:
 #include "FSLSensitiveDetectorPlugin.h"
 #include "FSLSDPluginLoader.h"
@@ -410,6 +410,11 @@ void FSLDetectorConstruction::ConstructSDandField()
       {
           StandardFieldSvc* FSLMagField = new StandardFieldSvc("StandardFieldSvc");
           G4MagneticField* g4Field =  FSLMagField->getField();
+          
+          GeoPluginLoader<ConstMagneticFieldPlugin> loader;
+          ConstMagneticFieldPlugin *plugin=loader.load(mag_field_plugin_path)
+          G4MagneticField=plugin->getFieldValue();
+          
           if(g4Field==nullptr) std::cout<<"Error, g4Field is null!"<<std::endl;
           fField.Put(g4Field);
 

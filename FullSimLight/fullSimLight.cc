@@ -218,6 +218,7 @@ int main(int argc, char** argv) {
     
     if(isBatch){
         
+        detector->SetMagFieldPluginPath(simConfig::fsl.magFieldPlugin);
         detector->SetGeometryFileName (geometryFileName);
         runManager->SetUserInitialization(detector);
         
