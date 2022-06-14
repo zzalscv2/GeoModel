@@ -38,7 +38,7 @@ static bool         parCreateMaterialsMaps  = false;
 static bool         parCreateElementsMaps   = false;
 static bool         parRunOverlapCheck = false;
 static G4String     parGeometryFileName= "";
-static G4String     parMacroFileName   = "geantino.g4";
+static G4String     parMacroFileName   = "radiationMaps.g4";
 static G4String     parOutputFileName  = "radiationMaps.root";
 static G4String     parPhysListName    = "FTFP_BERT";
 static G4double     parRlimit    = 12500; //r limit in mm, for maps
@@ -138,6 +138,9 @@ int main(int argc, char** argv) {
     radMapsAct->SetCreateElementsMaps(parCreateElementsMaps);
     runManager->SetUserInitialization(radMapsAct);
 
+    // 3. User action
+    FSLActionInitialization* FSLAct = new FSLActionInitialization(parIsPerformance);
+    runManager->SetUserInitialization(FSLAct);
 
   
     // 4. Run the simulation in batch mode

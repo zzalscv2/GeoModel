@@ -50,6 +50,8 @@
 #include "G4VSensitiveDetector.hh"
 //#include "PathResolver/PathResolver.h"
 
+static const std::string fullSimLightShareDir=FULLSIMLIGHTSHAREDIR;
+
 namespace G4UA{
     
     
@@ -194,12 +196,13 @@ namespace G4UA{
         /// changed. To prevent modification of the damage factors by accident
         /// the file names are not configurable
         ///
-        std::string fpSiA = "protons_Si_Gunnar_Summers.dat" ; //PathResolver::find_file("protons_Si_Gunnar_Summers.dat"   ,"DATAPATH");//E_kin < 15   MeV
-        std::string fpSiB = "protons_Si_Gunnar_Huhtinen.dat"; //PathResolver::find_file("protons_Si_Gunnar_Huhtinen.dat"  ,"DATAPATH");//E_kin > 15   MeV
-        std::string fnSiA ="neutrons_Si_Gunnar_Griffin.dat"; //PathResolver::find_file("neutrons_Si_Gunnar_Griffin.dat"  ,"DATAPATH");//E_kin < 20   MeV
-        std::string fnSiB = "neutrons_Si_Gunnar_Konobeyev.dat"; //PathResolver::find_file("neutrons_Si_Gunnar_Konobeyev.dat","DATAPATH");//E_kin > 20   MeV
-        std::string fpiSi ="pions_Si_Gunnar_Huhtinen.dat" ; //PathResolver::find_file("pions_Si_Gunnar_Huhtinen.dat"    ,"DATAPATH");//E_kin > 15   MeV
-        std::string feSi  = "electrons_Si_Summers.dat"; //PathResolver::find_file("electrons_Si_Summers.dat"        ,"DATAPATH");//E_kin >  0.1 MeV
+        
+        std::string fpSiA = fullSimLightShareDir+"/protons_Si_Gunnar_Summers.dat" ; //PathResolver::find_file("protons_Si_Gunnar_Summers.dat"   ,"DATAPATH");//E_kin < 15   MeV
+        std::string fpSiB = fullSimLightShareDir+"/protons_Si_Gunnar_Huhtinen.dat"; //PathResolver::find_file("protons_Si_Gunnar_Huhtinen.dat"  ,"DATAPATH");//E_kin > 15   MeV
+        std::string fnSiA =fullSimLightShareDir+"/neutrons_Si_Gunnar_Griffin.dat"; //PathResolver::find_file("neutrons_Si_Gunnar_Griffin.dat"  ,"DATAPATH");//E_kin < 20   MeV
+        std::string fnSiB = fullSimLightShareDir+"/neutrons_Si_Gunnar_Konobeyev.dat"; //PathResolver::find_file("neutrons_Si_Gunnar_Konobeyev.dat","DATAPATH");//E_kin > 20   MeV
+        std::string fpiSi =fullSimLightShareDir+"/pions_Si_Gunnar_Huhtinen.dat" ; //PathResolver::find_file("pions_Si_Gunnar_Huhtinen.dat"    ,"DATAPATH");//E_kin > 15   MeV
+        std::string feSi  = fullSimLightShareDir+"/electrons_Si_Summers.dat"; //PathResolver::find_file("electrons_Si_Summers.dat"        ,"DATAPATH");//E_kin >  0.1 MeV
         
         LoadValues(fpSiA.c_str(), m_tgpSiA);
         LoadValues(fpSiB.c_str(), m_tgpSiB);

@@ -230,6 +230,13 @@ set(FULLSIMLIGHT_SCRIPTS
   pythia.g4
   drawMagField.C
   drawGeantinoMaps.C
+  share/radiationMapsData/electrons_Si_Summers.dat
+  share/radiationMapsData/neutrons_Si_Gunnar_Griffin.dat
+  share/radiationMapsData/neutrons_Si_Gunnar_Konobeyev.dat
+  share/radiationMapsData/pions_Si_Gunnar_Huhtinen.dat
+  share/radiationMapsData/protons_Si_Gunnar_Huhtinen.dat
+  share/radiationMapsData/protons_Si_Gunnar_Summers.dat
+  share/radiationMaps.g4
   )
 
 foreach(_script ${FULLSIMLIGHT_SCRIPTS})
