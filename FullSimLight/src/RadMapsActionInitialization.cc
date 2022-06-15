@@ -54,7 +54,7 @@ void RadMapsActionInitialization::Build() const {
 #endif
     
     const G4UA::RadiationMapsMaker::Config config;
-    RadiationMapsRunAction* runAct = new RadiationMapsRunAction(true, config, "radiationMaps.root");
+    RadiationMapsRunAction* runAct = new RadiationMapsRunAction(true, config, fRadiationMapsFilename);
     SetUserAction(runAct);
     //G4UA::RadiationMapsMaker::Config config;
     //Stepping action
