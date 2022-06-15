@@ -218,7 +218,7 @@ int main(int argc, char** argv) {
     
     if(isBatch){
         
-        detector->SetMagFieldPluginPath(simConfig::fsl.magFieldPlugin);
+        
         detector->SetGeometryFileName (geometryFileName);
         runManager->SetUserInitialization(detector);
         
@@ -227,6 +227,8 @@ int main(int argc, char** argv) {
         
     } else
     {
+        
+        
         
       //  std::ifstream ifs(parConfigFileName);
        // auto jf=json::parse(ifs);
@@ -241,6 +243,8 @@ int main(int argc, char** argv) {
         
         detector->SetGeometryFileName (simConfig::fsl.geometry);
         runManager->SetUserInitialization(detector);
+        
+        detector->SetMagFieldPluginPath(simConfig::fsl.magFieldPlugin);
         
         //parse RegionsData
         for (const auto& element : simConfig::jf["Regions data"]){

@@ -65,7 +65,7 @@ public:
   }
 
   void AddSensitiveDetectorPlugin(const std::string & SDPluginName) { sensitiveDetectorPluginName.push_back(SDPluginName);}
-  void SetMagFieldPluginPath(const std::string & MFPluginName) {mag_field_plugin_path = MFPluginName;}
+  void SetMagFieldPluginPath(const std::string MFPluginName) {mag_field_plugin_path = MFPluginName;}
 
   static G4double GetFieldValue() { return gFieldValue; }
   G4double GetTolerance (){return fTolerance;}

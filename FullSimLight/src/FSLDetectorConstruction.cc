@@ -73,6 +73,7 @@
 // For Sensitive Detector plugins:
 #include "FSLSensitiveDetectorPlugin.h"
 #include "FSLSDPluginLoader.h"
+#include "MagFieldPlugin.h"
 #include "G4VSensitiveDetector.hh"
 #include "G4LogicalVolumeStore.hh"
 #include "G4LogicalVolume.hh"
@@ -408,15 +409,24 @@ void FSLDetectorConstruction::ConstructSDandField()
       G4cout << G4endl << " *** MAGNETIC FIELD SET FROM FILE  *** " << G4endl << G4endl;
       if (fField.Get() == 0)
       {
+          if(mag_field_plugin_path == "")
+          {
           StandardFieldSvc* FSLMagField = new StandardFieldSvc("StandardFieldSvc");
           G4MagneticField* g4Field =  FSLMagField->getField();
-          
-          GeoPluginLoader<ConstMagneticFieldPlugin> loader;
-          ConstMagneticFieldPlugin *plugin=loader.load(mag_field_plugin_path)
-          G4MagneticField=plugin->getFieldValue();
-          
           if(g4Field==nullptr) std::cout<<"Error, g4Field is null!"<<std::endl;
           fField.Put(g4Field);
+          }
+          else
+          {
+          GeoPluginLoader<MagFieldPlugin> loader;
+          MagFieldPlugin *plugin=loader.load(mag_field_plugin_path);
+          G4MagneticField *g4Field=plugin->getField();
+          delete plugin;
+          if(g4Field==nullptr) std::cout<<"Error, g4Field is null!"<<std::endl;
+          fField.Put(g4Field);
+          }
+          
+          
 
           //This is thread-local
           G4FieldManager* fieldMgr =

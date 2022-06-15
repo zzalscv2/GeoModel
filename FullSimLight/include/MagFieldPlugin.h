@@ -11,7 +11,7 @@ class MagFieldPlugin {
   // Destructor
   virtual ~MagFieldPlugin()=default;
   
-  virtual const G4MagneticField *getField() const=0;
+  virtual G4MagneticField *getField() const=0;
   
  private:
   
