@@ -139,8 +139,8 @@ int main(int argc, char** argv) {
     runManager->SetUserInitialization(radMapsAct);
 
     // 3. User action
-    FSLActionInitialization* FSLAct = new FSLActionInitialization(parIsPerformance);
-    runManager->SetUserInitialization(FSLAct);
+//    FSLActionInitialization* FSLAct = new FSLActionInitialization(parIsPerformance);
+//    runManager->SetUserInitialization(FSLAct);
 
   
     // 4. Run the simulation in batch mode
