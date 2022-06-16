@@ -47,7 +47,7 @@ void RadMapsActionInitialization::Build() const {
     // in sequential mode the BuildForMaster method is not called:
     // - create the only one run action with perfomance flag true i.e. only time is measured
     if (fIsPerformance) {
-        FSLRunAction* masterRunAct = new FSLRunAction(fCreateGeantinoMaps, fGeantinoMapsFilename);
+        FSLRunAction* masterRunAct = new FSLRunAction(fCreateRadiationMaps, fRadiationMapsFilename);
         masterRunAct->SetPerformanceFlag(fIsPerformance);
         SetUserAction(masterRunAct);
     }

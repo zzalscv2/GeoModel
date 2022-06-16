@@ -12,61 +12,7 @@ namespace G4UA{
   RadiationMapsMakerTool::RadiationMapsMakerTool(const std::string&     ,
 						 const std::string& )
     :m_radMapsFileName("RadMaps.root")
-  {
-//    /// Output Filename for the Radiation Maps
-//    declareProperty("RadMapsFileName", m_radMapsFileName);
-//    /// Name of the material to make radiation maps for (take all if empty)
-//    declareProperty("Material"       , m_config.material);
-//    /// If true consider hits with y>0 only -- useful for shafts
-//    declareProperty("PositiveYOnly"  , m_config.posYOnly);
-//    /// map granularities
-//    /// number of bins in r and z for all 2D maps
-//    declareProperty("NBinsR"         , m_config.nBinsr);
-//    declareProperty("NBinsZ"         , m_config.nBinsz);
-//    /// number of bins in logE for energy spectra of neutrons in 2D grids
-//    declareProperty("NBinsLogEn"     , m_config.nBinslogEn);
-//    /// number of bins in logE for energy spectra of other particles in 2D grids
-//    declareProperty("NBinsLogEo"     , m_config.nBinslogEo);
-//    /// number of bins in dphi for dphi x theta dependent energy spectra
-//    declareProperty("NBinsDPhi"      , m_config.nBinsdphi);
-//    /// number of bins in theta for dphi x theta dependent energy spectra
-//    declareProperty("NBinsTheta"     , m_config.nBinstheta);
-//    /// number of bins in r, z and phi for all 3D maps
-//    declareProperty("NBinsR3D"       , m_config.nBinsr3d);
-//    declareProperty("NBinsZ3D"       , m_config.nBinsz3d);
-//    declareProperty("NBinsPhi3D"     , m_config.nBinsphi3d);
-//    /// number of bins in logTimeCut for time dependent TID 2D maps
-//    declareProperty("NBinsLogTimeCut", m_config.nBinslogT);
-//    /// map ranges
-//    /// for Zoomed area in 2D and 3D
-//    declareProperty("RMinZoom"       , m_config.rMinZoom);
-//    declareProperty("RMaxZoom"       , m_config.rMaxZoom);
-//    declareProperty("ZMinZoom"       , m_config.zMinZoom);
-//    declareProperty("ZMaxZoom"       , m_config.zMaxZoom);
-//    /// for Full detector in 2D
-//    declareProperty("RMinFull"       , m_config.rMinFull);
-//    declareProperty("RMaxFull"       , m_config.rMaxFull);
-//    declareProperty("ZMinFull"       , m_config.zMinFull);
-//    declareProperty("ZMaxFull"       , m_config.zMaxFull);
-//    /// for Zoomed area in 3D
-//    declareProperty("PhiMinZoom"     , m_config.phiMinZoom);
-//    declareProperty("PhiMaxZoom"     , m_config.phiMaxZoom);
-//    /// for logE of neutrons in 2D spectra
-//    declareProperty("LogEMinn"       , m_config.logEMinn);
-//    declareProperty("LogEMaxn"       , m_config.logEMaxn);
-//    /// for logE of other particles in 2D spectra
-//    declareProperty("LogEMino"       , m_config.logEMino);
-//    declareProperty("LogEMaxo"       , m_config.logEMaxo);
-//    /// for Theta in 2D spectra
-//    declareProperty("ThetaMin"       , m_config.thetaMin);
-//    declareProperty("ThetaMax"       , m_config.thetaMax);
-//    /// for logT in time-dependent TID 2D maps
-//    declareProperty("LogTMin"        , m_config.logTMin);
-//    declareProperty("LogTMax"        , m_config.logTMax);
-//    /// for elements mass fracion 2D maps
-//    declareProperty("ElemZMin"       , m_config.elemZMin);
-//    declareProperty("ElemZMax"       , m_config.elemZMax);
-  }
+  {}
 
   //---------------------------------------------------------------------------
   // Initialize Configurable Properties

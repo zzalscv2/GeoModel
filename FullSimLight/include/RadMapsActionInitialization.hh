@@ -14,7 +14,7 @@ public:
   virtual void Build() const;
 
   void SetPerformanceModeFlag(bool val) { fIsPerformance = val; }
-  void SetCreateGeantinoMaps (bool val) { fCreateRadiationMaps = val; }
+  void SetCreateRadiationMaps (bool val) { fCreateRadiationMaps = val; }
   void SetCreateEtaPhiMaps   (bool val) { fCreateEtaPhiMaps = val; }
   void SetCreateDetectorsMaps(bool val) { fCreateDetectorsMaps = val; }
   void SetCreateMaterialsMaps(bool val) { fCreateMaterialsMaps = val; }

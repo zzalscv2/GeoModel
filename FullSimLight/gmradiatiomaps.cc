@@ -138,10 +138,6 @@ int main(int argc, char** argv) {
     radMapsAct->SetCreateElementsMaps(parCreateElementsMaps);
     runManager->SetUserInitialization(radMapsAct);
 
-    // 3. User action
-//    FSLActionInitialization* FSLAct = new FSLActionInitialization(parIsPerformance);
-//    runManager->SetUserInitialization(FSLAct);
-
   
     // 4. Run the simulation in batch mode
     G4UImanager* UI = G4UImanager::GetUIpointer();
@@ -185,7 +181,7 @@ void Help() {
             << std::endl
             <<"  **** Parameters: \n\n"
             <<"      -g :   [REQUIRED] the Geometry file name (supported extensions: .db/.gdml/.dylib/.so) \n"
-            <<"      -m :   [OPTIONAL] the standard Geant4 macro file name (default: 'geantino.g4') \n"
+            <<"      -m :   [OPTIONAL] the standard Geant4 macro file name (default: 'radiationMaps.g4') \n"
             <<"      -r :   [OPTIONAL] r limit for maps in mm (default: '12500') \n"
             <<"      -z :   [OPTIONAL] z limit for maps in mm (default: '23000') \n"
             <<"      -x :   [OPTIONAL] x limit for maps in mm (default: '12500') \n"
