@@ -420,7 +420,7 @@ void FSLDetectorConstruction::ConstructSDandField()
           {
           GeoPluginLoader<MagFieldPlugin> loader;
           MagFieldPlugin *plugin=loader.load(mag_field_plugin_path);
-          G4MagneticField *g4Field=plugin->getField();
+          G4MagneticField *g4Field=plugin->getField(mag_field_map_path);
           delete plugin;
           if(g4Field==nullptr) std::cout<<"Error, g4Field is null!"<<std::endl;
           fField.Put(g4Field);

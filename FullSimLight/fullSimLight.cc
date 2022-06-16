@@ -244,7 +244,11 @@ int main(int argc, char** argv) {
         detector->SetGeometryFileName (simConfig::fsl.geometry);
         runManager->SetUserInitialization(detector);
         
-        if(simConfig::fsl.magFieldType=="Map") detector->SetMagFieldPluginPath(simConfig::fsl.magFieldPlugin);
+        if(simConfig::fsl.magFieldType=="Map")
+        {
+        detector->SetMagFieldPluginPath(simConfig::fsl.magFieldPlugin);
+        detector->SetMagFieldMapPath(simConfig::fsl.magFieldMap);
+        }
         
         //parse RegionsData
         for (const auto& element : simConfig::jf["Regions data"]){

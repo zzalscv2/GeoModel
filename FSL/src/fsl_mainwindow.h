@@ -156,6 +156,7 @@ public:
     void assign_geom_file();
     void assign_pythia_file();
     void assign_magnetic_field_plugin_file();
+    void assign_magnetic_field_map();
     void assign_shape_ext_file();
 
     void assign_run_actions_file();
