@@ -7,6 +7,7 @@
 #include "FSLSteppingAction.hh"
 #include "FSLTrackingAction.hh"
 #include "PythiaPrimaryGeneratorAction.hh"
+#include "FSLConfigurator.hh"
 #include "FSLUserActionPlugin.h"
 #include "FSLUserRunActionPlugin.h"
 #include "FSLUserEventActionPlugin.h"
@@ -25,7 +26,7 @@
 #include "FSLLengthIntegratorSteppingAction.hh"
 #endif
 
-
+#include <iostream>
 
 //const G4AnalysisManager* FSLActionInitialization::fMasterAnalysisManager = nullptr;
 
@@ -71,14 +72,18 @@ void FSLActionInitialization::BuildForMaster() const {
 void FSLActionInitialization::Build() const {
 
 #if !USE_PYTHIA
-  SetUserAction(new FSLPrimaryGeneratorAction());
+  if(simConfig::fsl.eventGeneratorName == "Particle Gun")
+  {
+    SetUserAction(new FSLPrimaryGeneratorAction());
+  }
 #else
   if (use_pythia()) {
     // seed each generator/thread by 1234 if perfomance mode run and use the event
     // ID+1 as seed otherwise (guaranted reproducibility while having different events)
     G4int pythiaSeed = fIsPerformance ? -1 : 0;
     SetUserAction(new PythiaPrimaryGeneratorAction(pythiaSeed));
-  } else {
+
+  } else if (simConfig::fsl.eventGeneratorName == "Particle Gun"){
     SetUserAction(new FSLPrimaryGeneratorAction());
   }
 #endif
@@ -145,6 +150,20 @@ void FSLActionInitialization::Build() const {
       if (plugin->getStackingAction()) SetUserAction(plugin->getStackingAction()); 
       if (plugin->getSteppingAction()) SetUserAction(plugin->getSteppingAction()); 
 
+      if (plugin->getPrimaryGeneratorAction())
+      {
+        if(simConfig::fsl.eventGeneratorName == "User Primary Generator")
+        {
+          SetUserAction(plugin->getPrimaryGeneratorAction());
+          std::cout << "Ussing user primary generation acction" << std::endl;
+        }
+        else
+        {
+          std::cout << "### WARNING: The plugin " << element << " contains the user primary generation action "
+          << "but the generator name in the FSL configuration file is different from \"User Primary Generator\". "
+          << "Ignoring the plugin's primary generator" << std::endl;
+        }
+      }
     }
   }
 }
