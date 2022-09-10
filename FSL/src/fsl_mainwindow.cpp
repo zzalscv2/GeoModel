@@ -761,6 +761,24 @@ void FSLMainWindow::configure_generator()
         p_z = 0;
 
     }
+    else if(generator=="User Primary Generator")
+    {
+        ui->pB_pythia_browse->setEnabled(false);
+        ui->cB_pythia_type_of_eve->setEnabled(false);
+        ui->cB_particle->setEnabled(false);
+        ui->lE_px->setEnabled(false);
+        ui->lE_py->setEnabled(false);
+        ui->lE_pz->setEnabled(false);
+
+        pythia_type_of_event = "";
+        pythia_input_file = "";
+        particle = "";
+        particle_energy = "";
+        particle_direction = "";
+        p_x = 0;
+        p_y = 0;
+        p_z = 0;
+    }
 
 }
 
