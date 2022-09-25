@@ -1,3 +1,3 @@
-[submodule "LArCustomSolidExtension"]
-	path = LArCustomSolidExtension
-	url = ../../SolidExtensions/LArCustomSolidExtension.git
+[submodule "ATLASExtensions"]
+	path = ATLASExtensions-X
+	url = ../../atlas/geomodelatlas/ATLASExtensions.git
