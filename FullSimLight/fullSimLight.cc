@@ -42,7 +42,10 @@ static std::string  parMacroFileName   = fullSimLightShareDir+"/macro.g4";
 static bool         parIsPerformance   = false;
 static bool         parIsCustomUserActions = false;
 static G4String     geometryFileName   ;
-static G4String     parMagPluginName   ;
+static G4String     parHEPMC3FileType  ;
+static G4String     parHEPMC3FileName  ;
+
+
 static std::string  parPhysListName    = "FTFP_BERT";
 static bool         parRunOverlapCheck = false;
 bool isBatch = true;
@@ -148,10 +151,10 @@ int main(int argc, char** argv) {
     if(!isBatch){
         
         simConfig::parse_json_file(parConfigFileName);
-        if(parPhysListName==""){parPhysListName = simConfig::fsl.physicsList;}
+        parPhysListName = simConfig::fsl.physicsList;
         
         
-        if(simConfig::fsl.eventGeneratorName=="Pythia")
+        if(simConfig::fsl.eventGeneratorName=="Pythia" && parHEPMC3FileName=="")
         {
 #if USE_PYTHIA
         if(simConfig::fsl.typeOfEvent != "") set_pythia_config((simConfig::fsl.typeOfEvent).c_str());
@@ -193,10 +196,24 @@ int main(int argc, char** argv) {
     
     if(!isBatch)
     {
+        
+        
+        if(parHEPMC3FileName == "")
+        {
         actInit->SetGenerator(simConfig::fsl.eventGeneratorName);
         actInit->SetHepMC3FilePath(simConfig::fsl.hepmc3InputFile);
         actInit->SetHepMC3FileType(simConfig::fsl.hepmc3TypeOfFile);
         actInit->SetGeneratorPlugin(simConfig::fsl.generatorPlugin);
+        }
+        
+        else
+        {
+        actInit->SetGenerator("HepMC3 File");
+        actInit->SetHepMC3FilePath(parHEPMC3FileName);
+        actInit->SetHepMC3FileType(parHEPMC3FileType);
+        actInit->SetGeneratorPlugin("");
+        }
+           
     }
 
     // set the name of a region in which we are interested to see a very basic simulation
@@ -235,12 +252,9 @@ int main(int argc, char** argv) {
         else{detector->SetGeometryFileName(geometryFileName);}
         runManager->SetUserInitialization(detector);
         
-        if(parMagPluginName!=""){detector->SetMagFieldPluginPath(parMagPluginName);}
-        else{
-        if(simConfig::fsl.magFieldType=="Plugin")
-        {
-        {detector->SetMagFieldPluginPath(simConfig::fsl.magFieldPlugin);}
-        }}
+        
+        if(simConfig::fsl.magFieldType=="Plugin"){detector->SetMagFieldPluginPath(simConfig::fsl.magFieldPlugin);}
+        
                 
         
         //parse RegionsData
@@ -296,7 +310,8 @@ int main(int argc, char** argv) {
                 runManager->Initialize();
                 initialized=true;
             }
-            if(parMagPluginName!="" && element.contains("setField")){continue;}
+            if(parHEPMC3FileName!="" && element.contains("FSLgun")){continue;}
+            if(parHEPMC3FileName!="" && element.contains("numberOfThreads")){element = "/run/numberOfThreads 1";}
             UI->ApplyCommand(element);
         }
         
@@ -357,6 +372,8 @@ void Help() {
     <<"      -g :   REQUIRED : the Geometry file name \n"
     <<"      -m :   the Geant4 macro file name \n"
     <<"      -o :   flag  ==> run the geometry overlap check (default: FALSE)\n"
+    <<"      -e :   Set HEPMC3 event files in Asciiv3 format [Must be used with -c flag]\n"
+    <<"      -E :   Set HEPMC3 event files in Ascii format [Must be used with -c flag]\n"
     <<"      -f :   physics list name (default: FTFP_BERT) \n"
     <<"      -P :   use Pythia primary generator [config. available: ttbar/higgs/minbias or use a Pythia command input file]\n"
     <<"      -p :   flag  ==> run the application in performance mode i.e. no user actions \n"
@@ -378,7 +395,7 @@ void GetInputArguments(int argc, char** argv) {
     }
     while (true) {
         int c, optidx = 0;
-        c = getopt_long(argc, argv, "P:pm:f:g:c:M:oh", options, &optidx);
+        c = getopt_long(argc, argv, "P:pm:f:g:c:e:E:oh", options, &optidx);
         if (c == -1)
             break;
         //
@@ -401,8 +418,13 @@ void GetInputArguments(int argc, char** argv) {
             case 'm':
                 parMacroFileName = optarg;
                 break;
-            case 'M':
-                parMagPluginName = optarg;
+            case 'e':
+                parHEPMC3FileType = "Asciiv3";
+                parHEPMC3FileName = optarg;
+                break;
+            case 'E':
+                parHEPMC3FileType = "Ascii";
+                parHEPMC3FileName = optarg;
                 break;
             case 'f':
                 parPhysListName  = optarg;
