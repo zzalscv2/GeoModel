@@ -57,6 +57,20 @@ find_package(Geant4 REQUIRED)
 message( STATUS "Found Geant4: ${Geant4_INCLUDE_DIR}")
 #----------------------------------------------------------------------------
 
+file(GLOB sources ${PROJECT_SOURCE_DIR}/src/*.cc)
+file(GLOB headers ${PROJECT_SOURCE_DIR}/inc/*.hh)
+
+add_executable(fullSimLight fullSimLight.cc ${sources} ${headers})
+add_executable(gmclash geoModelClash.cc ${sources} ${headers})
+add_executable(gmmasscalc geoModelMassCalculator.cc ${sources} ${headers})
+add_executable(fillHistogramExample fillHistogramExample.cc src/Histo.cc include/Histo.hh)
+add_executable(gmgeantino geantinoMaps.cc ${sources} ${headers})
+#add_executable(plotGeantinoMaps plotGeantinoMaps.cc)
+#add_executable(testMagneticField testMagneticField.cc)
+add_executable(gm2gdml geoModel2GDML.cc ${sources} ${headers})
+
+
+
 # Support for the Pythia MC generator
 find_package(Pythia QUIET) # optional
 if(Pythia_FOUND)
@@ -111,8 +125,7 @@ include_directories(${PROJECT_SOURCE_DIR}/include)
 #----------------------------------------------------------------------------
 # Locate sources and headers for this project
 #
-file(GLOB sources ${PROJECT_SOURCE_DIR}/src/*.cc)
-file(GLOB headers ${PROJECT_SOURCE_DIR}/inc/*.hh)
+
 #message("sources: ${sources}") # debug msg
 
 
@@ -135,14 +148,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${OUTPUT})
 add_definitions (-DG4SHAREDIR="${Geant4_INCLUDE_DIR}/../../share" )
 add_definitions (-DFULLSIMLIGHTSHAREDIR="${CMAKE_INSTALL_PREFIX}/share/FullSimLight" )
 
-add_executable(fullSimLight fullSimLight.cc ${sources} ${headers})
-add_executable(gmclash geoModelClash.cc ${sources} ${headers})
-add_executable(gmmasscalc geoModelMassCalculator.cc ${sources} ${headers})
-add_executable(fillHistogramExample fillHistogramExample.cc src/Histo.cc include/Histo.hh)
-add_executable(gmgeantino geantinoMaps.cc ${sources} ${headers})
-#add_executable(plotGeantinoMaps plotGeantinoMaps.cc)
-#add_executable(testMagneticField testMagneticField.cc)
-add_executable(gm2gdml geoModel2GDML.cc ${sources} ${headers})
+
 
 
 

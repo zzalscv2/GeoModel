@@ -42,6 +42,7 @@ static std::string  parMacroFileName   = fullSimLightShareDir+"/macro.g4";
 static bool         parIsPerformance   = false;
 static bool         parIsCustomUserActions = false;
 static G4String     geometryFileName   ;
+static G4String     parMagPluginName   ;
 static std::string  parPhysListName    = "FTFP_BERT";
 static bool         parRunOverlapCheck = false;
 bool isBatch = true;
@@ -147,7 +148,7 @@ int main(int argc, char** argv) {
     if(!isBatch){
         
         simConfig::parse_json_file(parConfigFileName);
-        parPhysListName = simConfig::fsl.physicsList;
+        if(parPhysListName==""){parPhysListName = simConfig::fsl.physicsList;}
         
         
         if(simConfig::fsl.eventGeneratorName=="Pythia")
@@ -230,13 +231,16 @@ int main(int argc, char** argv) {
         
         
         
-        detector->SetGeometryFileName (simConfig::fsl.geometry);
+        if(geometryFileName==""){detector->SetGeometryFileName(simConfig::fsl.geometry);}
+        else{detector->SetGeometryFileName(geometryFileName);}
         runManager->SetUserInitialization(detector);
         
+        if(parMagPluginName!=""){detector->SetMagFieldPluginPath(parMagPluginName);}
+        else{
         if(simConfig::fsl.magFieldType=="Plugin")
         {
-        detector->SetMagFieldPluginPath(simConfig::fsl.magFieldPlugin);
-        }
+        {detector->SetMagFieldPluginPath(simConfig::fsl.magFieldPlugin);}
+        }}
                 
         
         //parse RegionsData
@@ -292,6 +296,7 @@ int main(int argc, char** argv) {
                 runManager->Initialize();
                 initialized=true;
             }
+            if(parMagPluginName!="" && element.contains("setField")){continue;}
             UI->ApplyCommand(element);
         }
         
@@ -373,7 +378,7 @@ void GetInputArguments(int argc, char** argv) {
     }
     while (true) {
         int c, optidx = 0;
-        c = getopt_long(argc, argv, "P:pm:f:g:c:oh", options, &optidx);
+        c = getopt_long(argc, argv, "P:pm:f:g:c:M:oh", options, &optidx);
         if (c == -1)
             break;
         //
@@ -395,6 +400,9 @@ void GetInputArguments(int argc, char** argv) {
                 break;
             case 'm':
                 parMacroFileName = optarg;
+                break;
+            case 'M':
+                parMagPluginName = optarg;
                 break;
             case 'f':
                 parPhysListName  = optarg;
