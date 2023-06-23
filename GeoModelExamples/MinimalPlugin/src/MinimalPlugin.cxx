@@ -18,7 +18,7 @@ class MinimalPlugin : public GeoVGeometryPlugin  {
   ~MinimalPlugin();
 
   // Creation of geometry:
-  virtual void create(GeoPhysVol *world, bool publish=false);
+  virtual void create(GeoVPhysVol *world, bool publish=false);
 
  private:
 
@@ -46,7 +46,7 @@ MinimalPlugin::~MinimalPlugin()
 // example (normally one may "publish" a list of FullPhysVol's and Alignable
 // transforms, but this example has none such).
 //
-void MinimalPlugin::create(GeoPhysVol *world, bool /*publish*/)
+void MinimalPlugin::create(GeoVPhysVol *world, bool /*publish*/)
 {
   const double degree=M_PI/180.0;
 

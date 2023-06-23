@@ -16,7 +16,7 @@
 
 #include "GeoModelKernel/GeoVPhysVol.h"
 
-class GeoPhysVol;
+class GeoVPhysVol;
 class GeoVDetectorManager;
 
 class GeoVDetectorFactory 
@@ -26,7 +26,7 @@ class GeoVDetectorFactory
   virtual ~GeoVDetectorFactory();
 
   //	Create the system.
-  virtual void create (GeoPhysVol* world) = 0;
+  virtual void create (GeoVPhysVol* world) = 0;
 
   //	Access to the Detector Manager.  When implementing this
   //	method, please use the covariant return type mechanism.
