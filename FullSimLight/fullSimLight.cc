@@ -46,8 +46,7 @@ static std::string  parPhysListName    = "FTFP_BERT_ATL";
 static bool         parRunOverlapCheck = false;
 bool isBatch = true;
 static std::string  parConfigFileName  = "atlas-config.json";
-
-
+static G4double parDeltaChord;	//DELTACHORD LENGTH 
 
 void GetInputArguments(int argc, char** argv);
 void Help();
@@ -99,6 +98,7 @@ int main(int argc, char** argv) {
         << "   Performance mode   =   " << parIsPerformance                << G4endl
         << "   Geometry file      =   " << geometryFileName                << G4endl
         << "   Run Overlap Check  =   " << parRunOverlapCheck              << G4endl
+        << "   DeltaChord Length assigned  =   " << parDeltaChord          << G4endl		////DELTACHORD LENGTH CHECK
         << " ===================================================== \n"     << G4endl;
         
     }
@@ -171,9 +171,11 @@ int main(int argc, char** argv) {
     // register the final version of the physics list in the run manager
     runManager->SetUserInitialization(physList);
     
-    // 2. Detector construction
+    // 2. Detector construction /////DeltaChord length
     FSLDetectorConstruction* detector = new FSLDetectorConstruction;
-    
+    ///define here deltachord///////
+    detector->SetDeltaChord(parDeltaChord);
+    //////////////////////////////////////////////////////////////////
     if (parRunOverlapCheck) detector->SetRunOverlapCheck(true);
     if (activateRegions)    detector->SetAddRegions(true);
     
@@ -315,6 +317,7 @@ static struct option options[] = {
     {"geometry file name       "  , required_argument, 0, 'g'},
     {"pythia primary generator "  , required_argument, 0, 'P'},
     {"overlap geometry check   "  , no_argument      , 0, 'o'},
+    {"delta chord length       "  , required_argument, 0, 'd'},   //////DeltaChord length argument n
     {"help"                       , no_argument      , 0, 'h'},
     {0, 0, 0, 0}
 };
@@ -331,6 +334,7 @@ void Help() {
     <<"      -o :   flag  ==> run the geometry overlap check (default: FALSE)\n"
     <<"      -f :   physics list name (default: FTFP_BERT) \n"
     <<"      -P :   use Pythia primary generator [config. available: ttbar/higgs/minbias or use a Pythia command input file]\n"
+    <<"      -d :   DeltaChord length required (default: 0.25 mm) \n"		////DeltaChord length
     <<"      -p :   flag  ==> run the application in performance mode i.e. no user actions \n"
     <<"         :   -     ==> run the application in NON performance mode i.e. with user actions (default) \n"<< std::endl;
     
@@ -385,6 +389,11 @@ void GetInputArguments(int argc, char** argv) {
                 break;
             case 'o':
                 parRunOverlapCheck = true;
+                break;
+            case 'd':
+              //  parDeltaChord = atof(optarg); 
+             // parDeltaChord  = optarg;	//DeltaChord length
+             parDeltaChord = std::stod(optarg);
                 break;
             case 'h':
                 Help();
