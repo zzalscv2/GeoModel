@@ -99,7 +99,9 @@ public:
   void SetTolerance (const G4double tolerance){fTolerance=tolerance;}
   void SetOutputGDMLFileName(const G4String &outputGDMLFileName)     { fOutputGDMLFileName = outputGDMLFileName; }
   void SetDumpGDML(const bool dumpGDML)              {fDumpGDML=dumpGDML;}
-  void SetDeltaChord(const G4double DeltaChord) {fDeltaChord=DeltaChord;} //////////added
+  void SetDeltaChord(const G4double &parDeltaChord) {fDeltaChord=parDeltaChord;} //////////added
+ /////////Changes///////////
+ //void SetDeltaChord(const std::string DeltaChord);
   /// Common method to construct a driver with a stepper of requested type.
   G4VIntegrationDriver*
   createDriverAndStepper(std::string stepperType) const;
