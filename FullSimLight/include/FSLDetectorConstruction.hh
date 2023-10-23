@@ -50,9 +50,12 @@
 // #include "G4FSALDormandPrince745.hh"
 #include "G4HelixHeum.hh"
 #include "G4BFieldIntegrationDriver.hh"
-
+#include "G4UserLimits.hh"
+#include "G4StepLimiter.hh"
+//#include "StepMax.hh"
 #include <cassert>
-
+#include "HistoManager.hh"
+#include "HistoMessenger.hh"
 //
 
 // Units
@@ -72,7 +75,7 @@ class GeoPhysVol;
 
 class G4FieldManager;
 class G4ChordFinder;
-
+class G4UserLimits;
 
 class FSLDetectorConstruction : public G4VUserDetectorConstruction {
 
@@ -97,6 +100,7 @@ public:
   void SetOutputGDMLFileName(const G4String &outputGDMLFileName)     { fOutputGDMLFileName = outputGDMLFileName; }
   void SetDumpGDML(const bool dumpGDML)              {fDumpGDML=dumpGDML;}
   void SetDeltaChord(const G4double &parDeltaChord) {fDeltaChord=parDeltaChord;} //////////added
+  void SetStepMax(G4double theStepMax) { fStepMax = theStepMax; }//////////added
  /////////Changes///////////
  //void SetDeltaChord(const std::string DeltaChord);
   /// Common method to construct a driver with a stepper of requested type.
@@ -164,10 +168,14 @@ private:
   G4VPhysicalVolume *fWorld;
   FSLDetectorMessenger *fDetectorMessenger;
   G4Cache<G4MagneticField*> fField; //pointer to the thread-local fields
+///////////////STEPMAX//////NITIKA//////
+//G4double fStepMax;
+ G4double fStepMax;
+    G4UserLimits* fStepLimit;            // pointer to user step limits
 //////////////////////////////////////////
   G4FieldManager *fFieldManager; // <-- Added field manager variable
  // G4ChordFinder *fChordFinder;   
-G4double fDeltaChord;  ////////chord
+G4double fDeltaChord;  ////////chord  fDeltaChord  parDeltaChord !!!!!!!!!!!!!!!!!!!!!
 /////////////////////////////////////////////////////////
   std::vector<std::string> sensitiveDetectorPluginName;
   std::string mag_field_plugin_path;
