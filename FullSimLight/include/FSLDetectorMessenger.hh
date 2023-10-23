@@ -8,7 +8,8 @@
 #include "G4ChordFinder.hh"
 #include "G4Field.hh"
 #include "G4MagneticField.hh"
-
+#include "G4StepLimiter.hh"
+#include "G4UserLimits.hh"
 
 class FSLDetectorConstruction;
 class G4UIdirectory;
@@ -17,6 +18,7 @@ class G4UIcmdWithAString;
 class G4UIcmdWithoutParameter;
 class G4UIcmdWithADouble;
 class G4ChordFinder;
+class G4UserLimits;
 class FSLDetectorMessenger: public G4UImessenger {
 
 public:
@@ -38,6 +40,7 @@ private:
   G4UIcmdWithADoubleAndUnit* theEpsilonMinCommand;
   G4UIcmdWithADoubleAndUnit* theEpsilonMaxCommand;
   G4UIcmdWithADoubleAndUnit* theDeltaChordCommand; // New command for chord length
+  G4UIcmdWithADoubleAndUnit* theStepMaxCommand;
 };
 
 #endif
