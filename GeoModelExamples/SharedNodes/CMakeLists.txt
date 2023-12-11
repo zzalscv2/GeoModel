@@ -5,7 +5,7 @@
 # author: Riccardo Maria BIANCHI @ CERN - May, 2022
 ################################################################################
 
-cmake_minimum_required(VERSION 3.1.0)
+cmake_minimum_required(VERSION 3.5.0)
 
 project(SharedNodes)
 
@@ -25,8 +25,13 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 # Populate a CMake variable with the sources
 set(HDRS world.h)
 
+# enable testing functionality
+enable_testing()
+
 add_executable( test_shared_shapes shared_shapes.cpp ${HDRS} )
 target_link_libraries( test_shared_shapes GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
+add_test(NAME TestSharedShapes
+         COMMAND test_shared_shapes)
 
 add_executable( test_shared_logvols shared_logvols.cpp ${HDRS} )
 target_link_libraries( test_shared_logvols GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)

@@ -19,6 +19,8 @@ add_subdirectory( HelloGeoWriteReadWrite )
 add_subdirectory( HelloGeoRead )
 add_subdirectory( HelloGeoReadNodeAction )
 
+add_subdirectory( SharedNodes )
+
 #add_subdirectory( HelloDummyMaterial )
 #add_subdirectory( HelloToy )
 #add_subdirectory( HelloToyDetectorFactory )
