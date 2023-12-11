@@ -26,23 +26,23 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(HDRS world.h)
 
 add_executable( test_shared_shapes shared_shapes.cpp ${HDRS} )
-target_link_libraries( test_shared_shapes GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead)
+target_link_libraries( test_shared_shapes GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
 
 add_executable( test_shared_logvols shared_logvols.cpp ${HDRS} )
-target_link_libraries( test_shared_logvols GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead)
+target_link_libraries( test_shared_logvols GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
 
 add_executable( test_shared_serialtransformers shared_serialtransformers.cpp ${HDRS} )
-target_link_libraries( test_shared_serialtransformers GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead)
+target_link_libraries( test_shared_serialtransformers GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
 
 add_executable( test_shared_serialtransformers_2 shared_serialtransformers_2.cpp ${HDRS} )
-target_link_libraries( test_shared_serialtransformers_2 GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead)
+target_link_libraries( test_shared_serialtransformers_2 GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
 
 add_executable( test_shared_serialtransformers_3 shared_serialtransformers_3.cpp ${HDRS} )
-target_link_libraries( test_shared_serialtransformers_3 GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead)
+target_link_libraries( test_shared_serialtransformers_3 GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
 
 add_executable( test_shared_physvols shared_physvols.cpp ${HDRS} )
-target_link_libraries( test_shared_physvols GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead)
+target_link_libraries( test_shared_physvols GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
 
 add_executable( test_shared_nametags shared_nametags.cpp ${HDRS} )
-target_link_libraries( test_shared_nametags GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead)
+target_link_libraries( test_shared_nametags GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
 
