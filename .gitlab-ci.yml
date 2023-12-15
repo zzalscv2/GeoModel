@@ -110,7 +110,7 @@ variables:
     CMAKE_ARGS: ${CMAKE_BASE_ARGS}
   script:
     - pwd; ls
-    - git clone https://gitlab.cern.ch/geant4/geant4.git
+    - git clone --depth=1 https://gitlab.cern.ch/geant4/geant4.git
     - cd geant4
     - git checkout tags/v11.0.2
     - cd ../
