@@ -3,13 +3,15 @@
 # Set up the (sub-)project.
 project( "GeoModelIO" VERSION ${GeoModel_VERSION} LANGUAGES CXX )
 
-# Set sub-packages to build.
+# Set sub-packages to build
 # add_subdirectory( GeoModelErrorHandler ) // unused at the moment.
 add_subdirectory( GeoModelDBManager )
 add_subdirectory( TFPersistification )
 add_subdirectory( GeoModelRead )
 add_subdirectory( GeoModelWrite )
 add_subdirectory( GeoModelIOHelpers )
+# Set tests to build
+add_subdirectory( Tests )
 
 # Create and install the version description of the project.
 include( CMakePackageConfigHelpers )
