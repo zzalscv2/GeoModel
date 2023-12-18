@@ -5,7 +5,7 @@
 # author: Riccardo Maria BIANCHI @ CERN - May, 2022
 ################################################################################
 
-cmake_minimum_required(VERSION 3.5.0)
+cmake_minimum_required(VERSION 3.16)
 
 project(SharedNodes)
 
@@ -35,19 +35,31 @@ add_test(NAME TestSharedShapes
 
 add_executable( test_shared_logvols shared_logvols.cpp ${HDRS} )
 target_link_libraries( test_shared_logvols GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
+add_test(NAME TestSharedLogVols
+         COMMAND test_shared_logvols)
 
 add_executable( test_shared_serialtransformers shared_serialtransformers.cpp ${HDRS} )
 target_link_libraries( test_shared_serialtransformers GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
+add_test(NAME TestSharedSerialTransformers
+         COMMAND test_shared_serialtransformers)
 
 add_executable( test_shared_serialtransformers_2 shared_serialtransformers_2.cpp ${HDRS} )
 target_link_libraries( test_shared_serialtransformers_2 GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
+#add_test(NAME TestSharedSerialTransformers_2
+#         COMMAND test_shared_serialtransformers_2)
 
 add_executable( test_shared_serialtransformers_3 shared_serialtransformers_3.cpp ${HDRS} )
 target_link_libraries( test_shared_serialtransformers_3 GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
+#add_test(NAME TestSharedSerialTransformers_3
+#        COMMAND test_shared_serialtransformers_3)
 
 add_executable( test_shared_physvols shared_physvols.cpp ${HDRS} )
 target_link_libraries( test_shared_physvols GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
+add_test(NAME TestSharedPhysVols
+         COMMAND test_shared_physvols)
 
 add_executable( test_shared_nametags shared_nametags.cpp ${HDRS} )
 target_link_libraries( test_shared_nametags GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite GeoModelIO::GeoModelRead GeoModelIO::GeoModelIOHelpers)
+add_test(NAME TestSharedNameTags
+         COMMAND test_shared_nametags)
 
