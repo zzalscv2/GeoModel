@@ -19,12 +19,9 @@
 //
 #include "G4UIcmdWithADoubleAndUnit.hh"
 #include "G4FieldManager.hh"
-#include "G4ChordFinder.hh"
 //
-
 #include <iomanip>
 
-#include "G4ChordFinder.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4Field.hh"
 #include "G4Mag_UsualEqRhs.hh"
@@ -56,6 +53,8 @@
 #include <cassert>
 #include "HistoManager.hh"
 #include "HistoMessenger.hh"
+#include "G4Track.hh"
+#include "G4SteppingManager.hh"
 //
 
 // Units
@@ -101,6 +100,8 @@ public:
   void SetDumpGDML(const bool dumpGDML)              {fDumpGDML=dumpGDML;}
   void SetDeltaChord(const G4double &parDeltaChord) {fDeltaChord=parDeltaChord;} //////////added
   void SetStepMax(G4double theStepMax) { fStepMax = theStepMax; }//////////added
+  void TrackAndPrintParticleDetails(const G4Track* track);//////added
+  void UserSteppingAction(const G4Step* step);
  /////////Changes///////////
  //void SetDeltaChord(const std::string DeltaChord);
   /// Common method to construct a driver with a stepper of requested type.
