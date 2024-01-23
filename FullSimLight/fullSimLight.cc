@@ -53,7 +53,6 @@ static G4double parDeltaChord;	//DELTACHORD LENGTH
 void GetInputArguments(int argc, char** argv);
 void Help();
 
-
 int main(int argc, char** argv) {
     
     // JFB if the G4 environment does not already set path to these variables, look for
