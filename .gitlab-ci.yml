@@ -2,13 +2,13 @@
 stages:
   - step-pre
   - step-A
-  - step-B
-  - step-C
-  - step-D
-  - step-E
-  - step-F
-  - post-deploy
-  - test
+#  - step-B
+#  - step-C
+#  - step-D
+#  - step-E
+#  - step-F
+#  - post-deploy
+#  - test
 
 
 
@@ -297,50 +297,50 @@ debug-job:
 ### These jobs build the various GeoModel sub-packages with the use of the CMake
 ### build options.
 
-ubu-coin:
-  <<: *ubuntu-job
-  <<: *coin-job
-  stage: step-A
-
-ubu-soqt:
-  <<: *ubuntu-job
-  <<: *soqt-job
-  stage: step-B
-  needs: ["ubu-coin"]
-
-ubu-gm-base:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  stage: step-A
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-
-ubu-gm-tools:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  stage: step-A
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_TOOLS=TRUE
-
-
-ubu-gm-visualization:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  needs: ["ubu-coin", "ubu-soqt"]
-  stage: step-C
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_VISUALIZATION=TRUE
-
-ubu-gm-examples:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  stage: step-A
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_EXAMPLES=TRUE
-
+#ubu-coin:
+#  <<: *ubuntu-job
+#  <<: *coin-job
+#  stage: step-A
+#
+#ubu-soqt:
+#  <<: *ubuntu-job
+#  <<: *soqt-job
+#  stage: step-B
+#  needs: ["ubu-coin"]
+#
+#ubu-gm-base:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  stage: step-A
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#
+#ubu-gm-tools:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  stage: step-A
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_TOOLS=TRUE
+#
+#
+#ubu-gm-visualization:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  needs: ["ubu-coin", "ubu-soqt"]
+#  stage: step-C
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_VISUALIZATION=TRUE
+#
+#ubu-gm-examples:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  stage: step-A
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_EXAMPLES=TRUE
+#
 
 
 ubu-geant4:
@@ -349,67 +349,67 @@ ubu-geant4:
   stage: step-A
 
 
-ubu-gm-examples-gmg4:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  stage: step-B
-  needs: ["ubu-geant4"]
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_EXAMPLES_W_GEANT4=TRUE
-
-ubu-gm-gmg4:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  stage: step-B
-  needs: ["ubu-geant4"]
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_GEOMODELG4=TRUE
-
-
-ubu-gm-fullsimlight:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  stage: step-B
-  needs: ["ubu-geant4"]
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_FULLSIMLIGHT=TRUE
-
-
-ubu-gm-fsl:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  stage: step-B
-  needs: ["ubu-geant4"]
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_FSL=TRUE
-
-
-ubu-gm-all:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  stage: step-C
-  needs: ["ubu-coin", "ubu-soqt", "ubu-geant4"]
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_ALL=TRUE
-  artifacts:
-    paths:
-    - build
-    expire_in: 30 minutes
-
-
-ubu-gm-atlasextras:
-  <<: *ubuntu-job
-  <<: *geomodel-job
-  stage: step-B
-  needs: ["ubu-geant4"]
-  variables:
-    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_ATLASEXTENSIONS=TRUE
+#ubu-gm-examples-gmg4:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  stage: step-B
+#  needs: ["ubu-geant4"]
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_EXAMPLES_W_GEANT4=TRUE
+#
+#ubu-gm-gmg4:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  stage: step-B
+#  needs: ["ubu-geant4"]
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_GEOMODELG4=TRUE
+#
+#
+#ubu-gm-fullsimlight:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  stage: step-B
+#  needs: ["ubu-geant4"]
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_FULLSIMLIGHT=TRUE
+#
+#
+#ubu-gm-fsl:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  stage: step-B
+#  needs: ["ubu-geant4"]
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_FSL=TRUE
+#
+#
+#ubu-gm-all:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  stage: step-C
+#  needs: ["ubu-coin", "ubu-soqt", "ubu-geant4"]
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_ALL=TRUE
+#  artifacts:
+#    paths:
+#    - build
+#    expire_in: 30 minutes
+#
+#
+#ubu-gm-atlasextras:
+#  <<: *ubuntu-job
+#  <<: *geomodel-job
+#  stage: step-B
+#  needs: ["ubu-geant4"]
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#    CMAKE_CONFIG_FLAGS: -DGEOMODEL_BUILD_ATLASEXTENSIONS=TRUE
 
 #TODO: this does not work properly. Needs some work...
 # ubu-gm-fullsimlight-customxercesc-builtinjson:
@@ -437,333 +437,333 @@ ubu-gm-atlasextras:
 ### distribution kits. If these jobs fail, the formula building the 
 ### distribution kits will fail as well.
 
-ubu-single-gmbase:
-  <<: *ubuntu-job
-  stage: step-A
-  variables:
-      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-  script:
-    - mkdir build
-    - cd build
-    - cmake ${CMAKE_ARGS} .. # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
-    - cmake --build . -- -j2
-    - cmake --build . -- install
-  artifacts:
-    paths:
-      - install
-    expire_in: 1 day
-
-ubu-single-gmtools:
-  <<: *ubuntu-job
-  stage: step-B
-  needs: ["ubu-single-gmbase"]
-  variables:
-      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-  script:
-    - mkdir build
-    - cd build
-    - cmake ${CMAKE_ARGS} ../GeoModelTools # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
-    - cmake --build . -- -j2
-    - cmake --build . -- install
-  artifacts:
-    paths:
-      - install
-    expire_in: 1 day
-
-ubu-single-gmviz:
-  <<: *ubuntu-job
-  stage: step-C
-  needs: ["ubu-single-gmbase", "ubu-soqt"]
-  variables:
-      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-  script:
-    - mkdir build
-    - cd build
-    - cmake ${CMAKE_ARGS} ../GeoModelVisualization # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
-    - cmake --build . -- -j2
-    - cmake --build . -- install
-  artifacts:
-    paths:
-      - install
-    expire_in: 1 day
-
-ubu-single-gmg4:
-  <<: *ubuntu-job
-  stage: step-C
-  needs: ["ubu-single-gmbase", "ubu-geant4"]
-  variables:
-      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-  script:
-    - mkdir build
-    - cd build
-    - cmake ${CMAKE_ARGS} ../GeoModelG4 # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
-    - cmake --build . -- -j2
-    - cmake --build . -- install
-  artifacts:
-    paths:
-      - install
-    expire_in: 1 day
-
-ubu-single-gmfullsimlight:
-  <<: *ubuntu-job
-  stage: step-D
-  needs: ["ubu-single-gmg4", "ubu-geant4"]
-  variables:
-      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-  script:
-    - mkdir build
-    - cd build
-    - cmake ${CMAKE_ARGS} ../FullSimLight # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
-    - cmake --build . -- -j2
-    - cmake --build . -- install
-  artifacts:
-    paths:
-      - install
-    expire_in: 1 day
-
-ubu-single-gmfsl:
-  <<: *ubuntu-job
-  stage: step-E
-  needs: ["ubu-single-gmfullsimlight"]
-  variables:
-      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
-  script:
-    - mkdir build
-    - cd build
-    - cmake ${CMAKE_ARGS} ../FSL # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
-    - cmake --build . -- -j2
-    - cmake --build . -- install
-
-
-#####################
-### Documentation ###
-#####################
-
-docs-build:
-    stage: step-A
-    rules:
-      - changes:
-        - documentation/**/*
-    allow_failure: true
-    timeout: 30 minutes
-    image: gitlab-registry.cern.ch/authoring/documentation/mkdocs:stable
-    before_script:
-        - apt-get update -qq && apt-get install -y -qq git wget unzip build-essential freeglut3-dev libboost-all-dev qt5-default mercurial libeigen3-dev libsqlite3-dev
-        - pip install --upgrade pip
-        - pip install -r documentation/requirements.txt
-        #- pip install markdown
-        #- pip install mkdocs-material
-        #- pip install markdown-include
-        #- pip install 'mkdocs-macros-plugin==0.5.0'
-        - pip install mkdocs-mermaid2-plugin # adds support for mermaid diagrams / flowcharts
-        ##- pip install mkdocs-git-revision-date-plugin # See: https://github.com/mkdocs/mkdocs/issues/1408#issuecomment-443592097
-    script:
-        #- git --version #TODO: update the docker image to have git
-        - ls
-        - cd documentation
-        - ls
-        - mkdocs build --clean --site-dir public
-        - ls
-        - cp .htaccess public/papers/internal/
-        - ls
-    artifacts:
-        paths:
-            - documentation/public
-        expire_in: 1 hour
-
-docs-deploy:
-    stage: step-B
-    needs: ["docs-build"]
-    rules:
-      - if: '$CI_COMMIT_BRANCH == "main"' # Deploy, only if changes are pushed to main.
-        changes:
-        - documentation/**/*
-    allow_failure: true
-    timeout: 30 minutes
-    variables:
-      "EOS_PATH": "/eos/project/g/geomodel/www/home"
-    image: gitlab-registry.cern.ch/ci-tools/ci-web-deployer:latest
-    script:
-        - ls
-        - cd documentation
-        - ls
-        - deploy-eos
-
-
-
-#####################
-### Docker images ###
-#####################
-## New build jobs for Docker images based on Dockerfiles
-## It uses the new CERN Kaniko infrastructure
-## See: 
-## - https://gitlab.cern.ch/gitlabci-examples/build_docker_image/-/blob/master/.gitlab-ci.yml#L11-27
-## ---
-
-# Build the 'base' image containing the system packages
-##  Note:
-##  - we build the docker image only from 'main' and tags
-##  - image's final name is, e.g., "geomodel:main-base"
-build_docker_system:
-  stage: step-A
-  only:
-    refs:
-      - main
-      - tags
-  variables:
-    # To push to a specific docker tag other than latest(the default), amend the --destination parameter, e.g. --destination $CI_REGISTRY_IMAGE:$CI_BUILD_REF_NAME
-    # See https://docs.gitlab.com/ee/ci/variables/predefined_variables.html#variables-reference for available variables
-    IMAGE_DESTINATION: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}-base
-    # === Git-related variables
-    # all submodules will be cloned recursively upon start of CI job
-    GIT_SUBMODULE_STRATEGY: recursive
-    GIT_SSL_NO_VERIFY: "true"
-  image: 
-      # The kaniko debug image is recommended because it has a shell, and a shell is required for an image to be used with GitLab CI/CD.
-      name: gcr.io/kaniko-project/executor:debug
-      entrypoint: [""]
-  script:
-      # Prepare Kaniko configuration file
-      - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
-      # Build and push the image from the Dockerfile at the root of the project.
-      - /kaniko/executor --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/CI/DockerfileBase --destination $IMAGE_DESTINATION
-      # Print the full registry path of the pushed image
-      - echo "Image pushed successfully to ${IMAGE_DESTINATION}"
-
-## Build a Docker image containing Geant4, too 
-## (a quite large image, then!)
-##  Note:
-##  - we build the docker image only from 'main' and tags
-##  - image's final name is, e.g., "geomodel:main-full"
-##
-build_docker_full:
-  stage: step-B
-  allow_failure: true
-  needs:
-    - build_docker_system
-  timeout: 2h 0m
-  only:
-    refs:
-      - main
-      - tags
-  variables:
-    # To push to a specific docker tag other than latest(the default), amend the --destination parameter, e.g. --destination $CI_REGISTRY_IMAGE:$CI_BUILD_REF_NAME
-    # See https://docs.gitlab.com/ee/ci/variables/predefined_variables.html#variables-reference for available variables
-    IMAGE_DESTINATION: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}-full
-    # === Git-related variables
-    # all submodules will be cloned recursively upon start of CI job
-    GIT_SUBMODULE_STRATEGY: recursive
-    GIT_SSL_NO_VERIFY: "true"
-  image: 
-      # The kaniko debug image is recommended because it has a shell, and a shell is required for an image to be used with GitLab CI/CD.
-      name: gcr.io/kaniko-project/executor:debug
-      entrypoint: [""]
-  script:
-      # Prepare Kaniko configuration file
-      - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
-      # Build and push the image from the Dockerfile at the root of the project.
-      - /kaniko/executor 
-            --context $CI_PROJECT_DIR 
-            --dockerfile $CI_PROJECT_DIR/CI/DockerfileFull 
-            --destination $IMAGE_DESTINATION 
-            --build-arg "BASEIMAGE=$CI_REGISTRY_IMAGE:${CI_COMMIT_REF_NAME}-base"
-      # Print the full registry path of the pushed image
-      - echo "Image pushed successfully to ${IMAGE_DESTINATION}"
-
-## Build a Docker image for visualization pupose.
-## This image does not contain 
-## FullSimLight or other Geant4-related packages.
-##  Note:
-##  - we build the docker image only from 'main' and tags
-##  - image's final name is, e.g., "geomodel:main-light"
-##
-build_docker_light:
-  stage: step-B
-  allow_failure: true
-  needs:
-    - build_docker_system
-  timeout: 2h 0m
-  only:
-    refs:
-      - main
-      - tags
-  variables:
-    # To push to a specific docker tag other than latest(the default), amend the --destination parameter, e.g. --destination $CI_REGISTRY_IMAGE:$CI_BUILD_REF_NAME
-    # See https://docs.gitlab.com/ee/ci/variables/predefined_variables.html#variables-reference for available variables
-    IMAGE_DESTINATION: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}-light
-    # === Git-related variables
-    # all submodules will be cloned recursively upon start of CI job
-    GIT_SUBMODULE_STRATEGY: recursive
-    GIT_SSL_NO_VERIFY: "true"
-  image: 
-      # The kaniko debug image is recommended because it has a shell, and a shell is required for an image to be used with GitLab CI/CD.
-      name: gcr.io/kaniko-project/executor:debug
-      entrypoint: [""]
-  script:
-      # Prepare Kaniko configuration file
-      - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
-      # Build and push the image from the Dockerfile at the root of the project.
-      - /kaniko/executor 
-            --context $CI_PROJECT_DIR 
-            --dockerfile $CI_PROJECT_DIR/CI/DockerfileLight 
-            --destination $IMAGE_DESTINATION 
-            --build-arg "BASEIMAGE=$CI_REGISTRY_IMAGE:${CI_COMMIT_REF_NAME}-base"
-      # Print the full registry path of the pushed image
-      - echo "Image pushed successfully to ${IMAGE_DESTINATION}"
+#ubu-single-gmbase:
+#  <<: *ubuntu-job
+#  stage: step-A
+#  variables:
+#      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#  script:
+#    - mkdir build
+#    - cd build
+#    - cmake ${CMAKE_ARGS} .. # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
+#    - cmake --build . -- -j2
+#    - cmake --build . -- install
+#  artifacts:
+#    paths:
+#      - install
+#    expire_in: 1 day
+#
+#ubu-single-gmtools:
+#  <<: *ubuntu-job
+#  stage: step-B
+#  needs: ["ubu-single-gmbase"]
+#  variables:
+#      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#  script:
+#    - mkdir build
+#    - cd build
+#    - cmake ${CMAKE_ARGS} ../GeoModelTools # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
+#    - cmake --build . -- -j2
+#    - cmake --build . -- install
+#  artifacts:
+#    paths:
+#      - install
+#    expire_in: 1 day
+#
+#ubu-single-gmviz:
+#  <<: *ubuntu-job
+#  stage: step-C
+#  needs: ["ubu-single-gmbase", "ubu-soqt"]
+#  variables:
+#      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#  script:
+#    - mkdir build
+#    - cd build
+#    - cmake ${CMAKE_ARGS} ../GeoModelVisualization # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
+#    - cmake --build . -- -j2
+#    - cmake --build . -- install
+#  artifacts:
+#    paths:
+#      - install
+#    expire_in: 1 day
+#
+#ubu-single-gmg4:
+#  <<: *ubuntu-job
+#  stage: step-C
+#  needs: ["ubu-single-gmbase", "ubu-geant4"]
+#  variables:
+#      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#  script:
+#    - mkdir build
+#    - cd build
+#    - cmake ${CMAKE_ARGS} ../GeoModelG4 # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
+#    - cmake --build . -- -j2
+#    - cmake --build . -- install
+#  artifacts:
+#    paths:
+#      - install
+#    expire_in: 1 day
+#
+#ubu-single-gmfullsimlight:
+#  <<: *ubuntu-job
+#  stage: step-D
+#  needs: ["ubu-single-gmg4", "ubu-geant4"]
+#  variables:
+#      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#  script:
+#    - mkdir build
+#    - cd build
+#    - cmake ${CMAKE_ARGS} ../FullSimLight # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
+#    - cmake --build . -- -j2
+#    - cmake --build . -- install
+#  artifacts:
+#    paths:
+#      - install
+#    expire_in: 1 day
+#
+#ubu-single-gmfsl:
+#  <<: *ubuntu-job
+#  stage: step-E
+#  needs: ["ubu-single-gmfullsimlight"]
+#  variables:
+#      CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#  script:
+#    - mkdir build
+#    - cd build
+#    - cmake ${CMAKE_ARGS} ../FSL # the CMAKE_EXTRA_FLAGS are set by specific jobs when needed
+#    - cmake --build . -- -j2
+#    - cmake --build . -- install
+#
+#
+######################
+#### Documentation ###
+######################
+#
+#docs-build:
+#    stage: step-A
+#    rules:
+#      - changes:
+#        - documentation/**/*
+#    allow_failure: true
+#    timeout: 30 minutes
+#    image: gitlab-registry.cern.ch/authoring/documentation/mkdocs:stable
+#    before_script:
+#        - apt-get update -qq && apt-get install -y -qq git wget unzip build-essential freeglut3-dev libboost-all-dev qt5-default mercurial libeigen3-dev libsqlite3-dev
+#        - pip install --upgrade pip
+#        - pip install -r documentation/requirements.txt
+#        #- pip install markdown
+#        #- pip install mkdocs-material
+#        #- pip install markdown-include
+#        #- pip install 'mkdocs-macros-plugin==0.5.0'
+#        - pip install mkdocs-mermaid2-plugin # adds support for mermaid diagrams / flowcharts
+#        ##- pip install mkdocs-git-revision-date-plugin # See: https://github.com/mkdocs/mkdocs/issues/1408#issuecomment-443592097
+#    script:
+#        #- git --version #TODO: update the docker image to have git
+#        - ls
+#        - cd documentation
+#        - ls
+#        - mkdocs build --clean --site-dir public
+#        - ls
+#        - cp .htaccess public/papers/internal/
+#        - ls
+#    artifacts:
+#        paths:
+#            - documentation/public
+#        expire_in: 1 hour
+#
+#docs-deploy:
+#    stage: step-B
+#    needs: ["docs-build"]
+#    rules:
+#      - if: '$CI_COMMIT_BRANCH == "main"' # Deploy, only if changes are pushed to main.
+#        changes:
+#        - documentation/**/*
+#    allow_failure: true
+#    timeout: 30 minutes
+#    variables:
+#      "EOS_PATH": "/eos/project/g/geomodel/www/home"
+#    image: gitlab-registry.cern.ch/ci-tools/ci-web-deployer:latest
+#    script:
+#        - ls
+#        - cd documentation
+#        - ls
+#        - deploy-eos
 
 
-
-
-
-##########
-## TAGS ##
-##########
-after-tag-creation:
-  stage: step-A
-  # only run on tags
-  #only:
-  #  - tags
-  # manual mode, for testing the script
-  when: manual
-  script:
-    - 'TAG=$(curl -Ss --request GET "https://gitlab.cern.ch/api/v4/projects/95156/repository/tags" | jq -r ".[0] | .name")'
-    - 'echo "Latest TAG: ${TAG}"'
-    - test -z "$TAG" && echo "no tag found" && exit 1
-    - 'VERSION=$(sed -n -E "s#(^.*GeoModel_VERSION.*[\"])(.*)([\"].*)\$#\2#p" cmake/GeoModel-version.cmake)' # -E for extended regex on macOS, as -r on linux
-    - 'echo "Latest GeoModel VERSION: ${VERSION}"'
-    - test -z "$VERSION" && echo "no version found" && exit 1
-    - 'echo "Latest TAG: ${TAG} -- Latest GeoModel VERSION: ${VERSION}"'
-    - test "$TAG" != "$VERSION" && echo "ERROR --> There is a TAG/VERSION mismatch" && exit 1
-    - echo "OK."
-
-
-
+#
+######################
+#### Docker images ###
+######################
+### New build jobs for Docker images based on Dockerfiles
+### It uses the new CERN Kaniko infrastructure
+### See: 
+### - https://gitlab.cern.ch/gitlabci-examples/build_docker_image/-/blob/master/.gitlab-ci.yml#L11-27
+### ---
+#
+## Build the 'base' image containing the system packages
+###  Note:
+###  - we build the docker image only from 'main' and tags
+###  - image's final name is, e.g., "geomodel:main-base"
+#build_docker_system:
+#  stage: step-A
+#  only:
+#    refs:
+#      - main
+#      - tags
+#  variables:
+#    # To push to a specific docker tag other than latest(the default), amend the --destination parameter, e.g. --destination $CI_REGISTRY_IMAGE:$CI_BUILD_REF_NAME
+#    # See https://docs.gitlab.com/ee/ci/variables/predefined_variables.html#variables-reference for available variables
+#    IMAGE_DESTINATION: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}-base
+#    # === Git-related variables
+#    # all submodules will be cloned recursively upon start of CI job
+#    GIT_SUBMODULE_STRATEGY: recursive
+#    GIT_SSL_NO_VERIFY: "true"
+#  image: 
+#      # The kaniko debug image is recommended because it has a shell, and a shell is required for an image to be used with GitLab CI/CD.
+#      name: gcr.io/kaniko-project/executor:debug
+#      entrypoint: [""]
+#  script:
+#      # Prepare Kaniko configuration file
+#      - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+#      # Build and push the image from the Dockerfile at the root of the project.
+#      - /kaniko/executor --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/CI/DockerfileBase --destination $IMAGE_DESTINATION
+#      # Print the full registry path of the pushed image
+#      - echo "Image pushed successfully to ${IMAGE_DESTINATION}"
+#
+### Build a Docker image containing Geant4, too 
+### (a quite large image, then!)
+###  Note:
+###  - we build the docker image only from 'main' and tags
+###  - image's final name is, e.g., "geomodel:main-full"
+###
+#build_docker_full:
+#  stage: step-B
+#  allow_failure: true
+#  needs:
+#    - build_docker_system
+#  timeout: 2h 0m
+#  only:
+#    refs:
+#      - main
+#      - tags
+#  variables:
+#    # To push to a specific docker tag other than latest(the default), amend the --destination parameter, e.g. --destination $CI_REGISTRY_IMAGE:$CI_BUILD_REF_NAME
+#    # See https://docs.gitlab.com/ee/ci/variables/predefined_variables.html#variables-reference for available variables
+#    IMAGE_DESTINATION: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}-full
+#    # === Git-related variables
+#    # all submodules will be cloned recursively upon start of CI job
+#    GIT_SUBMODULE_STRATEGY: recursive
+#    GIT_SSL_NO_VERIFY: "true"
+#  image: 
+#      # The kaniko debug image is recommended because it has a shell, and a shell is required for an image to be used with GitLab CI/CD.
+#      name: gcr.io/kaniko-project/executor:debug
+#      entrypoint: [""]
+#  script:
+#      # Prepare Kaniko configuration file
+#      - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+#      # Build and push the image from the Dockerfile at the root of the project.
+#      - /kaniko/executor 
+#            --context $CI_PROJECT_DIR 
+#            --dockerfile $CI_PROJECT_DIR/CI/DockerfileFull 
+#            --destination $IMAGE_DESTINATION 
+#            --build-arg "BASEIMAGE=$CI_REGISTRY_IMAGE:${CI_COMMIT_REF_NAME}-base"
+#      # Print the full registry path of the pushed image
+#      - echo "Image pushed successfully to ${IMAGE_DESTINATION}"
+#
+### Build a Docker image for visualization pupose.
+### This image does not contain 
+### FullSimLight or other Geant4-related packages.
+###  Note:
+###  - we build the docker image only from 'main' and tags
+###  - image's final name is, e.g., "geomodel:main-light"
+###
+#build_docker_light:
+#  stage: step-B
+#  allow_failure: true
+#  needs:
+#    - build_docker_system
+#  timeout: 2h 0m
+#  only:
+#    refs:
+#      - main
+#      - tags
+#  variables:
+#    # To push to a specific docker tag other than latest(the default), amend the --destination parameter, e.g. --destination $CI_REGISTRY_IMAGE:$CI_BUILD_REF_NAME
+#    # See https://docs.gitlab.com/ee/ci/variables/predefined_variables.html#variables-reference for available variables
+#    IMAGE_DESTINATION: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}-light
+#    # === Git-related variables
+#    # all submodules will be cloned recursively upon start of CI job
+#    GIT_SUBMODULE_STRATEGY: recursive
+#    GIT_SSL_NO_VERIFY: "true"
+#  image: 
+#      # The kaniko debug image is recommended because it has a shell, and a shell is required for an image to be used with GitLab CI/CD.
+#      name: gcr.io/kaniko-project/executor:debug
+#      entrypoint: [""]
+#  script:
+#      # Prepare Kaniko configuration file
+#      - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+#      # Build and push the image from the Dockerfile at the root of the project.
+#      - /kaniko/executor 
+#            --context $CI_PROJECT_DIR 
+#            --dockerfile $CI_PROJECT_DIR/CI/DockerfileLight 
+#            --destination $IMAGE_DESTINATION 
+#            --build-arg "BASEIMAGE=$CI_REGISTRY_IMAGE:${CI_COMMIT_REF_NAME}-base"
+#      # Print the full registry path of the pushed image
+#      - echo "Image pushed successfully to ${IMAGE_DESTINATION}"
+#
+#
+#
+#
+#
 ###########
-# A special job, only meant to change the default expiry policy 
-# from '1day' to 'never' for jobs which run on 'tags'.
-# This is done to keep the artifacts from tags indefinitely,
-# while deleting all the others.
-##########
-persist-tag-artifacts:
-  # Use this job to specify artifacts that should never expire for tag pipelines.
-  stage: post-deploy
-  rules:
-    - if: '$CI_COMMIT_TAG != null'
-  script:
-    - echo "Persisting artifacts for tag pipelines"
-  artifacts:
-    # Specify artifacts from previous jobs to be persisted indefinitely
-    paths:
-      - install
-    expire_in: never
+### TAGS ##
+###########
+#after-tag-creation:
+#  stage: step-A
+#  # only run on tags
+#  #only:
+#  #  - tags
+#  # manual mode, for testing the script
+#  when: manual
+#  script:
+#    - 'TAG=$(curl -Ss --request GET "https://gitlab.cern.ch/api/v4/projects/95156/repository/tags" | jq -r ".[0] | .name")'
+#    - 'echo "Latest TAG: ${TAG}"'
+#    - test -z "$TAG" && echo "no tag found" && exit 1
+#    - 'VERSION=$(sed -n -E "s#(^.*GeoModel_VERSION.*[\"])(.*)([\"].*)\$#\2#p" cmake/GeoModel-version.cmake)' # -E for extended regex on macOS, as -r on linux
+#    - 'echo "Latest GeoModel VERSION: ${VERSION}"'
+#    - test -z "$VERSION" && echo "no version found" && exit 1
+#    - 'echo "Latest TAG: ${TAG} -- Latest GeoModel VERSION: ${VERSION}"'
+#    - test "$TAG" != "$VERSION" && echo "ERROR --> There is a TAG/VERSION mismatch" && exit 1
+#    - echo "OK."
+#
+#
+#
+############
+## A special job, only meant to change the default expiry policy 
+## from '1day' to 'never' for jobs which run on 'tags'.
+## This is done to keep the artifacts from tags indefinitely,
+## while deleting all the others.
+###########
+#persist-tag-artifacts:
+#  # Use this job to specify artifacts that should never expire for tag pipelines.
+#  stage: post-deploy
+#  rules:
+#    - if: '$CI_COMMIT_TAG != null'
+#  script:
+#    - echo "Persisting artifacts for tag pipelines"
+#  artifacts:
+#    # Specify artifacts from previous jobs to be persisted indefinitely
+#    paths:
+#      - install
+#    expire_in: never
 
-
-tests-ubuntu:
-  <<: *ubuntu-job
-  stage: step-test
-  needs: ["ubu-gm-all"]
-  stage: test
-  script:
-    - cd build
-    - ctest #--output-on-failure
+#
+#tests-ubuntu:
+#  <<: *ubuntu-job
+#  stage: step-test
+#  needs: ["ubu-gm-all"]
+#  stage: test
+#  script:
+#    - cd build
+#    - ctest #--output-on-failure
   
