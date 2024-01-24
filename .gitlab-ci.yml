@@ -105,28 +105,45 @@ variables:
 
 
 
+#
+#.geant4-build-template-job: &geant4-job
+#  variables:
+#    CMAKE_ARGS: ${CMAKE_BASE_ARGS}
+#  script:
+#    - pwd; ls
+#    - git clone https://gitlab.cern.ch/geant4/geant4.git
+#    - cd geant4
+#    - git checkout tags/v11.0.2
+#    - cd ../
+#    - mkdir Geant4-build
+#    - cd Geant4-build
+#    - ls;
+#    - ls ../
+#    - if [ -d "../install" ]; then ls ../install; fi
+#    - cmake ${CMAKE_ARGS} -DGEANT4_INSTALL_DATA=ON -DGEANT4_USE_GDML=ON -DGEANT4_BUILD_MULTITHREADED=ON  ../geant4
+#    - make -j4
+#    - make install
+#  artifacts:
+#    paths:
+#      - install
+#    expire_in: 1 day
 
 .geant4-build-template-job: &geant4-job
   variables:
     CMAKE_ARGS: ${CMAKE_BASE_ARGS}
   script:
     - pwd; ls
-    - git clone https://gitlab.cern.ch/geant4/geant4.git
-    - cd geant4
-    - git checkout tags/v11.0.2
-    - cd ../
-    - mkdir Geant4-build
-    - cd Geant4-build
+    - source /cvmfs/sft.cern.ch/lcg/contrib/gcc/6.3.0/x86_64-slc6/setup.sh
+    - source /cvmfs/geant4.cern.ch/geant4/10.6/x86_64-slc6-gcc63-optdeb-MT/CMake-setup.sh
+    - source /cvmfs/geant4.cern.ch/geant4/10.6/x86_64-slc6-gcc63-optdeb-MT/share/Geant4-10.6.0/geant4make/geant4make.sh
+    - source /cvmfs/geant4.cern.ch/geant4/10.6/x86_64-slc6-gcc63-optdeb-MT/bin/geant4.sh
     - ls;
     - ls ../
-    - if [ -d "../install" ]; then ls ../install; fi
-    - cmake ${CMAKE_ARGS} -DGEANT4_INSTALL_DATA=ON -DGEANT4_USE_GDML=ON -DGEANT4_BUILD_MULTITHREADED=ON  ../geant4 
-    - make -j4
-    - make install
   artifacts:
     paths:
       - install
     expire_in: 1 day
+
 
 
 
