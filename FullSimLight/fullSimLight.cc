@@ -35,7 +35,6 @@
 
 #include <nlohmann/json.hpp>
 #include <fstream>
-
 #include "G4StepLimiterPhysics.hh"
 
 static const std::string fullSimLightShareDir=FULLSIMLIGHTSHAREDIR;
