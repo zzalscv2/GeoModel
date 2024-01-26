@@ -54,8 +54,6 @@
 #include "G4StepLimiter.hh"
 //#include "StepMax.hh"
 #include <cassert>
-#include "HistoManager.hh"
-#include "HistoMessenger.hh"
 #include "G4Track.hh"
 #include "G4SteppingManager.hh"
 //

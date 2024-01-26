@@ -133,7 +133,6 @@
 #include "G4StepLimiter.hh"
 //#include "StepMax.hh"
 #include <cassert>
-#include "HistoManager.hh"
 
 #include "G4RegionStore.hh"
 #include "G4Region.hh"
@@ -145,7 +144,7 @@
 #include "G4Step.hh"
 #include "G4ThreeVector.hh"
 ////////
-#include "CLHEP/Units/GlobalSystemOfUnits.h"
+
 #include "G4ChordFinder.hh"
 #include "G4MagIntegratorStepper.hh"
 #include "G4PropagatorInField.hh"

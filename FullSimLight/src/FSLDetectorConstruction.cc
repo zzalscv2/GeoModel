@@ -151,7 +151,6 @@
 #include "G4StepLimiter.hh"
 //#include "StepMax.hh"
 #include <cassert>
-#include "HistoManager.hh"
 
 #include "G4RegionStore.hh"
 #include "G4Region.hh"
