@@ -59,7 +59,9 @@ variables:
     - dpkg -i cvmfs-release-latest_all.deb
     - rm -f cvmfs-release-latest_all.deb
     - apt-get update -qq
-    - apt-get install -y -qq cvmfs
+    - apt-get install -y -qq cvmfs cvmfs-config-default
+    - /usr/bin/locmap --enable cvmfs
+    - /usr/bin/locmap --configure cvmfs 
     - cvmfs_config setup
 
 
