@@ -1,7 +1,7 @@
-// Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+// Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
 
 /*
- * HelloGeo.cpp
+ * HelloGeoReadNodeAction.cpp
  *
  *  Author:     Riccardo Maria BIANCHI @ CERN
  *  Created on: May, 2022
@@ -30,11 +30,9 @@
 #define SYSTEM_OF_UNITS GeoModelKernelUnits // so we will get, e.g., 'GeoModelKernelUnits::cm'
 
 
-GeoPhysVol* createTheWorld(GeoPhysVol* world)
+GeoVPhysVol* createTheWorld()
 {
-  if (world == nullptr)
-  {
-  	//-----------------------------------------------------------------------------------//
+    //-----------------------------------------------------------------------------------//
     // Define the materials that we shall use.                                              //
     // ----------------------------------------------------------------------------------//
 
@@ -58,11 +56,9 @@ GeoPhysVol* createTheWorld(GeoPhysVol* world)
     air->add(Hydrogen, 0.0008);
     air->lock();
 
-  	const GeoBox* worldBox = new GeoBox(1000*SYSTEM_OF_UNITS::cm, 1000*SYSTEM_OF_UNITS::cm, 1000*SYSTEM_OF_UNITS::cm);
-  	const GeoLogVol* worldLog = new GeoLogVol("WorldLog", worldBox, air);
-  	world = new GeoPhysVol(worldLog);
-  }
-  return world;
+    const GeoBox* worldBox = new GeoBox(1000*SYSTEM_OF_UNITS::cm, 1000*SYSTEM_OF_UNITS::cm, 1000*SYSTEM_OF_UNITS::cm);
+    const GeoLogVol* worldLog = new GeoLogVol("WorldLog", worldBox, air);
+    return new GeoPhysVol(worldLog);
 }
 
 
@@ -72,7 +68,7 @@ int main(int argc, char *argv[])
 
     if(argc != 2)
     {
-        fprintf(stderr, "\nERROR!\nusage: %s input.db\n\n", argv[0]);
+        fprintf(stderr, "\nERROR!\nUsage: %s geometry.db\n\n", argv[0]);
         return 1;
     }
     // Get the input SQLite '.db' file containing the geometry
@@ -120,7 +116,7 @@ int main(int argc, char *argv[])
 
 
   /* build the GeoModel geometry */
-  GeoPhysVol* dbPhys = geoReader.buildGeoModel(); // builds the whole GeoModel tree in memory
+  const GeoVPhysVol* dbPhys = geoReader.buildGeoModel(); // builds the whole GeoModel tree in memory
   std::cout << "ReadGeoModel::buildGeoModel() done." << std::endl;
 
   std::cout << "Reading records from the imported geometry DB file..." << std::endl;
@@ -131,7 +127,7 @@ int main(int argc, char *argv[])
   // create the world volume container and
   // get the 'world' volume, i.e. the root volume of the GeoModel tree
   std::cout << "Getting the 'world' GeoPhysVol, i.e. the root volume of the GeoModel tree" << std::endl;
-  GeoPhysVol* world = createTheWorld(dbPhys);
+  const GeoVPhysVol* world = dbPhys ? dbPhys : createTheWorld();
   std::cout << "Getting the GeoLogVol used by the 'world' volume" << std::endl;
   const GeoLogVol* logVol = world->getLogVol();
   std::cout << "'world' GeoLogVol name: " << logVol->getName() << std::endl;

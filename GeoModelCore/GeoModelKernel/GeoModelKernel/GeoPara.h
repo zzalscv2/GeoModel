@@ -10,102 +10,87 @@
 class GeoPara : public GeoShape
 {
  public:
-  //	Constructor for the BOX.
+  //    Constructor for the BOX.
   GeoPara (double XHalfLength, double YHalfLength, double ZHalfLength, double Alpha, double Theta, double Phi);
-  
-  //	Returns the volume of the shape, for mass inventory
+
+  //    Returns the volume of the shape, for mass inventory.
   virtual double volume () const;
-  
-  //	Returns the PARA shape type, as a string.
-  virtual const std::string & type () const;
-  
-  //	Returns the PARA shape type, as a coded integer.
-  virtual ShapeType typeID () const;
-  
-  //	Executes a GeoShapeAction
+
+  //    Returns the bonding box of the shape.
+  virtual void extent (double& xmin, double& ymin, double& zmin,
+                       double& xmax, double& ymax, double& zmax) const;
+
+  //    Returns true if the shape contains the point, false otherwise.
+  virtual bool contains (double x, double y, double z) const;
+
+  //    Returns the PARA shape type, as a string.
+  virtual const std::string & type () const {
+    return getClassType();
+  }
+
+  //    Returns the PARA shape type, as a coded integer.
+  virtual ShapeType typeID () const {
+    return getClassTypeID();
+  }
+
+  //    Executes a GeoShapeAction
   virtual void exec (GeoShapeAction *action) const;
-  
-  //	For type identification.
-  static const std::string& getClassType ();
-  
-  //	For type identification.
-  static ShapeType getClassTypeID ();
-  
-  //	Half length in the x-direction.
-  const double& getXHalfLength () const;
-  
-  //	Half-length in the y direction.
-  const double& getYHalfLength () const;
-  
-  //	Half-length in the z direction.
-  const double& getZHalfLength () const;
-  
-  //	Polar (theta) angle.
-  const double& getTheta () const;
-  
-  //	The angle alpha...between the two sides of the top face
-  //	of the parallelapiped.
-  const double& getAlpha () const;
-  
-  //	Azimuthal (phi) angle.
-  const double& getPhi () const;
-  
+
+  //    For type identification.
+  static const std::string& getClassType (){
+     return s_classType;
+  }
+
+  //    For type identification.
+  static ShapeType getClassTypeID () {
+    return s_classTypeID;
+  }
+
+  //    Half length in the x-direction.
+  double  getXHalfLength () const {
+     return m_xHalfLength;
+  }
+
+  //    Half-length in the y direction.
+  double  getYHalfLength () const {
+    return m_yHalfLength;
+  }
+
+  //    Half-length in the z direction.
+  double  getZHalfLength() const {
+     return m_zHalfLength;
+  }
+
+  //    Polar (theta) angle.
+  double  getTheta() const{
+     return m_theta;
+  }
+
+  //    The angle alpha...between the two sides of the top face
+  //    of the parallelapiped.
+  double  getAlpha () const {
+     return m_alpha;
+  }
+
+  //    Azimuthal (phi) angle.
+  double  getPhi () const{
+     return m_phi;
+  }
+
  protected:
-  virtual ~GeoPara();
-  
+  virtual ~GeoPara() = default;
+
  private:
-  GeoPara(const GeoPara &right);
-  GeoPara & operator=(const GeoPara &right);
-  
+ 
   static const std::string s_classType;
   static const ShapeType s_classTypeID;
 
-  double m_xHalfLength;
-  double m_yHalfLength;
-  double m_zHalfLength;
-  double m_theta;
-  double m_alpha;
-  double m_phi;
+  double m_xHalfLength{0.};
+  double m_yHalfLength{0.};
+  double m_zHalfLength{0.};
+  double m_theta{0.};
+  double m_alpha{0.};
+  double m_phi{0.};
 };
-
-inline const std::string& GeoPara::getClassType ()
-{
-  return s_classType;
-}
-
-inline ShapeType GeoPara::getClassTypeID ()
-{
-  return s_classTypeID;
-}
-
-inline const double& GeoPara::getXHalfLength () const
-{
-  return m_xHalfLength;
-}
-
-inline const double& GeoPara::getYHalfLength () const
-{
-  return m_yHalfLength;
-}
-
-inline const double& GeoPara::getZHalfLength () const
-{
-  return m_zHalfLength;
-}
-
-inline const double& GeoPara::getTheta () const
-{
-  return m_theta;
-}
-
-inline const double& GeoPara::getAlpha () const
-{
-  return m_alpha;
-}
-
-inline const double& GeoPara::getPhi () const
-{
-  return m_phi;
-}
 
 #endif

@@ -112,7 +112,11 @@
 #include "G4StepLimiter.hh"
 //#include "StepMax.hh"
 #include <cassert>
+<<<<<<< HEAD
 #include "HistoManager.hh"
+=======
+
+>>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
 #include "G4RegionStore.hh"
 #include "G4Region.hh"
 #include "G4Track.hh"
@@ -123,7 +127,7 @@
 #include "G4Step.hh"
 #include "G4ThreeVector.hh"
 ////////
-#include "CLHEP/Units/GlobalSystemOfUnits.h"
+
 #include "G4ChordFinder.hh"
 #include "G4MagIntegratorStepper.hh"
 #include "G4PropagatorInField.hh"
@@ -146,14 +150,20 @@ ATLFieldManager::ATLFieldManager()
       m_stepMaxDefault(1000.), ////limit
       m_dChordTracker(0.0001),	//Tracker					
       m_dIntersectionTracker(0.0004),					
-      m_dOneStepTracker(0.001),					
+      m_dOneStepTracker(0.001),
       m_stepMaxTracker(100.),
 
       m_Rmax2(1.e+6),	//10 meter	
       m_Zmax(3.e+3),	//0.3 meter
 
+<<<<<<< HEAD
       m_energyThTracker(0.0),	//0.2 GeV				
       m_energyThreshold(0.0),	// EnergyThSimple = cms.double(0.015),    ## in GeV
+=======
+
+      m_energyThTracker(0.0),					
+      m_energyThreshold(0.0),
+>>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
 
       m_dChordBeampipe(0.002),	//Beampipe
       m_dIntersectionBeampipe(0.003),
@@ -161,7 +171,11 @@ ATLFieldManager::ATLFieldManager()
       m_stepMaxBeampipe(1000.0),
       
       m_cfTracker(false),					
+<<<<<<< HEAD
       m_cfBeampipe(false) {}						
+=======
+      m_cfBeampipe(false) {
+>>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
        
 ATLFieldManager::~ATLFieldManager() = default;
 //       ATLFieldManager::~ATLFieldManager() {	
@@ -233,10 +247,14 @@ void ATLFieldManager::InitialiseForVolume(const ParameterSet &params,
  
    double rmax = params.getDoubleParameter("Rmax") * CLHEP::mm;					
    m_Rmax2 = rmax * rmax;
+<<<<<<< HEAD
    m_Zmax = params.getDoubleParameter("Zmax") * CLHEP::mm;	
   //overwrite      
       m_Rmax2= 8000 * CLHEP::mm;	//10 meter	
       m_Zmax = 12000 * CLHEP::mm;			
+=======
+   m_Zmax = params.getDoubleParameter("Zmax") * CLHEP::mm;
+>>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
  
    std::cout << "is it workinggggggggg!" ">\n"
    //edm::LogVerbatim("")
@@ -331,7 +349,39 @@ std::cout << "ccccccc" << ">\n";
    }
    std::cout << "is it workinggggggggg!" << std::endl;
  }
+<<<<<<< HEAD
  
+=======
+
+ /*
+>>>>>>> dedbbe927cafde8861ebe5968921156c3093037c
+ void ATLFieldManager::ConfigureForTrack(const G4Track *track) {
+   // run time parameters per track
+   if (track->GetKineticEnergy() > m_energyThTracker && isInsideTracker(track)) {					//tracker* !!?
+     if (!m_cfTracker) {					
+       setChordFinderForTracker();					
+     }
+ 
+<<<<<<< HEAD
+   } else if (track->GetKineticEnergy() <= m_energyThreshold || isInsideVacuum(track)) {					//beampipe*
+=======
+   } else if (track->GetKineticEnergy() <= m_energyThreshold || isInsideBeampipe(track)) {					//beampipe*
+>>>>>>> dedbbe927cafde8861ebe5968921156c3093037c
+     if (!m_cfBeampipe) {					//beampipe*
+       setChordFinderForBeampipe();					//beampipe*
+     }
+ 
+   } else if (m_cfTracker || m_cfBeampipe) {				//tracker* !!?		//beampipe*
+     // restore defaults
+     setDefaultChordFinder();
+   }
+ }
+<<<<<<< HEAD
+ 
+ bool ATLFieldManager::isInsideVacuum(const G4Track *track) {					//beampipe*
+=======
+*/
+>>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
   void ATLFieldManager::ConfigureForTrack(const G4Track *track) {
    // run time parameters per track
    if (track->GetKineticEnergy() > m_energyThTracker && isInsideTracker(track)) {
@@ -353,6 +403,7 @@ std::cout << "ccccccc" << ">\n";
 }
  /*
  bool ATLFieldManager::isInsideBeampipe(const G4Track *track) {					//beampipe*
+>>>>>>> dedbbe927cafde8861ebe5968921156c3093037c
    if (!m_regions.empty()) {
      const G4Region *reg = track->GetVolume()->GetLogicalVolume()->GetRegion();
      for (auto &areg : m_regions) {
@@ -362,8 +413,17 @@ std::cout << "ccccccc" << ">\n";
      }
    }
    return false;
+<<<<<<< HEAD
  }	*/
   bool ATLFieldManager::isInsideBeampipe(const G4Track *track) {
+=======
+ }
+<<<<<<< HEAD
+ 
+=======
+ */
+ bool ATLFieldManager::isInsideBeampipe(const G4Track *track) {
+>>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
    if (!m_regions.empty()) {
       const G4Region *reg = track->GetVolume()->GetLogicalVolume()->GetRegion();
 
@@ -397,13 +457,27 @@ bool ATLFieldManager::isInsideTracker(const G4Track *track) {
       }
    }
    return false;
+<<<<<<< HEAD
 }	/*
+=======
+}
+*/
+ /*
+>>>>>>> dedbbe927cafde8861ebe5968921156c3093037c
+>>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
  bool ATLFieldManager::isInsideTracker(const G4Track *track) {					//tracker* !!?
    const G4ThreeVector &pos = track->GetPosition();
    const double x = pos.x();
    const double y = pos.y();
    return (x * x + y * y < m_Rmax2 && std::abs(pos.z()) < m_Zmax);
+<<<<<<< HEAD
  }	 */
+=======
+ }
+
+ */
+
+>>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
  void ATLFieldManager::setDefaultChordFinder() {
    if (m_currChordFinder != m_chordFinder) {
      m_currChordFinder = m_chordFinder;
@@ -416,7 +490,7 @@ bool ATLFieldManager::isInsideTracker(const G4Track *track) {
    m_cfBeampipe = m_cfTracker = false;					
  }
  
- void ATLFieldManager::setChordFinderForTracker() {		
+ void ATLFieldManager::setChordFinderForTracker() {
    if (m_currChordFinder != m_chordFinder) {
      m_currChordFinder = m_chordFinder;
      SetChordFinder(m_currChordFinder);
@@ -429,7 +503,7 @@ bool ATLFieldManager::isInsideTracker(const G4Track *track) {
    m_cfTracker = true;					
  }
  
- void ATLFieldManager::setChordFinderForBeampipe() { 		
+ void ATLFieldManager::setChordFinderForBeampipe() {
    if (m_currChordFinder != m_chordFinder) {
      m_currChordFinder = m_chordFinder;
      SetChordFinder(m_currChordFinder);

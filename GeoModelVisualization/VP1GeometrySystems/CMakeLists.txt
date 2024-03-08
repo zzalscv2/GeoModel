@@ -9,7 +9,7 @@ file( GLOB DATA share/*.jpg share/*.json )
 # Add the library.
 add_library( GXGeometrySystems SHARED ${SOURCES} ${HEADERS} ${UIS} )
 target_link_libraries( GXGeometrySystems
-   PUBLIC Coin::Coin Qt5::Core Qt5::Gui Qt5::Widgets
+   PUBLIC Coin::Coin Qt${QT_VERSION}::Core Qt${QT_VERSION}::Gui Qt${QT_VERSION}::Widgets
           GeoModelCore::GeoModelKernel GXBase
    PRIVATE nlohmann_json::nlohmann_json GeoModelIO::GeoModelRead
            GeoModelIO::GeoModelWrite GeoModelIO::GeoModelDBManager GXHEPVis )
@@ -25,9 +25,6 @@ set_target_properties( GXGeometrySystems PROPERTIES
    SOVERSION ${PROJECT_VERSION_MAJOR} )
 if( GEOMODEL_USE_BUILTIN_COIN3D )
    add_dependencies( GXGeometrySystems Coin3DBuiltIn )
-endif()
-if( GEOMODEL_USE_BUILTIN_JSON )
-   add_dependencies( GXGeometrySystems JSONExt )
 endif()
 
 # Set up an alias with the same name that you would get by "finding" a pre-built

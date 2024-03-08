@@ -1,20 +1,18 @@
-# Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
 
 # === Preamble ===
-cmake_minimum_required(VERSION 3.12...3.19.1)
-
-# Make the 'cmake' module directory visible to CMake.
-list( APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake )
-
-# Define color codes for CMake messages
-include( cmake_colors_defs )
-
+cmake_minimum_required(VERSION 3.16...3.26)
 
 # === Project's settings ===
-include( GeoModel-version )
+include( ${CMAKE_CURRENT_SOURCE_DIR}/cmake/GeoModel-version.cmake )
 project( "GeoModel" VERSION ${GeoModel_VERSION} LANGUAGES CXX )
 
+# Make the 'cmake' module directory visible to CMake.
+list( APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake )
+
 # === Project wide setup ===
+# Define color codes for CMake messages
+include( cmake_colors_defs )
 # Use the GNU install directory names.
 include( GNUInstallDirs )
 # Set a default build type
@@ -22,25 +20,31 @@ include( BuildType )
 # Set default build and C++ options
 include( configure_cpp_options )
 
-# === Externally provided content ===
-
 # By default prefer not to use frameworks on macOS.
 # But use it at a "LAST" resource, if no other options worked.
 # For details on the behaviour of this cache variable, see:
 # - https://cmake.org/cmake/help/v3.0/command/find_file.html
 if( APPLE )
-set( CMAKE_FIND_FRAMEWORK "LAST" CACHE STRING
-   "Framework finding behaviour on macOS" )
+  set( CMAKE_FIND_FRAMEWORK "LAST" CACHE STRING "Framework finding behaviour on macOS" )
 endif()
 
-# Set up how the project handle some of its dependenices. Either by picking them
+# === Externally provided content ===
+# Set up how the project handle some of its dependenices. Either by ing them
 # up from the environment, or building them itself.
 include( SetupEigen3 )
 include( SetupXercesC )
 include( SetupJSON )
 
-# Find the dependencies that the project always picks up from its environment.
+# Find the dependencies that the project always s up from its environment.
 find_package( SQLite3 3.7.17 )
+
+
+# === Enable testing functionality
+# NOTE: this must be in the root CMakeLists.txt file
+#       even if the tests are defined in CMake files
+#       located in sub-directories.
+enable_testing()
+
 
 # === Main targets built by this project ===
 
@@ -53,10 +57,20 @@ option(GEOMODEL_BUILD_VISUALIZATION "Enable the build of GeoModelVisualization" 
 option(GEOMODEL_BUILD_GEOMODELG4 "Enable the build of GeoModelG4" OFF)
 option(GEOMODEL_BUILD_FULLSIMLIGHT "Enable the build of FullSimLight" OFF)
 option(GEOMODEL_BUILD_FULLSIMLIGHT_PROFILING "Enable FullSimLight profiling targets" OFF)
-#option(GEOMODEL_BUILD_LARCUSTOMSOLIDEXTENSION "Build the LArCustomSolidExtension" OFF)
+option(GEOMODEL_BUILD_FSL "Enable the build of FSL and FullSimLight" OFF)
 option(GEOMODEL_BUILD_ATLASEXTENSIONS "Build the Custom ATLAS Extensions" OFF)
+option(GEOMODEL_USE_QT6 "Use QT6 for Visualization and FSL" OFF)
 
+if(GEOMODEL_BUILD_FSL AND GEOMODEL_BUILD_FULLSIMLIGHT)
+  message(STATUS "==> NOTE: You enabled both BUILD_FSL and BUILD_FULLSIMLIGHT. Since BUILD_FSL triggers the build of the FullSimLight package as well, I set BUILD_FULLSIMLIGHT to FALSE to avoid errors of 'double inclusion'")
+  set(GEOMODEL_BUILD_FULLSIMLIGHT FALSE)
+endif()
 
+if (GEOMODEL_USE_QT6)
+  set (QT_VERSION 6)
+else()
+  set (QT_VERSION 5)
+endif()
 
 if(GEOMODEL_BUILD_FULLSIMLIGHT_PROFILING)
   set(GEOMODEL_BUILD_FULLSIMLIGHT ON CACHE BOOL "Enable the build of FullSimLight" FORCE)
@@ -71,11 +85,10 @@ list( APPEND BUILT_PACKAGES "GeoModelCore")
 add_subdirectory(GeoModelIO)
 list( APPEND BUILT_PACKAGES "GeoModelIO")
 
-
 if(GEOMODEL_BUILD_ALL)
-    set(GEOMODEL_BUILD_TOOLS         TRUE)
-    set(GEOMODEL_BUILD_VISUALIZATION TRUE)
-    set(GEOMODEL_BUILD_FULLSIMLIGHT  TRUE)
+  set(GEOMODEL_BUILD_TOOLS         TRUE)
+  set(GEOMODEL_BUILD_VISUALIZATION TRUE)
+  set(GEOMODEL_BUILD_FSL           TRUE)
 endif()
 
 if(GEOMODEL_BUILD_TOOLS)
@@ -96,15 +109,16 @@ endif()
 if(GEOMODEL_BUILD_FULLSIMLIGHT)
   set(GEOMODEL_BUILD_GEOMODELG4 TRUE) # FullSimLight needs GeoModelG4
   add_subdirectory(FullSimLight)
+  list( APPEND BUILT_PACKAGES "FullSimLight")
+endif()
+
+if(GEOMODEL_BUILD_FSL)
+  set(GEOMODEL_BUILD_GEOMODELG4 TRUE) # FullSimLight needs GeoModelG4
+  add_subdirectory(FullSimLight)# FSL needs FullSimLight
   add_subdirectory(FSL)
   list( APPEND BUILT_PACKAGES "FullSimLight")
   list( APPEND BUILT_PACKAGES "FSL")
 endif()
-
-#if(GEOMODEL_BUILD_LARCUSTOMSOLIDEXTENSION)
-#  add_subdirectory(LArCustomSolidExtension)
-#  list( APPEND BUILT_PACKAGES "LArCustomSolidExtension")
-#endif()
 
 if(GEOMODEL_BUILD_ATLASEXTENSIONS)
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/ATLASExtensions)
@@ -119,38 +133,25 @@ if(GEOMODEL_BUILD_ATLASEXTENSIONS)
     endif()
 endif()
 
-
-if(GEOMODEL_BUILD_GEOMODELG4 OR GEOMODEL_BUILD_EXAMPLES_W_GEANT4)
+if(GEOMODEL_BUILD_GEOMODELG4)
   add_subdirectory(GeoModelG4)
+  if(GEOMODEL_BUILD_EXAMPLES AND GEOMODEL_BUILD_EXAMPLES_W_GEANT4)
+  message(STATUS "==> NOTE: You enabled both GEOMODEL_BUILD_EXAMPLES and GEOMODEL_BUILD_EXAMPLES_W_GEANT4. Since GEOMODEL_BUILD_EXAMPLES triggers the build of the GEOMODEL_BUILD_EXAMPLES_W_GEANT4 as well, I set GEOMODEL_BUILD_EXAMPLES_W_GEANT4 to FALSE to avoid errors of 'double inclusion'")
+  set(GEOMODEL_BUILD_EXAMPLES_W_GEANT4 FALSE)
+  elseif (GEOMODEL_BUILD_EXAMPLES_W_GEANT4)
+     add_subdirectory(GeoModelExamples)
+     list( APPEND BUILT_PACKAGES "GeoModelExamples")
+  endif()
   list( APPEND BUILT_PACKAGES "GeoModelG4")
 endif()
-
 
 # Print Build Info on screen
 include( PrintBuildInfo )
 
-
-# A function to get a string with comma-separated package names from a list of packages
-# NOTE: We could make use of list(JOIN ...) on CMake >= 3.12,
-# but on Ubuntu 18 the apt package installs 3.10 instead
-function(getCSVStringFromList inputList outputString)
-  #message("input: ${inputList}") # for debug
-  set(tempList "")
-  foreach( item ${inputList})
-    list(APPEND tempList ${item})
-  endforeach()
-  string (REPLACE ";" ", " outStr "${tempList}")
-  #message("string: ${outStr}") # for debug
-  set( ${outputString} ${outStr} PARENT_SCOPE)
-endfunction()
-
-
 # Let the users know which and how many packages they are building
 list(LENGTH BUILT_PACKAGES BUILT_PACKAGES_LENGTH)
-#
-# list(JOIN BUILT_PACKAGES ", " BUILT_PACKAGES_STR) # list(JOIN) needs /CMake 3.12, which is missing on Ubuntu 18 by default
-getCSVStringFromList( "${BUILT_PACKAGES}" BUILT_PACKAGES_STR )
-#
+string(REPLACE ";" ", " BUILT_PACKAGES_STR "${BUILT_PACKAGES}")
+
 message(STATUS "${BoldWhite}-----${ColourReset}")
-message( STATUS "${BoldGreen}Building the following ${BUILT_PACKAGES_LENGTH} packages: ${BUILT_PACKAGES_STR}${ColourReset}")
+message(STATUS "${BoldGreen}Building the following ${BUILT_PACKAGES_LENGTH} packages: ${BUILT_PACKAGES_STR}${ColourReset}")
 message(STATUS "${BoldWhite}-----${ColourReset}")

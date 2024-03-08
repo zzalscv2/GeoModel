@@ -4,8 +4,7 @@
 #define ATLFieldManager_h 1
 
 #include "G4FieldManager.hh"
-#include "FSLDetectorConstruction.hh"
-#include "FSLDetectorMessenger.hh"
+
 #include <string>
 #include <unordered_map>
 #include <memory>  // Add this include for std::unique_ptr
@@ -75,6 +74,7 @@ private:
     std::unordered_map<std::string, double> parameters;
 };
 
+
 template <typename T>
 T ParameterSet::getParameter(const std::string& key) const {
     auto it = parameters.find(key);
@@ -131,6 +131,12 @@ private:
     void setDefaultChordFinder();
     void setChordFinderForTracker();
     void setChordFinderForBeampipe();
+<<<<<<< HEAD
+=======
+    void ConfigureForTrack(const G4Track*) ;
+
+    void printParameters(const std::string& region);
+>>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
 
     void printParameters(const std::string& regionName);
     void printParametersForBeampipe(const std::string& regionName);

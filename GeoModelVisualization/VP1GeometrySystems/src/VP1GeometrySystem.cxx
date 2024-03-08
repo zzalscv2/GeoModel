@@ -65,7 +65,7 @@
 #include "GeoModelKernel/GeoPrintGraphAction.h"
 #include "GeoModelKernel/GeoMaterial.h"
 #include "GeoModelKernel/GeoElement.h"
-#include "GeoModelKernel/GeoPVLink.h"
+#include "GeoModelKernel/GeoVPhysVol.h"
 #include "GeoModelKernel/GeoBox.h"
 #include "GeoModelKernel/GeoCountVolAction.h"
 #include "GeoModelKernel/GeoAccessVolumeAction.h"
@@ -125,11 +125,11 @@ public:
   SoSeparator * sceneroot;
 
   std::map<SoSeparator*,VolumeHandle*> sonodesep2volhandle;
-  //Might be needed later:  std::map<GeoPVConstLink,VolumeHandle*> pv2volhandle;
+  //Might be needed later:  std::map<PVConstLink,VolumeHandle*> pv2volhandle;
 
-  GeoPhysVol* getGeometry();
-  GeoPhysVol* createTheWorld(GeoPhysVol* world = nullptr);
-  GeoPhysVol* getGeometryFromLocalDB();
+  GeoVPhysVol* getGeometry();
+  GeoVPhysVol* createTheWorld(const GeoVPhysVol* world = nullptr);
+  GeoVPhysVol* getGeometryFromLocalDB();
 
   SoTexture2* getDummyTexture();
   SoMaterial* getDummyMaterial();
@@ -496,13 +496,13 @@ void VP1GeometrySystem::buildPermanentSceneGraph(StoreGateSvc*/*detstore*/, SoSe
 }
 
 //_____________________________________________________________________________________
-GeoPhysVol* VP1GeometrySystem::Imp::getGeometry()
+GeoVPhysVol* VP1GeometrySystem::Imp::getGeometry()
 {
   return getGeometryFromLocalDB(); // for production
 }
 
 //_____________________________________________________________________________________
-GeoPhysVol* VP1GeometrySystem::Imp::createTheWorld(GeoPhysVol* world)
+GeoVPhysVol* VP1GeometrySystem::Imp::createTheWorld(const GeoVPhysVol* world)
 {
   if (world == nullptr)
   {
@@ -513,7 +513,7 @@ GeoPhysVol* VP1GeometrySystem::Imp::createTheWorld(GeoPhysVol* world)
     const GeoLogVol* worldLog = new GeoLogVol("WorldLog", worldBox, worldMat);
     world = new GeoPhysVol(worldLog);
   }
-  return world;
+  return const_cast<GeoVPhysVol*>(world);
 }
 
 
@@ -529,7 +529,7 @@ QString VP1GeometrySystem::Imp::selectGeometryFile() {
 }
 
 //_____________________________________________________________________________________
-GeoPhysVol* VP1GeometrySystem::Imp::getGeometryFromLocalDB()
+GeoVPhysVol* VP1GeometrySystem::Imp::getGeometryFromLocalDB()
 {
 
   QString path;
@@ -554,7 +554,7 @@ GeoPhysVol* VP1GeometrySystem::Imp::getGeometryFromLocalDB()
 
   if (path=="") return nullptr;
 
-  GeoPhysVol *world=getenv("GX_GEOMETRY_FILE1") ? createTheWorld(nullptr) : nullptr;
+  GeoVPhysVol *world=getenv("GX_GEOMETRY_FILE1") ? createTheWorld(nullptr) : nullptr;
 
   int g=0;
   while (path!="") {
@@ -572,7 +572,7 @@ GeoPhysVol* VP1GeometrySystem::Imp::getGeometryFromLocalDB()
       GeoModelIO::ReadGeoModel readInGeo = GeoModelIO::ReadGeoModel(db);
 
       /* build the GeoModel geometry */
-      GeoPhysVol* dbPhys = readInGeo.buildGeoModel(); // builds the whole GeoModel tree in memory
+      const GeoVPhysVol* dbPhys = readInGeo.buildGeoModel(); // builds the whole GeoModel tree in memory
 
       if (world) {
 
@@ -1126,11 +1126,17 @@ double VP1GeometrySystem::Imp::inclusiveMass(const PVConstLink& pv) {
 
   GeoVolumeCursor av(pv);
   while (!av.atEnd()) {
-    mass += inclusiveMass(av.getVolume());
-    mass -= volume(av.getVolume())*density;
+    std::string materialName=av.getVolume()->getLogVol()->getMaterial()->getName();
+    
+    if (QString(materialName.c_str()).endsWith("Ether") || QString(materialName.c_str()).endsWith("HyperUranium")) {
+      // Do nothing.  These are not real volumes. 
+    }
+    else {
+      double delta =  inclusiveMass(av.getVolume()) -  (volume(av.getVolume())*density);
+      mass += delta;
+    }
     av.next();
   }
-
   return mass;
 }
 

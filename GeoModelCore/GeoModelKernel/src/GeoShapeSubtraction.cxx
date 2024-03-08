@@ -11,48 +11,26 @@
 const std::string GeoShapeSubtraction::s_classType = "Subtraction";
 const ShapeType GeoShapeSubtraction::s_classTypeID = 0x02;
 
-GeoShapeSubtraction::GeoShapeSubtraction (const GeoShape* A, const GeoShape* B)
-  : m_opA (A)
-  , m_opB (B)
-{
-  m_opA->ref ();
-  m_opB->ref ();
+GeoShapeSubtraction::GeoShapeSubtraction (const GeoShape* A, const GeoShape* B): 
+    m_opA {A}, m_opB {B} {}
+
+
+double GeoShapeSubtraction::volume () const {
+  return (fVolume < 0.) ? (fVolume = GeoShape::volume()) : fVolume.load();
 }
 
-GeoShapeSubtraction::~GeoShapeSubtraction()
+void GeoShapeSubtraction::extent (double& xmin, double& ymin, double& zmin,
+                                  double& xmax, double& ymax, double& zmax) const
 {
-  m_opA->unref ();
-  m_opB->unref ();
+  getOpA()->extent(xmin, ymin, zmin, xmax, ymax, zmax);
 }
 
-double GeoShapeSubtraction::volume () const
+bool GeoShapeSubtraction::contains (double x, double y, double z) const
 {
-  GeoPolyhedrizeAction a;
-  exec(&a);
-  const GeoPolyhedron *poly = a.getPolyhedron();
-  double vol = poly->GetVolume ();
-  return vol;
+  return (!getOpA()->contains(x, y, z)) ? false : !getOpB()->contains(x, y, z);
 }
 
-const std::string & GeoShapeSubtraction::type () const
-{
-  return s_classType;
-}
 
-ShapeType GeoShapeSubtraction::typeID () const
-{
-  return s_classTypeID;
-}
-
-const GeoShape* GeoShapeSubtraction::getOpA () const
-{
-  return m_opA;
-}
-
-const GeoShape* GeoShapeSubtraction::getOpB () const
-{
-  return m_opB;
-}
 
 void GeoShapeSubtraction::exec (GeoShapeAction *action) const
 {

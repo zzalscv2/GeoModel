@@ -1,13 +1,14 @@
 # Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
 
 # Set up the (sub-)project.
-cmake_minimum_required( VERSION 3.1 )
+cmake_minimum_required(VERSION 3.16...3.26)
 #project( "GeoModelCore" VERSION 4.1.0 LANGUAGES CXX )
 project( "GeoModelCore" VERSION ${GeoModel_VERSION} LANGUAGES CXX )
 
 # Set up the build of the two libraries of the (sub-)project.
 add_subdirectory( GeoGenericFunctions )
 add_subdirectory( GeoModelKernel )
+add_subdirectory( GeoModelFuncSnippets )
 
 # Create and install the version description of the project.
 include( WriteBasicConfigVersionFile )

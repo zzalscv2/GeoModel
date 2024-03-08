@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModelKernel/GeoShapeUnion.h"
@@ -11,47 +11,32 @@
 const std::string GeoShapeUnion::s_classType = "Union";
 const ShapeType GeoShapeUnion::s_classTypeID = 0x01;
 
-GeoShapeUnion::GeoShapeUnion (const GeoShape* A, const GeoShape* B)
-  : m_opA (A)
-  , m_opB (B)
-{
-  m_opA->ref ();
-  m_opB->ref ();
-}
+GeoShapeUnion::GeoShapeUnion (const GeoShape* A, const GeoShape* B): 
+   m_opA{A}, m_opB{B} {}
 
-GeoShapeUnion::~GeoShapeUnion()
-{
-  m_opA->unref ();
-  m_opB->unref ();
-}
 
 double GeoShapeUnion::volume () const
 {
-  GeoPolyhedrizeAction a;
-  exec (&a);
-  const GeoPolyhedron *poly = a.getPolyhedron ();
-  double vol = poly->GetVolume ();
-  return vol;
+  return (fVolume < 0.0) ? (fVolume = GeoShape::volume()) : fVolume.load();
 }
 
-const std::string & GeoShapeUnion::type () const
+void GeoShapeUnion::extent (double& xmin, double& ymin, double& zmin,
+                            double& xmax, double& ymax, double& zmax) const
 {
-  return s_classType;
+  double xminA{0.}, yminA{0.}, zminA{0.}, xmaxA{0.}, ymaxA{0.}, zmaxA{0.};
+  double xminB{0.}, yminB{0.}, zminB{0.}, xmaxB{0.}, ymaxB{0.}, zmaxB{0.};
+  getOpA()->extent(xminA, yminA, zminA, xmaxA, ymaxA, zmaxA);
+  getOpB()->extent(xminB, yminB, zminB, xmaxB, ymaxB, zmaxB);
+  xmin = std::min(xminA, xminB);
+  ymin = std::min(yminA, yminB);
+  zmin = std::min(zminA, zminB);
+  xmax = std::max(xmaxA, xmaxB);
+  ymax = std::max(ymaxA, ymaxB);
+  zmax = std::max(zmaxA, zmaxB);
 }
 
-ShapeType GeoShapeUnion::typeID () const
-{
-  return s_classTypeID;
-}
-
-const GeoShape* GeoShapeUnion::getOpA () const
-{
-  return m_opA;
-}
-
-const GeoShape* GeoShapeUnion::getOpB () const
-{
-  return m_opB;
+bool GeoShapeUnion::contains (double x, double y, double z) const {
+  return getOpA()->contains(x, y, z) || getOpB()->contains(x, y, z);
 }
 
 void GeoShapeUnion::exec (GeoShapeAction *action) const
@@ -86,4 +71,3 @@ void GeoShapeUnion::exec (GeoShapeAction *action) const
   }
   action->getPath()->pop();
 }
-

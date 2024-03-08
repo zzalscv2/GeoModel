@@ -9,7 +9,7 @@ file( GLOB UIS src/*.ui )
 add_library( GXClashPointSystems SHARED ${SOURCES} ${HEADERS} ${UIS} )
 target_link_libraries( GXClashPointSystems
    PUBLIC Coin::Coin GXBase
-   PRIVATE Qt5::Core Qt5::Widgets nlohmann_json::nlohmann_json )
+   PRIVATE Qt${QT_VERSION}::Core Qt${QT_VERSION}::Widgets nlohmann_json::nlohmann_json )
 target_include_directories( GXClashPointSystems PUBLIC
    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
    $<INSTALL_INTERFACE:include> )
@@ -20,9 +20,6 @@ set_target_properties( GXClashPointSystems PROPERTIES
    SOVERSION ${PROJECT_VERSION_MAJOR} )
 if( GEOMODEL_USE_BUILTIN_COIN3D )
    add_dependencies( GXClashPointSystems Coin3DBuiltIn )
-endif()
-if( GEOMODEL_USE_BUILTIN_JSON )
-   add_dependencies( GXClashPointSystems JSONExt )
 endif()
 
 # Set up an alias with the same name that you would get by "finding" a pre-built

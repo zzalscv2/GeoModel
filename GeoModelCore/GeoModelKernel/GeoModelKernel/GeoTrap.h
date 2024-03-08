@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef GEOMODELKERNEL_GEOTRAP_H
@@ -18,142 +18,91 @@ class GeoTrap : public GeoShape
  public:
   GeoTrap (double ZHalfLength, double Theta, double Phi, double Dydzn, double Dxdyndzn, double Dxdypdzn, double Angleydzn, double Dydzp, double Dxdyndzp, double Dxdypdzp, double Angleydzp);
 
-  //	Returns the volume of the shape, for mass inventory
+  //    Returns the volume of the shape, for mass inventory.
   virtual double volume () const;
-  
-  //	Returns the TRAP shape type, as a string.
-  virtual const std::string & type () const;
-  
-  //	Returns the TRAP shape type, as a coded integer.
-  virtual ShapeType typeID () const;
-  
-  //	Executes a GeoShapeAction
+
+  //    Returns the bonding box of the shape.
+  virtual void extent (double& xmin, double& ymin, double& zmin,
+                       double& xmax, double& ymax, double& zmax) const;
+
+  //    Returns true if the shape contains the point, false otherwise.
+  virtual bool contains (double x, double y, double z) const;
+
+  //    Returns the TRAP shape type, as a string.
+  virtual const std::string & type () const {
+     return getClassType();
+  }
+
+  //    Returns the TRAP shape type, as a coded integer.
+  virtual ShapeType typeID() const {
+     return getClassTypeID();
+  }
+
+  //    Executes a GeoShapeAction.
   virtual void exec (GeoShapeAction *action) const;
+
+  //    For type identification.
+  static const std::string& getClassType () {
+     return s_classType;
+  }
+
+  //    For type identification.
+  static ShapeType getClassTypeID() {
+     return s_classTypeID;
+  }
+
+  //    Z half length.
+  double getZHalfLength () const { return m_zHalfLength; }
+
+  //    Polar (theta) angle.
+  double getTheta () const { return m_theta; }
+  //    Azimuthal (phi) angle.
+  double getPhi () const { return m_phi; }
+
+  //    Y half length at -z.
+  double getDydzn () const { return m_dydzn; }
+
+  //    X half length at -z, -y.
+  double getDxdyndzn () const { return m_dxdyndzn; }
+
+  //    X half length at -z, +y.
+  double getDxdypdzn () const { return m_dxdypdzn; }
   
-  //	For type identification.
-  static const std::string& getClassType ();
+  double getAngleydzn () const { return m_angleydzn; }
+
+  //    Y half length at +z.
+  double getDydzp () const { return m_dydzp; }
+
+  //    X half length at +z, -y.
+  double getDxdyndzp () const { return m_dxdyndzp; }
+
+  //    X half length at +z, +y.
+  double getDxdypdzp () const { return m_dxdypdzp; }
   
-  //	For type identification.
-  static ShapeType getClassTypeID ();
-  
-  //	Z half length.
-  const double& getZHalfLength () const;
-  
-  //	Polar (theta) angle.
-  const double& getTheta () const;
-  
-  //	Azimuthal (phi) angle.
-  const double& getPhi () const;
-  
-  //	Y half length at -z.
-  const double& getDydzn () const;
-  
-  //	X half length at -z, -y.
-  const double& getDxdyndzn () const;
-  
-  //	X half length at -z, +y
-  const double& getDxdypdzn () const;
-  
-  const double& getAngleydzn () const;
-  
-  //	Y half length at +z.
-  const double& getDydzp () const;
-  
-  //	X half length at +z, -y
-  const double& getDxdyndzp () const;
-  
-  //	X half length at +z, +y
-  const double& getDxdypdzp () const;
-  
-  const double& getAngleydzp () const;
-  
+  double getAngleydzp () const { return m_angleydzp; }
+
  protected:
-  virtual ~GeoTrap();
+  virtual ~GeoTrap() = default;
 
  private:
-  GeoTrap(const GeoTrap &right);
-  GeoTrap & operator=(const GeoTrap &right);
+
 
   static const std::string s_classType;
   static const ShapeType s_classTypeID;
 
-  double m_zHalfLength;
-  double m_theta;
-  double m_phi;
-  double m_dydzn;
-  double m_dxdyndzn;
-  double m_dxdypdzn;
-  double m_angleydzn;
-  double m_dydzp;
-  double m_dxdyndzp;
-  double m_dxdypdzp;
-  double m_angleydzp;
+  double m_zHalfLength{0.};
+  double m_theta{0.};
+  double m_phi{0.};
+  double m_dydzn{0.};
+  double m_dxdyndzn{0.};
+  double m_dxdypdzn{0.};
+  double m_angleydzn{0.};
+  double m_dydzp{0.};
+  double m_dxdyndzp{0.};
+  double m_dxdypdzp{0.};
+  double m_angleydzp{0.};
 
 };
 
-inline const std::string& GeoTrap::getClassType ()
-{
-  return s_classType;
-}
-
-inline ShapeType GeoTrap::getClassTypeID ()
-{
-  return s_classTypeID;
-}
-
-inline const double& GeoTrap::getZHalfLength () const
-{
-  return m_zHalfLength;
-}
-
-inline const double& GeoTrap::getTheta () const
-{
-  return m_theta;
-}
-
-inline const double& GeoTrap::getPhi () const
-{
-  return m_phi;
-}
-
-inline const double& GeoTrap::getDydzn () const
-{
-  return m_dydzn;
-}
-
-inline const double& GeoTrap::getDxdyndzn () const
-{
-  return m_dxdyndzn;
-}
-
-inline const double& GeoTrap::getDxdypdzn () const
-{
-  return m_dxdypdzn;
-}
-
-inline const double& GeoTrap::getAngleydzn () const
-{
-  return m_angleydzn;
-}
-
-inline const double& GeoTrap::getDydzp () const
-{
-  return m_dydzp;
-}
-
-inline const double& GeoTrap::getDxdyndzp () const
-{
-  return m_dxdyndzp;
-}
-
-inline const double& GeoTrap::getDxdypdzp () const
-{
-  return m_dxdypdzp;
-}
-
-inline const double& GeoTrap::getAngleydzp () const
-{
-  return m_angleydzp;
-}
 
 #endif

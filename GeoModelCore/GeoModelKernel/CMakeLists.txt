@@ -13,9 +13,6 @@ target_include_directories( GeoModelKernel PUBLIC
    $<INSTALL_INTERFACE:include> )
 source_group( "GeoModelKernel" FILES ${HEADERS} )
 source_group( "src" FILES ${SOURCES} )
-if( GEOMODEL_USE_BUILTIN_EIGEN3 )
-   add_dependencies( GeoModelKernel Eigen3 )
-endif()
 set_target_properties( GeoModelKernel PROPERTIES
    VERSION ${PROJECT_VERSION}
    SOVERSION ${PROJECT_VERSION_MAJOR} )
@@ -48,3 +45,21 @@ install(TARGETS GeoModelKernel
 install( FILES ${HEADERS}
    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/GeoModelKernel
    COMPONENT Development )
+
+
+   file(GLOB_RECURSE files "tests/*.cxx")
+foreach(_exeFile ${files})
+  get_filename_component(_theExec ${_exeFile} NAME_WE)
+  get_filename_component(_theLoc ${_exeFile} DIRECTORY)
+  
+  if(${_theLoc} MATCHES "DoNotBuild")
+    continue()
+  endif() 
+  
+  add_executable(${_theExec} ${_exeFile})
+  target_link_libraries( ${_theExec} GeoModelKernel)
+  add_test(NAME ${_theExec}
+           COMMAND ${_theExec})
+
+endforeach()
+

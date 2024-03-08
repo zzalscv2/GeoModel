@@ -10,73 +10,67 @@
 class GeoBox : public GeoShape
 {
  public:
-  //	Constructor for the BOX.
+  //    Constructor for the BOX
   GeoBox (double XHalfLength, double YHalfLength, double ZHalfLength);
 
-  //	Returns the volume of the shape, for mass inventory
+  //    Returns the volume of the shape, for mass inventory
   virtual double volume () const;
 
-  //	Returns the BOX shape type, as a string.
-  virtual const std::string & type () const;
+  //    Returns the bonding box of the shape
+  virtual void extent (double& xmin, double& ymin, double& zmin,
+                       double& xmax, double& ymax, double& zmax) const;
 
-  //	Returns the BOX shape type, as a coded integer.
-  virtual ShapeType typeID () const;
+  //    Returns true if the shape contains the point, false otherwise.
+  virtual bool contains (double x, double y, double z) const;
 
-  //	 Executes a GeoShapeAction.
+  //    Returns the BOX shape type, as a string
+  virtual const std::string & type () const {
+     return getClassType();
+  }
+
+  //    Returns the BOX shape type, as a coded integer
+  virtual ShapeType typeID() const {
+     return getClassTypeID();
+  }
+
+  //     Executes a GeoShapeAction
   virtual void exec (GeoShapeAction *action) const;
 
-  //	For type identification.
-  static const std::string& getClassType ();
+  //    For type identification
+  static const std::string& getClassType () {
+     return s_classType;
+  }
 
-  //	For type identification.,
-  static ShapeType getClassTypeID ();
+  //    For type identification
+  static ShapeType getClassTypeID () {
+     return s_classTypeID;
+  }
 
-  //	Half length in the x-direction.
-  const double& getXHalfLength () const;
+  //    Half length in the x-direction
+  double getXHalfLength () const {
+      return m_xHalfLength;
+  }
 
-  //	Half-length in the y direction.
-  const double& getYHalfLength () const;
+  //    Half-length in the y direction
+  double getYHalfLength () const {
+    return m_yHalfLength;
+  }
 
-  //	Half-length in the z direction.
-  const double& getZHalfLength () const;
+  //    Half-length in the z direction
+  double getZHalfLength () const {
+     return m_zHalfLength;
+  }
+
 
  protected:
-  virtual ~GeoBox();
-
-  private:
-  GeoBox(const GeoBox &right);
-  GeoBox & operator=(const GeoBox &right);
+  virtual ~GeoBox() = default;
 
   static const std::string s_classType;
   static const ShapeType s_classTypeID;
-  double m_xHalfLength;
-  double m_yHalfLength;
-  double m_zHalfLength;
+  double m_xHalfLength{0.};
+  double m_yHalfLength{0.};
+  double m_zHalfLength{0.};
 };
 
-inline const std::string& GeoBox::getClassType ()
-{
-  return s_classType;
-}
-
-inline ShapeType GeoBox::getClassTypeID ()
-{
-  return s_classTypeID;
-}
-
-inline const double& GeoBox::getXHalfLength () const
-{
-  return m_xHalfLength;
-}
-
-inline const double& GeoBox::getYHalfLength () const
-{
-  return m_yHalfLength;
-}
-
-inline const double& GeoBox::getZHalfLength () const
-{
-  return m_zHalfLength;
-}
 
 #endif

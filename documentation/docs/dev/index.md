@@ -50,6 +50,10 @@ echo 'export PATH="/opt/homebrew/opt/qt@5/bin:$PATH"' >> ~/.zshrc
     After having installed `qt` with brew, and having run the `echo` command stated above, you should either open a new shell or run `source ~/.zshrc` in order to get the `qt` in the `PATH`.
      
 
+!!! warning 
+    If you have both Qt5 and Qt6 installed through the `brew` package managers on your macOS machine, you will probably get errors while building GeoModelVisualization. `brew` in fact installs the Qt6 and Qt5 packages as `qt` and `qt@5` respectively. When compiling GeoModelVisualization, CMake does find the correct version of Qt, while later the linker fails to do that and complain. To fix that, just remove Qt6 with `brew remove qt`. This is a temporary solution, until we move the GeoModel code to Qt6.
+
+
 !!! warning
 
     Before building the GeoModel libraries from source, please check if you have old versions of them installed on your system and remove them.
@@ -66,7 +70,11 @@ echo 'export PATH="/opt/homebrew/opt/qt@5/bin:$PATH"' >> ~/.zshrc
 On Ubuntu, you can install all the needed third-party dependencies by using the built-in `apt` package manager:
 
 ```bash
-sudo apt-get update -qq && sudo apt-get install -y -qq git cmake wget unzip build-essential freeglut3-dev libboost-all-dev qtbase5-dev libeigen3-dev libxerces-c-dev libsqlite3-dev
+
+sudo add-apt-repository ppa:kaktusjoe/geomodel
+sudo apt update
+
+sudo apt install git cmake wget unzip build-essential nlohmann-json3-dev libsoqt-bb-dev libxerces-c-dev libeigen3-dev geant4-dev libsqlite3-dev zlib1g-dev libhdf5-dev qtbase5-dev libhepmc3-dev pythia-dev
 ```
 
 ### Linux/Fedora
@@ -169,7 +177,7 @@ wget http://cern.ch/atlas-software-dist-eos/externals/Simage/Coin3D-simage-2c958
 unzip Coin3D-simage-2c958a61ea8b.zip
 cd Coin3D-simage-2c958a61ea8b
 ./configure --prefix=$PWD/../install
-wget -O cc7.patch https://gitlab.cern.ch/atlas/atlasexternals/-/raw/master/External/Simage/patches/libpng_centos7.patch?inline=false 
+wget -O cc7.patch https://gitlab.cern.ch/atlas/atlasexternals/-/raw/main/External/Simage/patches/libpng_centos7.patch?inline=false 
 patch -p1 < cc7.patch
 make -j4
 make install 
@@ -185,7 +193,7 @@ Now, you should build Coin3D (the 3D graphics engine) and SoQt (the glue package
 ```bash
 # Build Coin3D
 wget https://geomodel.web.cern.ch/sources/coin-5a97506-20210210.zip -O coin.zip
-unzip coin.zip; mv coin-master coin
+unzip coin.zip; mv coin-* coin
 mkdir build_coin
 cd build_coin
 cmake -DCMAKE_INSTALL_PREFIX=../install -DCMAKE_BUILD_TYPE=Release -DCOIN_BUILD_TESTS=0 -DCMAKE_CXX_FLAGS=-Wno-deprecated-declarations ../coin
@@ -207,7 +215,7 @@ cd ..
 
 ## Quick instructions - Build everything
 
-With these instructions you will build the whole software stack for GeoModel development. The GeoModel libraries will be built from the HEAD version of the 'master' branch. If something does not compile, please [let the developers' team know](../about/contacts.md). 
+With these instructions you will build the whole software stack for GeoModel development. The GeoModel libraries will be built from the HEAD version of the 'main' branch. If something does not compile, please [let the developers' team know](../about/contacts.md). 
 
 With these instructions, you will build: `GeoModelCore`, `GeoModelIO`, `GeoModelTools`, `GeoModelVisualization` (a.k.a., `gmex`).
 

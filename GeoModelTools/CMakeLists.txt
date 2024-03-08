@@ -1,7 +1,7 @@
 # Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
 
 # CMake settings
-cmake_minimum_required( VERSION 3.14 )
+cmake_minimum_required(VERSION 3.16...3.26)
 
 # Dummy call to 'project()', needed to set 'PROJECT_SOURCE_DIR'
 project( "GeoModelTools" )
@@ -27,17 +27,11 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
          "Framework finding behaviour on macOS" )
     # Set up how the project handle some of its dependenices. Either by picking them
     # up from the environment, or building them itself.
-    if( NOT TARGET JSONExt )
-        include( SetupJSON )
-    endif()
-    if( NOT TARGET XercesCBuiltIn )
-        include( SetupXercesC )
-    endif()
+    include( SetupJSON )
+    include( SetupXercesC )
     # Find the base GeoModel packages, which must be installed on the target system already
     find_package( GeoModelCore REQUIRED ${GeoModel_VERSION} )
     find_package( GeoModelIO REQUIRED ${GeoModel_VERSION} ) 
-    # Set a flag to steer the build of the subpackages
-    #set( VISUALIZATION_INDIVIDUAL_BUILD ON )
     # Print Build Info on screen
     include( PrintBuildInfo )
 else()
@@ -59,6 +53,7 @@ add_subdirectory( ExpressionEvaluator )
 add_subdirectory( GMCAT )
 add_subdirectory( GMSTATISTICS )
 add_subdirectory( GDMLtoGM )
+add_subdirectory( GeoModelValidation )
 
 # Create and install the version description of the project.
 include( WriteBasicConfigVersionFile )

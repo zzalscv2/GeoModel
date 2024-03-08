@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModelKernel/GeoFullPhysVol.h"
@@ -12,23 +12,14 @@
 #include <algorithm>
 
 GeoFullPhysVol::GeoFullPhysVol (const GeoLogVol* LogVol)
-  : GeoVFullPhysVol(LogVol)
-  , m_cloneOrigin(nullptr)
-{
-}
-
-GeoFullPhysVol::~GeoFullPhysVol()
-{
-  for(const GeoGraphNode* daughter : m_daughters) daughter->unref();
-  if(m_cloneOrigin && m_cloneOrigin!=this) m_cloneOrigin->unref();
-}
+  : GeoVFullPhysVol(LogVol){ }
 
 void GeoFullPhysVol::add(GeoGraphNode* graphNode)
 {
   if(m_cloneOrigin) throw std::runtime_error("Attempt to modify contents of a cloned FPV");
   std::scoped_lock<std::mutex> guard(m_mutex);
-  m_daughters.push_back(graphNode);
-  graphNode->ref();
+  GeoIntrusivePtr<GeoGraphNode> nodePtr{graphNode};
+  m_daughters.emplace_back(nodePtr);
   graphNode->dockTo(this);
 }
 
@@ -123,27 +114,18 @@ unsigned int GeoFullPhysVol::getNChildVolAndST() const
   return cv.getCount();
 }
 
-/// Meaning of the input parameter 'attached'
-/// TRUE: all cloned volumes are meant to stay identical to their clone origin for the lifetime
-///       further changes are permitted neither in the origin nor in the clone results
-///
-/// FALSE: use this value if you expect further changes in either clone origing or its clone results
-///        which don't need to be syncronized. The clone origin and its clone are identical ONLY by
-///        the time of cloning, further identity is not guaranteed
 GeoFullPhysVol* GeoFullPhysVol::clone(bool attached)
 {
   GeoFullPhysVol* clone = new GeoFullPhysVol(this->getLogVol());
-  for(unsigned int ind = 0; ind < this->m_daughters.size(); ind++) {
-    GeoGraphNode* daughter =(GeoGraphNode*) m_daughters[ind];
+  for(auto daughter : m_daughters) {
     clone->add(daughter);
   }
 
   if(attached) {
-    if(this->m_cloneOrigin==0) {
-      this->m_cloneOrigin = this;
+    if(!m_cloneOrigin) {
+      m_cloneOrigin = this;
     }
-    clone->m_cloneOrigin = this->m_cloneOrigin;
-    this->m_cloneOrigin->ref();
+    clone->m_cloneOrigin = m_cloneOrigin;
   }
 
   return clone;
@@ -159,8 +141,6 @@ const GeoFullPhysVol* GeoFullPhysVol::cloneOrigin() const
 /// Don't call it until geometry has been completely translated to G4
 void GeoFullPhysVol::clear()
 {
-  for(size_t i=0; i<m_daughters.size(); i++)
-    m_daughters[i]->unref();
   m_daughters.clear();
 }
 
@@ -239,19 +219,17 @@ unsigned int GeoFullPhysVol::getNChildNodes() const
   return m_daughters.size();
 }
 
-const GeoGraphNode * const * GeoFullPhysVol::getChildNode(unsigned int i) const 
-{
+const GeoGraphNode * const * GeoFullPhysVol::getChildNode(unsigned int i) const {
   std::scoped_lock<std::mutex> guard(m_mutex);
-  return &(m_daughters[i]);
+  return m_daughters[i];
 }
 const GeoGraphNode * const * GeoFullPhysVol::findChildNode(const GeoGraphNode * n) const 
 {
   std::scoped_lock<std::mutex> guard(m_mutex);
-  std::vector<const GeoGraphNode *>::const_iterator i = std::find(m_daughters.begin(),m_daughters.end(),n);
+  std::vector<GeoIntrusivePtr<GeoGraphNode>>::const_iterator i = std::find(m_daughters.begin(),m_daughters.end(),n);
   if (i==m_daughters.end()) {
     return nullptr;
   }
-  else {
-    return &*i;
-  }
+  return (*i);
+  
 }
