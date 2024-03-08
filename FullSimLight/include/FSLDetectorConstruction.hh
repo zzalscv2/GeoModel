@@ -55,12 +55,14 @@
 #include "HistoMessenger.hh"
 #include "G4Track.hh"
 #include "G4SteppingManager.hh"
+#include "ATLFieldManager.hh"
+#include "G4PropagatorInField.hh"
 //
 
 // Units
 #include "GeoModelKernel/Units.h"
 #define SYSTEM_OF_UNITS GeoModelKernelUnits
-
+//
 using json = nlohmann::json;
 
 class G4VPhysicalVolume;
@@ -71,11 +73,12 @@ class G4VIntegrationDriver;
 class G4MagIntegratorStepper;
 class FSLDetectorMessenger;
 class GeoPhysVol;
-
+class G4PropagatorInField;
+class ParameterSet;
 class G4FieldManager;
 class G4ChordFinder;
 class G4UserLimits;
-
+class ATLFieldManager;	//ATLFieldManagar
 class FSLDetectorConstruction : public G4VUserDetectorConstruction {
 
 public:
@@ -104,6 +107,8 @@ public:
   void UserSteppingAction(const G4Step* step);
  /////////Changes///////////
  //void SetDeltaChord(const std::string DeltaChord);
+ 
+// void SetPropagatorInField() {}	!!!!!
   /// Common method to construct a driver with a stepper of requested type.
   G4VIntegrationDriver*
   createDriverAndStepper(std::string stepperType) const;
@@ -174,7 +179,11 @@ private:
  G4double fStepMax;
     G4UserLimits* fStepLimit;            // pointer to user step limits
 //////////////////////////////////////////
-  G4FieldManager *fFieldManager; // <-- Added field manager variable
+  G4FieldManager* fieldMgr = nullptr;
+  ATLFieldManager* atlFieldMgr = nullptr;
+
+  //static ATLFieldManager* fieldMgr;
+  //G4FieldManager *fFieldManager; // <-- Added field manager variable
  // G4ChordFinder *fChordFinder;   
 G4double fDeltaChord;  ////////chord  fDeltaChord  parDeltaChord !!!!!!!!!!!!!!!!!!!!!
 /////////////////////////////////////////////////////////
