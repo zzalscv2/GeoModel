@@ -99,7 +99,7 @@ $CCACHE -z
 heading "Rebase the GeoModel code base w.r.t. main"
 
 cd ${CI_PROJECT_DIR}
-git getch origin
+git fetch origin
 git rebase origin/main
 
 cd ${BUILD_DIR}
