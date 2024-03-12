@@ -70,7 +70,7 @@
 #include "G4StepLimiter.hh"
 //#include "StepMax.hh"
 #include <cassert>
-#include "HistoManager.hh"
+//#include "HistoManager.hh"
 #include "G4RegionStore.hh"
 #include "G4Region.hh"
 #include "G4Track.hh"
@@ -210,10 +210,10 @@ void ATLFieldManager::InitialiseForVolume( ParameterSet &params,
 
    std::cout << "ccccccc" << ">\n";
 
-    // initialisation of field manager
+   // initialisation of field manager
    theField.reset(field);
    SetDetectorField(field);  //here
-   // ////add or eliminate
+   //add or eliminate
    if (pf != nullptr) {
     pf->SetMaxLoopCount(maxLC);
     pf->SetMinimumEpsilonStep(minEpsStep);

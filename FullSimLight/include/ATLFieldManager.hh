@@ -34,14 +34,11 @@ class G4Region;
 class G4FieldManager;
 //class MagneticField;
 
-    
 namespace atl {
     class G4Field : public G4MagneticField {
     public:
         // Constructor
         G4Field(const G4MagneticField* f, double d);
-
-        // Destructor
         ~G4Field() override;
 
         void GetFieldValue(const G4double* pos, G4double* B) const override;
@@ -51,7 +48,6 @@ namespace atl {
         double theDelta;
     };
 }	
-
 
 class ParameterSet {
 public:
@@ -110,24 +106,11 @@ public:
                              G4PropagatorInField* );
 
 
-  
   // G4PropagatorInField* GetPropagatorInField();
   // void SetPropagatorInField(G4PropagatorInField* pFieldPropagator);
 //  G4PropagatorInField* m_propagator = G4TransportationManager::GetTransportationManager()->GetPropagatorInField();
   
       inline G4ChordFinder* GetChordFinder();
-     
-     // inline G4PropagatorInField* GetPropagatorInField();
-     // void SetPropagatorInField(G4PropagatorInField* pFieldPropagator);
-      
-     // inline void     SetLargestAcceptableStep( G4double newDist );
-     // inline G4double GetLargestAcceptableStep();
-      
-  //  inline void SetDeltaChord(G4double newval) { m_dChordDefault = newval; } ///there are 3 Chord
-    //inline G4double GetDeltaChord() const { return m_dChordDefault; }    
-                             
-    // void SetMinimumEpsilonStep(G4double MinimumEpsilonStep);
-    // void SetMaximumEpsilonStep(G4double MaximumEpsilonStep);
     
 private:
     bool isInsideBeampipe(const G4Track*);
