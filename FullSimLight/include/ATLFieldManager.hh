@@ -34,6 +34,7 @@ class G4Region;
 class G4FieldManager;
 //class MagneticField;
 
+/*
 namespace atl {
     class G4Field : public G4MagneticField {
     public:
@@ -47,21 +48,24 @@ namespace atl {
         const G4MagneticField* theATLMagneticField;
         double theDelta;
     };
-}	
+}	*/
 
 class ParameterSet {
 public:
     ParameterSet(const std::unordered_map<std::string, double>& params)
         : parameters(params) {}
 
-    void setDoubleParameter(const std::string& key, double value) {
+  double getDoubleParameter(const std::string& key, double value)  {
+    auto it = parameters.find(key);
+    if (it == parameters.end()) {
+        // Key doesn't exist, insert it with the provided value
         parameters[key] = value;
+        return value;
+    } else {
+        // Key exists, return its corresponding value
+        return it->second;
     }
-
-    double getDoubleParameter(const std::string& key) const {
-        auto it = parameters.find(key);
-        return (it != parameters.end()) ? it->second : 0.0;
-    }
+}
 
     std::string getStringParameter(const std::string& key) const {
         return parameters.count(key) ? std::to_string(parameters.at(key)) : "";
@@ -81,7 +85,6 @@ T ParameterSet::getParameter(const std::string& key) const {
     return (it != parameters.end()) ? static_cast<T>(it->second) : T{};
 }
 
-
 //class ATLFieldManager 
 class ATLFieldManager : public G4FieldManager{
 public:
@@ -95,7 +98,7 @@ public:
     void ConfigureForTrack(const G4Track*) override;
         
     void InitialiseForVolume( ParameterSet& params,
-                             atl::G4Field* field,
+                             G4Field* field,
                              G4ChordFinder* cfDefault,
                              G4ChordFinder *cfTracker,  
                              G4ChordFinder *cfBeamPipe,
@@ -106,8 +109,8 @@ public:
                              G4PropagatorInField* );
 
 
-  // G4PropagatorInField* GetPropagatorInField();
-  // void SetPropagatorInField(G4PropagatorInField* pFieldPropagator);
+// G4PropagatorInField* GetPropagatorInField();
+// void SetPropagatorInField(G4PropagatorInField* pFieldPropagator);
 //  G4PropagatorInField* m_propagator = G4TransportationManager::GetTransportationManager()->GetPropagatorInField();
   
       inline G4ChordFinder* GetChordFinder();
@@ -120,19 +123,12 @@ private:
     void setChordFinderForBeampipe();
 
   //  void ConfigureForTrack(const G4Track*) ;
-
    // void printParameters(const std::string& region);
-
 
     void printParameters(const std::string& regionName);
     void printParametersForBeampipe(const std::string& regionName);
 
-
-//  G4PropagatorInField* fFieldPropagator;
-// inline void G4TransportationManager::SetPropagatorInField(G4PropagatorInField* pFieldPropagator) {
-//  fFieldPropagator = pFieldPropagator;
-// }
-    std::unique_ptr<atl::G4Field> theField;
+    std::unique_ptr<G4Field> theField;
     G4ChordFinder* m_currChordFinder;
     G4ChordFinder* m_chordFinder;
 
@@ -170,47 +166,3 @@ private:
 };
 
 #endif  // ATLFieldManager_h
-// Class ParameterSet
-/*
-class ParameterSet {
-public:
-    ParameterSet(const std::unordered_map<std::string, double>& params)
-        : parameters(params) {}
-
-    double getDoubleParameter(const std::string& key) const {
-        auto it = parameters.find(key);
-        return (it != parameters.end()) ? it->second : 0.0;
-    }
-
-private:
-    std::unordered_map<std::string, double> parameters;
-};  
-
-class ParameterSet {
-public:
-    ParameterSet(const std::unordered_map<std::string, double>& params)
-        : parameters(params) {}
-
-    double getDoubleParameter(const std::string& key) const {
-        auto it = parameters.find(key);
-        return (it != parameters.end()) ? it->second : 0.0;
-    }
-
-    std::string getStringParameter(const std::string& key) const {
-        return parameters.count(key) ? std::to_string(parameters.at(key)) : "";
-    }
-
-    template <typename T>
-    T getParameter(const std::string& key) const;
-
-private:
-    std::unordered_map<std::string, double> parameters;
-};
-
-template <>
-inline G4double ParameterSet::getParameter<G4double>(const std::string& key) const {
-    return getDoubleParameter(key);
-}
-
-*/
-

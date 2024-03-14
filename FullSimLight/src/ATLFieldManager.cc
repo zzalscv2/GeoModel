@@ -122,7 +122,7 @@ ATLFieldManager::~ATLFieldManager(){
    }
 }
 void ATLFieldManager::InitialiseForVolume( ParameterSet &params,
-                                          atl::G4Field* field,
+                                          G4Field* field,
                                           G4ChordFinder* cfDefault,
                                           G4ChordFinder *cfTracker,  
                                           G4ChordFinder *cfBeamPipe,
@@ -131,50 +131,30 @@ void ATLFieldManager::InitialiseForVolume( ParameterSet &params,
                                          // const std::string& stepperName,
                                         //  double delta,
                                           G4PropagatorInField* pf) {
-   //define key values- string & double                                          
- 	params.setDoubleParameter("Minstep", 0.1);
-   params.setDoubleParameter("MinimumEpsilonStep", 1e-05);
-   params.setDoubleParameter("MaximumEpsilonStep", 0.01);
-   params.setDoubleParameter("MaximumLoopCounts", 1000);
-   params.setDoubleParameter("DeltaChordTracker", 0.0001);   //Tracker
-   params.setDoubleParameter("DeltaIntersectionTracker",0.0004);
-   params.setDoubleParameter("DeltaOneStepTracker", 0.001);
-   params.setDoubleParameter("MaxStepTracker", 100.0);
-   params.setDoubleParameter("DeltaChordBeampipe", 0.002);  //Beampipe
-   params.setDoubleParameter("DeltaIntersectionBeampipe",0.003);
-   params.setDoubleParameter("DeltaOneStepBeampipe", 0.02);
-   params.setDoubleParameter("MaxStepBeampipe",1000.0);
-   params.setDoubleParameter("DeltaChordDefault", 0.25); //Default
-   params.setDoubleParameter("DeltaIntersectionDefault",0.002);
-   params.setDoubleParameter("DeltaOneStepDefault", 0.01);
-   params.setDoubleParameter("MaxStepDefault", 1000.0);
-   params.setDoubleParameter("EnergyThTracker", 0.2);
-   params.setDoubleParameter("EnergyThBeampipe", 0.5);
-   params.setDoubleParameter("EnergyThreshold", 0.015);
-   params.setDoubleParameter("Rmax2", 8000);   //others
-   params.setDoubleParameter("Zmax", 12000);   
-
-   double minstep = params.getDoubleParameter("Minstep") * CLHEP::mm;
-   double minEpsStep = params.getDoubleParameter("MinimumEpsilonStep") * CLHEP::mm;
-   double maxEpsStep = params.getDoubleParameter("MaximumEpsilonStep") * CLHEP::mm;
-   int maxLC = static_cast<int>(params.getDoubleParameter("MaximumLoopCounts"));  
-   m_dChordTracker = params.getDoubleParameter("DeltaChordTracker") * CLHEP::mm;		 // Tracker			
-   m_dIntersectionTracker = params.getDoubleParameter("DeltaIntersectionTracker") * CLHEP::mm;		
-   m_dOneStepTracker = params.getDoubleParameter("DeltaOneStepTracker") * CLHEP::mm;					
-   m_stepMaxTracker = params.getDoubleParameter("MaxStepTracker") * CLHEP::cm;
-   m_dChordBeampipe = params.getDoubleParameter("DeltaChordBeampipe") * CLHEP::mm;   //Beampipe
-   m_dIntersectionBeampipe = params.getDoubleParameter("DeltaIntersectionBeampipe") * CLHEP::mm;
-   m_dOneStepBeampipe = params.getDoubleParameter("DeltaOneStepBeampipe") * CLHEP::mm;
-   m_stepMaxBeampipe = params.getDoubleParameter("MaxStepBeampipe") * CLHEP::cm;   
-   m_dChordDefault = params.getDoubleParameter("DeltaChordDefault") * CLHEP::mm;	  //Default
-   m_dIntersectionDefault = params.getDoubleParameter("DeltaIntersectionDefault") * CLHEP::mm;
-   m_dOneStepDefault = params.getDoubleParameter("DeltaOneStepDefault") * CLHEP::mm;
-   m_stepMaxDefault = params.getDoubleParameter("MaxStepDefault") * CLHEP::cm;
-   m_energyThreshold = params.getDoubleParameter("EnergyThBeampipe") * CLHEP::GeV;	//...check if ....
-   m_energyThTracker = params.getDoubleParameter("EnergyThTracker") * CLHEP::GeV;
-   double rmax = params.getDoubleParameter("Rmax") * CLHEP::mm;					
+   
+   double minstep = params.getDoubleParameter("Minstep", 0.1) * CLHEP::mm;
+   double minEpsStep = params.getDoubleParameter("MinimumEpsilonStep", 1e-05) * CLHEP::mm;
+   double maxEpsStep = params.getDoubleParameter("MaximumEpsilonStep", 0.01) * CLHEP::mm;
+   int maxLC = static_cast<int>(params.getDoubleParameter("MaximumLoopCounts", 1000));  
+   //member variable of class
+   m_dChordTracker = params.getDoubleParameter("DeltaChordTracker", 0.0001) * CLHEP::mm;		 // Tracker			
+   m_dIntersectionTracker = params.getDoubleParameter("DeltaIntersectionTracker", 0.0004) * CLHEP::mm;		
+   m_dOneStepTracker = params.getDoubleParameter("DeltaOneStepTracker", 0.001) * CLHEP::mm;					
+   m_stepMaxTracker = params.getDoubleParameter("MaxStepTracker", 100.0) * CLHEP::cm;
+   m_dChordBeampipe = params.getDoubleParameter("DeltaChordBeampipe", 0.002) * CLHEP::mm;   //Beampipe
+   m_dIntersectionBeampipe = params.getDoubleParameter("DeltaIntersectionBeampipe",0.003) * CLHEP::mm;
+   m_dOneStepBeampipe = params.getDoubleParameter("DeltaOneStepBeampipe", 0.02) * CLHEP::mm;
+   m_stepMaxBeampipe = params.getDoubleParameter("MaxStepBeampipe", 1000.0) * CLHEP::cm;   
+   m_dChordDefault = params.getDoubleParameter("DeltaChordDefault", 0.25) * CLHEP::mm;	  //Default
+   m_dIntersectionDefault = params.getDoubleParameter("DeltaIntersectionDefault", 0.002) * CLHEP::mm;
+   m_dOneStepDefault = params.getDoubleParameter("DeltaOneStepDefault", 0.01) * CLHEP::mm;
+   m_stepMaxDefault = params.getDoubleParameter("MaxStepDefault", 1000.0) * CLHEP::cm;
+   m_energyThreshold = params.getDoubleParameter("EnergyThBeampipe", 0.5) * CLHEP::GeV;	//...check if ....
+   m_energyThTracker = params.getDoubleParameter("EnergyThTracker", 0.015) * CLHEP::GeV;
+   
+   double rmax = params.getDoubleParameter("Rmax", 8000) * CLHEP::mm;					
    m_Rmax2 = rmax * rmax;
-   m_Zmax = params.getDoubleParameter("Zmax") * CLHEP::mm;	
+   m_Zmax = params.getDoubleParameter("Zmax", 12000) * CLHEP::mm;	
    			
    std::cout << "is it workinggggggggg!" ">\n"
        << " New ATLFieldManager: LogicalVolume:      <" << vol << ">\n" //yet to include

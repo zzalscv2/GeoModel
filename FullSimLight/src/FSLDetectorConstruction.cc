@@ -341,28 +341,7 @@ G4VPhysicalVolume *FSLDetectorConstruction::Construct()
 //            std::cout<<"G4LogicalVolume store:: "<<lv->GetName()<<std::endl;
 //
 //        }
- 
-/*     ///////////////STEPMAX/////////////////////////        
-            G4double theStepMax;  // Adjust maxStep as needed
-      G4LogicalVolumeStore *logVolStor=G4LogicalVolumeStore::GetInstance();
-        for (auto lv : *logVolStor) {				
-            G4UserLimits* userLimits = new G4UserLimits(theStepMax);
-            lv->SetUserLimits(userLimits);
-        }
-<<<<<<< HEAD
 
-        // Print the value of maxStepLength (fStepMax)
-       G4cout << "StepMax (fStepMax) set to: " << theStepMax << std::endl;
-  
-
-=======
-
-        // Print the value of maxStepLength (fStepMax)
-       G4cout << "StepMax (fStepMax) set to: " << theStepMax << std::endl;
-  
-
->>>>>>> dedbbe927cafde8861ebe5968921156c3093037c
- */
 }
     else if (fGeometryFileName.contains(".gdml")){
         G4cout << "Building the detector from the GDML file: "<<fGeometryFileName<<G4endl;
@@ -388,9 +367,7 @@ G4VPhysicalVolume *FSLDetectorConstruction::Construct()
         exit(-1);
     }
 
-
     fTimer.Stop();
-
 
     G4cout << "**** Real time elapsed   : " <<fTimer.GetRealElapsed()   << G4endl;
     G4cout << "**** User time elapsed   : " <<fTimer.GetUserElapsed()   << G4endl;
@@ -472,7 +449,6 @@ G4VPhysicalVolume *FSLDetectorConstruction::Construct()
     return fWorld;
 }
 
-
 void FSLDetectorConstruction::ConstructSDandField()
 {
  // if (std::abs(fFieldValue) > 0.0) {
@@ -498,20 +474,17 @@ void FSLDetectorConstruction::ConstructSDandField()
     if (fFieldConstant && std::abs(fFieldValue) > 0.0) {
         auto uniformMagField = new G4UniformMagField(G4ThreeVector(0.0, 0.0, fFieldValue));
 	//fieldMgr = G4TransportationManager::GetTransportationManager()->GetFieldManager();
-	//if (fieldMgr){
-	//atlFieldMgr = dynamic_cast<ATLFieldManager*>(fieldMgr);
 	//atlFieldMgr = dynamic_cast<ATLFieldManager*>(G4TransportationManager::GetTransportationManager()->GetFieldManager());
-   // if (atlFieldMgr) {
         std::unordered_map<std::string, double> parameters;  
-	ParameterSet params(parameters);
-        atl::G4Field* field = nullptr;
+	    ParameterSet params(parameters);
+        G4Field* field = nullptr;
         G4ChordFinder* cfDefault = nullptr; 
         G4ChordFinder* cfTracker = nullptr; 
         G4ChordFinder* cfBeamPipe = nullptr; 
         std::string vol; //fieldType, stepperName;
 //        double delta;
 //        G4PropagatorInField* pf= new G4PropagatorInField();
-        G4PropagatorInField* pf= nullptr; // need to provide the actual propagator.
+        G4PropagatorInField* pf= nullptr;
  
       atlFieldMgr->InitialiseForVolume(params,field, cfDefault, cfTracker, cfBeamPipe, vol, pf);	//fieldType, stepperName,	
 
@@ -520,8 +493,7 @@ void FSLDetectorConstruction::ConstructSDandField()
        atlFieldMgr->CreateChordFinder(uniformMagField);
  	
  	//fieldMgr->SetDetectorField(fField.Get());
-        //fieldMgr->CreateChordFinder(fField.Get());
-
+    //fieldMgr->CreateChordFinder(fField.Get());
 
         G4cout << G4endl << " *** SETTING UNIFORM MAGNETIC FIELD : fieldValue = " << fFieldValue / tesla << " Tesla *** " << G4endl << G4endl;
 	} 
@@ -542,294 +514,10 @@ else {
         fField.Put(g4Field);
     }
 }    
-// ATLFieldManager *fieldMgr = dynamic_cast<ATLFieldManager*>(G4TransportationManager::GetTransportationManager()->GetFieldManager());
-     
-    //else {
-    //G4cerr <<"Don't have any idea jo b ho raha h!!!!"<<G4endl;
-	//}
-  //  }  
     
-
-  //}
-/*    if (fFieldConstant && std::abs(fFieldValue) > 0.0) {
-        auto uniformMagField = new G4UniformMagField(G4ThreeVector(0.0, 0.0, fFieldValue));
-ATLFieldManager* atlFieldMgr = new ATLFieldManager();  // First definition
-
-G4FieldManager* fieldMgr = G4TransportationManager::GetTransportationManager()->GetFieldManager();
-if (fieldMgr) {
-    if (typeid(*fieldMgr) == typeid(ATLFieldManager)) {
-        atlFieldMgr = dynamic_cast<ATLFieldManager*>(fieldMgr);  // Use the existing definition
-       // if (atlFieldMgr) {
-           // if (typeid(*fieldMgr) == typeid(ATLFieldManager)) {
-//
-   // ATLFieldManager* atlFieldMgr = dynamic_cast<ATLFieldManager*>(fieldMgr);
-  //  if (atlFieldMgr) {
-                // Placeholder parameter names for InitialiseForVolume method.
-        std::unordered_map<std::string, double> parameters;  // Create and populate the map
-	ParameterSet params(parameters);
-
-      //  ParameterSet params;
-        atl::G4Field* field = nullptr;
-        G4ChordFinder* cfDefault = nullptr; 
-        G4ChordFinder* cfTracker = nullptr; 
-        G4ChordFinder* cfBeamPipe = nullptr; 
-        std::string vol; //fieldType, stepperName;
-//        double delta;
-//        G4PropagatorInField* pf= new G4PropagatorInField();
-        G4PropagatorInField* pf= nullptr; // need to provide the actual propagator.
-
-<<<<<<< HEAD
-        // Call InitialiseForVolume with the correct parameters.
-        atlFieldMgr->InitialiseForVolume(params, field, cfDefault, cfTracker, cfBeamPipe, vol, pf);
-        
-             //   atlFieldMgr->SetDetectorField(uniformMagField);
-       // atlFieldMgr->CreateChordFinder(uniformMagField);
-    } 
-    else {
-        G4cerr << "Error: Failed to cast to ATLFieldManager." << G4endl;
-=======
-<<<<<<< HEAD
-
-////Tracker from CMS////////
-void G4FieldManager::ConfigureForTrack(const G4Track *ptrack) {
-    if (ptrack->GetKineticEnergy() // G4doc. < 2.5 * MeV )// {
-               TrackAndPrintParticleDetails(ptrack);
-
-        if (!Tracker) {
-            setChordFinderForTracker();
-        }
-    } else {
-        // restore defaults
-        setDefaultChordFinder();
->>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
-    }
-} else {
-    G4cerr << "Error: No field manager associated with the geometry." << G4endl;
- }		*/ 
-//}
-//
-/*
-    ATLFieldManager *fieldMgr = (ATLFieldManager*)G4TransportationManager::GetTransportationManager()->GetFieldManager();
-    fieldMgr->SetDetectorField(uniformMagField);
-    fieldMgr->CreateChordFinder(uniformMagField);
-      //  fieldMgr->SetDetectorField(theField.Get());
-  //  fieldMgr->CreateChordFinder(G4ChordFinder);
-     //fieldMgr->GetChordFinder()->SetDeltaChord( fDeltaChord);      
-  
-    G4cout << G4endl << " *** SETTING UNIFORM MAGNETIC FIELD : fieldValue = " << fFieldValue / tesla << " Tesla *** " << G4endl << G4endl;
- //   G4cout << "  Chord Length: " << fieldMgr->GetChordFinder()->GetDeltaChord() / mm << " mm" << G4endl;
-} 	*/
-
-
-<<<<<<< HEAD
-//}
-//}
-=======
-    // Loop through the logical volumes to find the SCT logical volume by name
-    for (auto lv : *logVolStore) {
-        if (lv->GetName() == G4String(sctName.c_str())) { // Convert std::string to G4String
-            sctLogicalVolume = lv;
-            break;
-        }
-    }
-
-    // Check if the SCT logical volume was found
-    if (sctLogicalVolume) {
-        // Create a G4Region and associate it with the SCT logical volume
-        G4Region* sctRegion = new G4Region((sctName + "Region").c_str());
-        sctRegion->AddRootLogicalVolume(sctLogicalVolume);
-
-        // Set the step size limit for the SCT logical volume
-        G4double theStepMaxSCT = 2.0 * mm;  // StepMax value for SCT
-        G4UserLimits* sctUserLimits = sctLogicalVolume->GetUserLimits();
-        if (!sctUserLimits) {
-            sctUserLimits = new G4UserLimits(theStepMaxSCT);
-            sctLogicalVolume->SetUserLimits(sctUserLimits);
-        } else {
-            // If user limits already exist, update the maximum step length
-            sctUserLimits->SetMaxAllowedStep(theStepMaxSCT);
-        }
-
-        // Print the step size limit for the SCT logical volume
-        G4cout << "Step size limit on " << sctName << ": " << theStepMaxSCT / mm << " mm" << G4endl;
-    } else {
-        G4cerr << "Error: Logical volume '" << sctName << "' not found in the geometry description!" << G4endl;
-    }
-}
-*/
-
-/////////////////////
-
-/*
-//G4double theStepMax = 1.0 * mm; 
-// Loop through logical volumes and set the step limits
-for (auto lv : *logVolStore) {
-    G4UserLimits* userLimits = lv->GetUserLimits();
-    if (!userLimits) {
-        userLimits = new G4UserLimits(theStepMax);
-        lv->SetUserLimits(userLimits);
-    } else {
-        // If user limits already exist, update the maximum step length
-        userLimits->SetMaxAllowedStep(theStepMax);
-    }
-}
-=======
-
-////Tracker from CMS////////
-void G4FieldManager::ConfigureForTrack(const G4Track *ptrack) {
-    if (ptrack->GetKineticEnergy() // G4doc. < 2.5 * MeV )// {
-               TrackAndPrintParticleDetails(ptrack);
-
-        if (!Tracker) {
-            setChordFinderForTracker();
-        }
-    } else {
-        // restore defaults
-        setDefaultChordFinder();
-    }
-}
-*/
-
-/*void G4UserSteppingAction::UserSteppingAction(const G4Step* step) {
-    G4Track* track = step->GetTrack();
-    G4ParticleDefinition* particle = track->GetDefinition();
-    G4ThreeVector position = track->GetPosition();
-    G4ThreeVector momentum = track->GetMomentum();
-
-    G4cout << "Particle: " << particle->GetParticleName() << G4endl;
-    G4cout << "Position: " << position << G4endl;
-    G4cout << "Momentum: " << momentum << G4endl;
-    // Add more information as needed
-
-    // Call base class method for processing further
-    G4UserSteppingAction::UserSteppingAction(step);
-*/
-/*void G4FieldManager::TrackAndPrintParticleDetails(const G4Track* track) {
-    const G4ParticleDefinition* particleDefinition = track->GetParticleDefinition();
-    const G4DynamicParticle* dynamicParticle = track->GetDynamicParticle();
-
-    G4cout << "Particle Details:" << G4endl;
-    G4cout << "   Track ID: " << track->GetTrackID() << G4endl;
-    G4cout << "   Particle Name: " << particleDefinition->GetParticleName() << G4endl;
-    G4cout << "   Particle Mass: " << particleDefinition->GetPDGMass() / GeV << " GeV/c^2" << G4endl;
-    G4cout << "   Kinetic Energy: " << track->GetKineticEnergy() / GeV << " GeV" << G4endl;
-    G4cout << "   Momentum: " << track->GetMomentum() / GeV << " GeV/c" << G4endl;
-    G4cout << "   Position: " << track->GetPosition() / mm << " mm" << G4endl;
-    G4cout << "   Direction: " << track->GetMomentumDirection() << G4endl;
-
-    G4cout << G4endl; 
-}*/
- 
- /////////////////////////////////////////////////////////////
-///////////// MuonSys /////////////
-/*G4LogicalVolume* muonSysLogicalVolume = nullptr;
-
-// Loop through the logical volumes to find "MuonSys" by name
-for (auto lv : *logVolStore) {
-    if (lv->GetName() == "MuonSys") {
-        muonSysLogicalVolume = lv;
-        break;
-    }
-}
-////////////////////DeltaIntersection-MuonSys/////////////
-// Check for "MuonSys"
-if (muonSysLogicalVolume) {
-    // Create a G4Region and associate it with "MuonSys" logical volume
-    G4Region* muonSysRegion = new G4Region("MuonSysRegion");
-    muonSysRegion->AddRootLogicalVolume(muonSysLogicalVolume);
-
-    // Set the step size limit for "MuonSys" logical volume
-    G4double theStepMaxMuonSys = 1.0 * mm;  // StepMax value for MuonSys
-    G4UserLimits* muonSysUserLimits = muonSysLogicalVolume->GetUserLimits();
-    if (!muonSysUserLimits) {
-        muonSysUserLimits = new G4UserLimits(theStepMaxMuonSys);
-        muonSysLogicalVolume->SetUserLimits(muonSysUserLimits);
-    } else {
-        // If user limits already exist, update the maximum step length
-        muonSysUserLimits->SetMaxAllowedStep(theStepMaxMuonSys);
-    }
-
-    // Get the field manager for the "MuonSysRegion"
-    G4FieldManager* muonSysFieldMgr = muonSysRegion->GetFieldManager();
-
-    // Set the deltaIntersection for the "MuonSysRegion"
-    G4double theDeltaIntersectionMuonSys = 0.1 * mm;  // DeltaIntersection value for MuonSys
-    muonSysFieldMgr->SetDeltaIntersection(theDeltaIntersectionMuonSys);
-
-    // Print the step size limit for "MuonSys" logical volume
-    G4cout << "Step size limit on MuonSys: " << theStepMaxMuonSys / mm << " mm" << G4endl;
-    // Print the deltaIntersection for "MuonSys" region
-    G4cout << "DeltaIntersection for MuonSysRegion: " << theDeltaIntersectionMuonSys / mm << " mm" << G4endl;
-	} else {
-    G4cerr << "Error: Logical volume 'MuonSys' not found in the geometry description!" << G4endl;
-  }*/
-//}
-/////////////////////////////////////////////////////////
-///////////// SCT /////////////
-/*
-// Create a list of SCT logical volume names
-std::vector<std::string> sctLogicalVolumeNames = {"SCT_Barrel", "SCT_ForwardA", "SCT_ForwardC"};
-
-for (const std::string& sctName : sctLogicalVolumeNames) {
-    G4LogicalVolume* sctLogicalVolume = nullptr;
-
-    // Loop through the logical volumes to find the SCT logical volume by name
-    for (auto lv : *logVolStore) {
-        if (lv->GetName() == G4String(sctName.c_str())) { // Convert std::string to G4String
-            sctLogicalVolume = lv;
-            break;
-        }
-    }
-
-    // Check if the SCT logical volume was found
-    if (sctLogicalVolume) {
-        // Create a G4Region and associate it with the SCT logical volume
-        G4Region* sctRegion = new G4Region((sctName + "Region").c_str());
-        sctRegion->AddRootLogicalVolume(sctLogicalVolume);
-
-        // Set the step size limit for the SCT logical volume
-        G4double theStepMaxSCT = 2.0 * mm;  // StepMax value for SCT
-        G4UserLimits* sctUserLimits = sctLogicalVolume->GetUserLimits();
-        if (!sctUserLimits) {
-            sctUserLimits = new G4UserLimits(theStepMaxSCT);
-            sctLogicalVolume->SetUserLimits(sctUserLimits);
-        } else {
-            // If user limits already exist, update the maximum step length
-            sctUserLimits->SetMaxAllowedStep(theStepMaxSCT);
-        }
-
-        // Print the step size limit for the SCT logical volume
-        G4cout << "Step size limit on " << sctName << ": " << theStepMaxSCT / mm << " mm" << G4endl;
-    } else {
-        G4cerr << "Error: Logical volume '" << sctName << "' not found in the geometry description!" << G4endl;
-    }
-}
-*/
-
-/////////////////////
-
-/*
-//G4double theStepMax = 1.0 * mm; 
-// Loop through logical volumes and set the step limits
-for (auto lv : *logVolStore) {
-    G4UserLimits* userLimits = lv->GetUserLimits();
-    if (!userLimits) {
-        userLimits = new G4UserLimits(theStepMax);
-        lv->SetUserLimits(userLimits);
-    } else {
-        // If user limits already exist, update the maximum step length
-        userLimits->SetMaxAllowedStep(theStepMax);
-    }
-}
->>>>>>> dedbbe927cafde8861ebe5968921156c3093037c
-
-// Print the value of maxStepLength (theStepMax)
-G4cout << "StepMax (theStepMax) set to: " << theStepMax << std::endl; */
-   
->>>>>>> 6b405a9246dbe177ebe3381b65003bcd666d7d18
 // This is thread-local
 //To print the values of parameters
-fieldMgr = G4TransportationManager::GetTransportationManager()->GetFieldManager();
+G4FieldManager *fieldMgr = G4TransportationManager::GetTransportationManager()->GetFieldManager();
 //ATLFieldManager *atlFieldMgr = G4TransportationManager::GetTransportationManager()->GetFieldManager();
 G4cout << "DeltaIntersection " << fieldMgr->GetDeltaIntersection() / mm << " mm" << G4endl;
 //G4cout << "DeltaOneStep " << fieldMgr->GetDeltaOneStep() / mm << " mm" << G4endl;
