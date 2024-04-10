@@ -8,7 +8,8 @@
 #include "FullSimLight/MagFieldPlugin.h"
 #include "MassCalculator.hh"
 #include "ClashDetector.hh"
-#include "ATLFieldManager.hh"
+//#include "ATLFieldManager.hh"
+#include "ATL.hh"
 
 // Geant4 includes
 #include "G4Version.hh"
@@ -185,7 +186,6 @@
 #include "G4ParticleDefinition.hh"
 #include "G4DynamicParticle.hh"
 #include "G4SteppingManager.hh"
-#include "G4Track.hh"
 #include "G4Step.hh"
 #include "G4ThreeVector.hh"
 
@@ -196,7 +196,7 @@ G4AnalysisManager* FSLDetectorConstruction::fAnalysisManager = nullptr;
 
 //FSLDetectorConstruction::FSLDetectorConstruction() : fWorld(nullptr), fDetectorMessenger(nullptr)
 FSLDetectorConstruction::FSLDetectorConstruction()
-   : fWorld(nullptr), fDetectorMessenger(nullptr), fieldMgr(nullptr), atlFieldMgr(nullptr) {
+   : fWorld(nullptr), fDetectorMessenger(nullptr) {
   fFieldValue          = 0.0;
   fVerbosityFlag       = -1;
   fGmclashVerbosity    = false;
@@ -469,31 +469,25 @@ void FSLDetectorConstruction::ConstructSDandField()
       }
    }
 
-	ATLFieldManager* atlFieldMgr = new ATLFieldManager();
+	//ATLFieldManager* atlFieldMgr = new ATLFieldManager();
    // ATLFieldManager* atlFieldMgr = nullptr;      
     if (fFieldConstant && std::abs(fFieldValue) > 0.0) {
         auto uniformMagField = new G4UniformMagField(G4ThreeVector(0.0, 0.0, fFieldValue));
-	//fieldMgr = G4TransportationManager::GetTransportationManager()->GetFieldManager();
-	//atlFieldMgr = dynamic_cast<ATLFieldManager*>(G4TransportationManager::GetTransportationManager()->GetFieldManager());
-        std::unordered_map<std::string, double> parameters;  
-	    ParameterSet params(parameters);
-        G4Field* field = nullptr;
-        G4ChordFinder* cfDefault = nullptr; 
-        G4ChordFinder* cfTracker = nullptr; 
-        G4ChordFinder* cfBeamPipe = nullptr; 
-        std::string vol; //fieldType, stepperName;
-//        double delta;
-//        G4PropagatorInField* pf= new G4PropagatorInField();
-        G4PropagatorInField* pf= nullptr;
- 
-      atlFieldMgr->InitialiseForVolume(params,field, cfDefault, cfTracker, cfBeamPipe, vol, pf);	//fieldType, stepperName,	
+	ATL* atlobj = new ATL();
+    //atlobj=(ATL*)G4TransportationManager::GetTransportationManager()->GetFieldManager();
+    G4TransportationManager::GetTransportationManager()->SetFieldManager(atlobj);
+	//Creating an object of class ATL to test
+    //ATL atlobj;
+    //G4Track *track;
+    atlobj->print();
+   // atlobj->ConfigureForTrack(track);
+  //  atlobj->print(track);   
 
-        // Set the detector field and create chord finder.
-       atlFieldMgr->SetDetectorField(uniformMagField);
-       atlFieldMgr->CreateChordFinder(uniformMagField);
- 	
- 	//fieldMgr->SetDetectorField(fField.Get());
-    //fieldMgr->CreateChordFinder(fField.Get());
+    
+    atlobj->SetDetectorField(uniformMagField);  
+    atlobj->CreateChordFinder(uniformMagField);
+
+
 
         G4cout << G4endl << " *** SETTING UNIFORM MAGNETIC FIELD : fieldValue = " << fFieldValue / tesla << " Tesla *** " << G4endl << G4endl;
 	} 

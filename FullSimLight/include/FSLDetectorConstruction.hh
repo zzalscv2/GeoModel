@@ -56,7 +56,8 @@
 #include <cassert>
 #include "G4Track.hh"
 #include "G4SteppingManager.hh"
-#include "ATLFieldManager.hh"
+//#include "ATLFieldManager.hh"
+#include "ATL.hh"
 #include "G4PropagatorInField.hh"
 //
 
@@ -79,7 +80,7 @@ class ParameterSet;
 class G4FieldManager;
 class G4ChordFinder;
 class G4UserLimits;
-class ATLFieldManager;	//ATLFieldManagar
+//class ATLFieldManager;	//ATLFieldManagar
 class FSLDetectorConstruction : public G4VUserDetectorConstruction {
 
 public:
@@ -180,7 +181,7 @@ private:
     G4UserLimits* fStepLimit;            // pointer to user step limits
 //////////////////////////////////////////
   G4FieldManager* fieldMgr = nullptr;
-  ATLFieldManager* atlFieldMgr = nullptr;
+ // ATLFieldManager* atlFieldMgr = nullptr;
 
   //static ATLFieldManager* fieldMgr;
   //G4FieldManager *fFieldManager; // <-- Added field manager variable
