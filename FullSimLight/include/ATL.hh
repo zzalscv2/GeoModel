@@ -39,10 +39,16 @@ public:
 
   void ConfigureForTrack(const G4Track *track) override final; 
 
+  bool isInsideBeampipe(const G4Track*);
+  bool isInsideTracker(const G4Track*);
+
 private:
   G4FieldManager* fieldMgr;
   double delta;
   G4Track* track;
+
+  G4double bRmax;
+  G4double mZmax;
 
   G4double maxAcceptedEpsilon;
   G4double lowEepsMin;
@@ -58,5 +64,12 @@ private:
   G4double hiDeltaOneStep;
   G4double hiDeltaChord;
   G4double hiMaxStep;
+
+  G4double defaultEepsMin;
+  G4double defaultEepsMax;
+  G4double defaultDeltaIntersection;
+  G4double defaultDeltaOneStep;
+  G4double defaultDeltaChord;
+  G4double defaultMaxStep;
 };
 #endif // ATL_HH

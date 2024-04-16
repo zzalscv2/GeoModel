@@ -480,6 +480,7 @@ void FSLDetectorConstruction::ConstructSDandField()
     //ATL atlobj;
     //G4Track *track;
     atlobj->print();
+    //atlobj->isInsideBeampipe(track);
    // atlobj->ConfigureForTrack(track);
   //  atlobj->print(track);   
 
