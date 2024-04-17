@@ -47,8 +47,9 @@ private:
   double delta;
   G4Track* track;
 
+  G4double bRmin;
   G4double bRmax;
-  G4double mZmax;
+  G4double bZmax;
 
   G4double maxAcceptedEpsilon;
   G4double lowEepsMin;
