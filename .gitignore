@@ -3,5 +3,7 @@
 *.swp
 *.swo
 
-
+# VSCode-related files and folders
+build
+.vscode
 
