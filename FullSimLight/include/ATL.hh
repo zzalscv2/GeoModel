@@ -1,4 +1,9 @@
 // ATL.hh
+// Description: Implementation file for the optimization of tracking in field parameters.
+// The goal is to find optimal values balancing CPU savings and physics accuracy.
+// Parameters tuned: DeltaIntersection, DeltaOneStep, DeltaChord, MaxStep &Epsmin/max.
+// Tuning performed for different detector regions and particle energies.
+
 #ifndef ATL_HH
 #define ATL_HH
 
@@ -41,6 +46,7 @@ public:
 
   bool isInsideBeampipe(const G4Track*);
   bool isInsideTracker(const G4Track*);
+  bool isInsideMuonCalo(const G4Track*);
 
 private:
   G4FieldManager* fieldMgr;
@@ -72,5 +78,13 @@ private:
   G4double defaultDeltaOneStep;
   G4double defaultDeltaChord;
   G4double defaultMaxStep;
+
+  G4double defaultMuonCaloEepsMin;
+  G4double defaultMuonCaloEepsMax;
+  G4double defaultMuonCaloDeltaIntersection;
+  G4double defaultMuonCaloDeltaOneStep;
+  G4double defaultMuonCaloDeltaChord;
+  G4double defaultMuonCaloMaxStep;
+
 };
 #endif // ATL_HH

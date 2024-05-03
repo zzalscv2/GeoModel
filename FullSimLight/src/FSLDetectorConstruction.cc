@@ -500,7 +500,8 @@ else {
     G4cout << G4endl << " *** MAGNETIC FIELD SET FROM PLUGIN  *** " << G4endl << G4endl;
     if (fField.Get() == 0) {
         GeoPluginLoader<MagFieldPlugin> loader;
-        MagFieldPlugin *plugin = loader.load(mag_field_plugin_path);
+        MagFieldPlugin *plugin = loader.load(mag_field_plugin_path);    //("/home/nitika/Desktop/Software/GM/build-GeoModel/ATLASExtensions/ATLASMagneticFieldMapPlugin/libATLASMagneticFieldMapPlugin.so");
+        ///home/nitika/Desktop/Software/GM/install/share/FullSimLight/MagneticFieldPlugins/libATLASMagneticFieldMapPlugin.so
         G4MagneticField *g4Field = plugin->getField();
         delete plugin;
         if (g4Field == nullptr) {
@@ -508,6 +509,14 @@ else {
         }
         fField.Put(g4Field);
     }
+     // Set up ATL object 
+        ATL* atlobj = new ATL();
+        atlobj->SetDetectorField(fField.Get()); 
+        atlobj->CreateChordFinder(fField.Get());
+        // Set the field manager of the transportation manager to handle this magnetic field
+        G4TransportationManager::GetTransportationManager()->SetFieldManager(atlobj);
+        G4cout<< G4endl << " *** XXXXXXXXXXXXXXXXXXXXXXXXX  *** " << G4endl << G4endl;
+    
 }    
     
 // This is thread-local
