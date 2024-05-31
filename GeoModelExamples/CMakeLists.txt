@@ -20,7 +20,7 @@ add_subdirectory( HelloGeoRead )
 add_subdirectory( HelloGeoReadNodeAction )
 
 #add_subdirectory( HelloDummyMaterial )
-#add_subdirectory( HelloToy )
+add_subdirectory( HelloToy )
 #add_subdirectory( HelloToyDetectorFactory )
 #add_subdirectory( HelloToyXML ) # this should be moved to GeoModelATLAS, because it uses GeoModelDataManagers
 
