@@ -60,8 +60,8 @@ class GMDBManager::Imp {
     /// Variable to store error messages from SQLite
     char* m_SQLiteErrMsg;
 
-    sqlite3_stmt* selectAllFromTable(std::string tableName) const;
-    sqlite3_stmt* selectAllFromTableSortBy(std::string tableName,
+    sqlite3_stmt* selectAllFromTable(const std::string_view tableName) const;
+    sqlite3_stmt* selectAllFromTableSortBy(const std::string_view tableName,
                                            std::string sortColumn = "") const;
     sqlite3_stmt* selectAllFromTableChildrenPositions() const;
     bool checkTable_imp(std::string tableName) const;
@@ -220,7 +220,7 @@ void GMDBManager::printAllRecords(const std::string& tableName) const {
 // dedicated methods for all tables, I guess.
 // TODO: fill a cache and returns that if asked a second time
 std::vector<std::vector<std::string>> GMDBManager::getTableRecords(
-    std::string tableName) const {
+    const std::string_view tableName) const {
 
     // container to be returned
     std::vector<std::vector<std::string>> records;
@@ -278,7 +278,7 @@ std::vector<std::vector<std::string>> GMDBManager::getTableRecords(
 
 // New version with variant
 DBRowsList GMDBManager::getTableRecords_VecVecData(
-    std::string tableName) const
+    const std::string_view tableName) const
 {
     
     // container to be returned
@@ -393,10 +393,10 @@ DBRowsList GMDBManager::getTableRecords_VecVecData(
 }
 // New version with variant
 DBRowEntry GMDBManager::getTableRecords_VecData(
-    std::string tableName) const
+    const std::string_view tableName) const
 {
     if (!checkTableFromCache(tableName)) {
-        THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in cache! (It has not been loaded from the DB)");
+        THROW_EXCEPTION("ERROR!!! Table name '" + std::string(tableName) + "' does not exist in cache! (It has not been loaded from the DB)");
     }
     // container to be returned
     DBRowEntry records;
@@ -1206,12 +1206,12 @@ GMDBManager::getAll_NodeTypesTableIDs() {
 }
 
 sqlite3_stmt* GMDBManager::Imp::selectAllFromTable(
-    std::string tableName) const {
+    const std::string_view tableName) const {
     return selectAllFromTableSortBy(tableName, "id");
 }
 
 sqlite3_stmt* GMDBManager::Imp::selectAllFromTableSortBy(
-    std::string tableName, std::string sortColumn) const {
+    const std::string_view tableName, std::string sortColumn) const {
     theManager->checkIsDBOpen();
     if ("" == sortColumn || 0 == sortColumn.size()) {
         sortColumn = "id";
