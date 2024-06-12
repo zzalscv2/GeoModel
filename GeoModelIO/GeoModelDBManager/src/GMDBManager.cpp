@@ -68,16 +68,15 @@ class GMDBManager::Imp {
 };
 
 GMDBManager::GMDBManager(const std::string& path)
-    : m_dbpath(path), m_dbIsOK(false), m_debug(false), m_d(new Imp(this)) {
+    : m_dbpath(path), m_debug(false), m_d(new Imp(this)) {
     // Check if the user asked for running in serial or multi-threading mode
     if ("" != GeoStrUtils::getEnvVar("GEOMODEL_ENV_IO_DBMANAGER_DEBUG")) {
         m_debug = true;
-        std::cout << "You defined the GEOMODEL_IO_DEBUG variable, so you will "
+        std::cout << "*** NOTE: You defined the GEOMODEL_IO_DEBUG variable, so you will "
                      "see a verbose output."
                   << std::endl;
     }
 
-    m_dbIsOK = false;
 
     // FIXME: TODO: we should check the existence of the file, otherwise SQLite
     // will create a new file from scratch
@@ -89,11 +88,9 @@ GMDBManager::GMDBManager(const std::string& path)
     if (exit == SQLITE_OK) {
         std::cout << "The Geometry Database '" << path
                   << "' has been opened successfully!" << std::endl;
-        m_dbIsOK = true;
     } else {
         std::cout << "DB Open Error: " << sqlite3_errmsg(m_d->m_dbSqlite)
                   << std::endl;
-        m_dbIsOK = false;
     }
 
     // set verbosity level
@@ -237,6 +234,7 @@ void GMDBManager::printAllRecords(const std::string& tableName) const {
     // query gives 0 results.
 }
 
+// TODO: fill a cache and returns that if asked a second time
 std::vector<std::vector<std::string>> GMDBManager::getTableRecords_String(
     const std::string_view tableName) const {
 
@@ -283,7 +281,7 @@ std::vector<std::vector<std::string>> GMDBManager::getTableRecords_String(
                 if (res == SQLITE_ERROR) {
                     std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
                     sqlite3_finalize(stmt);
-                    throw errmsg;
+                    THROW_EXCEPTION(errmsg);
                 }
                 break;
             }
@@ -294,12 +292,13 @@ std::vector<std::vector<std::string>> GMDBManager::getTableRecords_String(
     return records;
 }
 
-std::vector<std::vector<std::variant<int, long, float, double, std::string>>> GMDBManager::getTableRecords_VecVecData(
+// New version with variant
+DBRowsList GMDBManager::getTableRecords_VecVecData(
     const std::string_view tableName) const
 {
     
     // container to be returned
-    std::vector<std::vector<std::variant<int, long, float, double, std::string>>> records;
+    DBRowsList records;
     // get the query statetement ready to be executed
     sqlite3_stmt *stmt = nullptr;
 
@@ -323,44 +322,37 @@ std::vector<std::vector<std::variant<int, long, float, double, std::string>>> GM
             res = sqlite3_step(stmt); // Execute SQL Statement.
             if (res == SQLITE_ROW)
             {
-                std::vector<std::variant<int, long, float, double, std::string>>
+                DBRowEntry
                     nodeParams; // stores the data items contained in a
                                 // single row
                 // Loop times the number of columns in the table
                 for (int i = 0; i < ctotal;
                      i++)
                 {
-                    /* NOTE: 'sqlite3_column_type' return codes:
-                       - 1 INT
-                       - 2 FLOAT
-                       - 3 TEXT
-                       - 4 BLOB
-                       - 5 NULL
-                    */
                     int datacode = sqlite3_column_type(stmt, i);
                     // debug msg
                     // if (0==nRows) std::cout << "table: " << tableName << ", col " << i << "/" << ctotal << " -- typecode: " << datacode << std::endl;
 
-                    int valI;
-                    double valD;
+                    int valI{0};
+                    double valD{0.};
                     std::string valS;
 
                     // ** INT **
-                    if (1 == datacode)
+                    if (SQLiteColumnTypes::INT_TYPE == datacode)
                     {
                         valI = sqlite3_column_int(stmt, i);
                         // if (0==nRows) std::cout << "valI: " << valI << std::endl;// debug msg
                         nodeParams.push_back(valI);
                     }
                     // ** FLOAT **
-                    else if (2 == datacode)
+                    else if (SQLiteColumnTypes::FLOAT_TYPE == datacode)
                     {
                         valD = sqlite3_column_double(stmt, i);
                         // if (0==nRows) std::cout << "valD: " << valD << std::endl;// debug msg
                         nodeParams.push_back(valD);
                     }
                     // ** TEXT **
-                    else if (3 == datacode)
+                    else if (SQLiteColumnTypes::TEXT_TYPE == datacode)
                     {
                         const char *cc = (char *)sqlite3_column_text(stmt, i);
                         if (cc == NULL)
@@ -374,18 +366,18 @@ std::vector<std::vector<std::variant<int, long, float, double, std::string>>> GM
                         nodeParams.push_back(valS);
                     }
                     // ** BLOB **
-                    else if (4 == datacode)
+                    else if (SQLiteColumnTypes::BLOB_TYPE == datacode)
                     {
-                        std::cout << "ERROR!!! The 'BLOB' data format is not supported yet!!" << std::endl;
+                        THROW_EXCEPTION("ERROR!!! The 'BLOB' data format is not supported yet!!");
                     }
                     // ** NULL **
-                    else if (5 == datacode)
+                    else if (SQLiteColumnTypes::NULL_TYPE == datacode)
                     {
-                        std::cout << "WARNING! 'NULL' format detected. Check that!" << std::endl;
+                        THROW_EXCEPTION("ERROR!!! 'NULL' format detected. Check that!");
                     }
                     else
                     {
-                        std::cout << "ERROR!!! You should NOT get here!! Unsupport SQLite data typecode: " << datacode << " -- Check this!!" << std::endl;
+                        THROW_EXCEPTION("ERROR!!! You should NOT get here!! Unsupported SQLite data typecode: " << datacode << " -- Check this!!");
                     }
                 }
                 records.push_back(nodeParams);
@@ -398,7 +390,7 @@ std::vector<std::vector<std::variant<int, long, float, double, std::string>>> GM
                 {
                     std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
                     sqlite3_finalize(stmt);
-                    throw errmsg;
+                    THROW_EXCEPTION(errmsg);
                 }
                 break;
             }
@@ -409,14 +401,14 @@ std::vector<std::vector<std::variant<int, long, float, double, std::string>>> GM
     return records;
 }
 // New version with variant
-std::vector<std::variant<int, long, float, double, std::string>> GMDBManager::getTableRecords_VecData(
+DBRowEntry GMDBManager::getTableRecords_VecData(
     const std::string_view tableName) const
 {
     if (!checkTableFromCache(tableName)) {
         THROW_EXCEPTION("ERROR!!! Table name '" + std::string(tableName) + "' does not exist in cache! (It has not been loaded from the DB)");
     }
     // container to be returned
-    std::vector<std::variant<int, long, float, double, std::string>> records;
+    DBRowEntry records;
     // get the query statetement ready to be executed
     sqlite3_stmt *stmt = nullptr;
 
@@ -433,12 +425,12 @@ std::vector<std::variant<int, long, float, double, std::string>> GMDBManager::ge
     {
         // Count the Number of Columns in the Table
         int ctotal = sqlite3_column_count(stmt);
-        // for this case, we should have only one column
+        // Note: for this case, we should have only one column of data;
+        // so, we throw an error if we get more than two columns in total
         if (ctotal > 2)
         {
-            std::cout << "ERROR! Table '" << tableName << "' is supposed to have two columns only, one for the ID and one for actual data; but it has '"
-                      << ctotal << "' columns! Check that!!" << std::endl;
-            exit(EXIT_FAILURE);
+            THROW_EXCEPTION("ERROR! Table '" << tableName << "' is supposed to have two columns only, one for the ID and one for actual data; but it has '"
+                      << ctotal << "' columns! Check that!!");
         }
         int res = 0;
         while (1)
@@ -446,40 +438,29 @@ std::vector<std::variant<int, long, float, double, std::string>> GMDBManager::ge
             res = sqlite3_step(stmt); // Execute SQL Statement.
             if (res == SQLITE_ROW)
             {
-                // stores the value contained in a single row
-                // std::variant<int, long, float, double, std::string> rowValue;
-
-                // we are only interested in returning the 'data' column, that is column '1'
-                // (column '0' contains the ID)
+                // NOTE: 
+                // we are only interested in returning 
+                // the 'data' column, that is column '1'
+                // (while column '0' contains the ID)
                 int colData = 1;
-                // for (int i = 0; i < ctotal;
-                    //  i++) // Loop times the number of columns in the table
-                // {
-                    /* NOTE: 'sqlite3_column_type' return codes:
-                       - 1 INT
-                       - 2 FLOAT
-                       - 3 TEXT
-                       - 4 BLOB
-                       - 5 NULL
-                    */
                     int datacode = sqlite3_column_type(stmt, 1);
                     // debug msg
                     // std::cout << "table: " << tableName << ", col " << colData << "/" << ctotal << " -- typecode: " << datacode << std::endl;
 
-                    int valI;
-                    double valD;
+                    int valI{0};
+                    double valD{0.};
                     std::string valS;
-                    if (1 == datacode)
+                    if (SQLiteColumnTypes::INT_TYPE == datacode)
                     {
                         valI = sqlite3_column_int(stmt, colData);
                         records.push_back(valI);
                     }
-                    else if (2 == datacode)
+                    else if (SQLiteColumnTypes::FLOAT_TYPE == datacode)
                     {
                         valD = sqlite3_column_double(stmt, colData);
                         records.push_back(valD);
                     }
-                    else if (3 == datacode)
+                    else if (SQLiteColumnTypes::TEXT_TYPE == datacode)
                     {
                         const char *cc = (char *)sqlite3_column_text(stmt, colData);
                         if (cc == NULL)
@@ -492,20 +473,18 @@ std::vector<std::variant<int, long, float, double, std::string>> GMDBManager::ge
                         }
                         records.push_back(valS);
                     }
-                    else if (4 == datacode)
+                    else if (SQLiteColumnTypes::BLOB_TYPE == datacode)
                     {
-                        std::cout << "ERROR!!! The 'BLOB' data format is not supported yet!!" << std::endl;
+                        THROW_EXCEPTION("ERROR!!! The 'BLOB' data format is not supported yet!!");
                     }
-                    else if (5 == datacode)
+                    else if (SQLiteColumnTypes::NULL_TYPE == datacode)
                     {
-                        std::cout << "WARNING! 'NULL' format detected. Check that!" << std::endl;
+                        std::cout << "ERROR!!! 'NULL' format detected. Check that!" << std::endl;
                     }
                     else
                     {
-                        std::cout << "ERROR!!! You should NOT get here!! Unsupport SQLite data typecode: " << datacode << " -- Check this!!" << std::endl;
+                        THROW_EXCEPTION("ERROR!!! You should NOT get here!! Unsupported SQLite data typecode: " << datacode << " -- Check this!!");
                     }
-                // }
-                // records.push_back(rowValue);
             }
 
             if (res == SQLITE_DONE || res == SQLITE_ERROR)
@@ -514,7 +493,7 @@ std::vector<std::variant<int, long, float, double, std::string>> GMDBManager::ge
                 {
                     std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
                     sqlite3_finalize(stmt);
-                    throw errmsg;
+                    THROW_EXCEPTION(errmsg);
                 }
                 break;
             }
@@ -534,15 +513,14 @@ std::vector<std::vector<std::string>> GMDBManager::getTableFromNodeType_String(
     {
         std::mutex coutMutex;
         coutMutex.lock();
-        printf(
-            "\t ===> WARNING! The geometry input file does not contain a "
-            "table "
-            "for the %s nodes. That means that you are probably using an "
-            "old "
-            "geometry file. Unless you know exactly what you are doing, "
-            "please "
-            "expect to see incomplete geometries or crashes.\n",
-            nodeType.c_str());
+        std::string errMsg = "\t ===> WARNING! The geometry input file does not contain a "
+                             "table for the " 
+                             + nodeType 
+                             + " nodes. That means that you are probably using an "
+                             + "old geometry file."
+                             + "Unless you know exactly what you are doing, "
+                             + "please expect to see incomplete geometries or crashes.\n";
+        std::cout << errMsg << std::endl;
         coutMutex.unlock();
     }
     else
@@ -550,7 +528,7 @@ std::vector<std::vector<std::string>> GMDBManager::getTableFromNodeType_String(
         // if (!checkTable(tableName))
         if (!checkTableFromCache(tableName))
         {
-            THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in cache! (It has not been loaded from the DB)");
+            THROW_EXCEPTION("ERROR!!! Table name '" << tableName << "' does not exist in cache! (It has not been loaded from the DB)");
         }
         out = getTableRecords_String(tableName);
     }
@@ -567,15 +545,13 @@ DBRowsList GMDBManager::getTableFromNodeType_VecVecData(
     {
         std::mutex coutMutex;
         coutMutex.lock();
-        printf(
-            "\t ===> WARNING! The geometry input file does not contain a "
-            "table "
-            "for the %s nodes. That means that you are probably using an "
-            "old "
-            "geometry file. Unless you know exactly what you are doing, "
-            "please "
-            "expect to see incomplete geometries or crashes.\n",
-            nodeType.c_str());
+        std::cout << 
+            "\t ===> WARNING! The geometry input file does not contain a table for the" 
+            << nodeType 
+            << "nodes. That means that you are probably using an "
+            << "old geometry file. Unless you know exactly what you are doing, "
+            << "please expect to see incomplete geometries or crashes.\n" 
+            << std::endl;
         coutMutex.unlock();
     }
     else
@@ -591,20 +567,21 @@ DBRowsList GMDBManager::getTableFromNodeType_VecVecData(
 DBRowsList GMDBManager::getTableFromTableName_VecVecData(
     std::string tableName)
 {
-    std::vector<std::vector<std::variant<int, long, float, double, std::string>>> out;
+    DBRowsList out;
     if (tableName.empty())
     {
         std::mutex coutMutex;
         coutMutex.lock();
-        printf(
+        std::cout << 
             "\t ===> WARNING! The geometry input file does not contain a "
-            "table "
-            "for the %s nodes. That means that you are probably using an "
-            "old "
-            "geometry file. Unless you know exactly what you are doing, "
-            "please "
-            "expect to see incomplete geometries or crashes.\n",
-            tableName.c_str());
+            "table for the " 
+            << tableName 
+            << "nodes. That means that you are probably using an "
+            << "old "
+            << "geometry file. Unless you know exactly what you are doing, "
+            << "please "
+            << "expect to see incomplete geometries or crashes.\n"
+            << std::endl;
         coutMutex.unlock();
     }
     else
@@ -625,15 +602,14 @@ DBRowEntry GMDBManager::getTableFromTableName_VecData(
     {
         std::mutex coutMutex;
         coutMutex.lock();
-        printf(
-            "\t ===> WARNING! The geometry input file does not contain a "
-            "table "
-            "for the %s nodes. That means that you are probably using an "
-            "old "
-            "geometry file. Unless you know exactly what you are doing, "
-            "please "
-            "expect to see incomplete geometries or crashes.\n",
-            tableName.c_str());
+        std::cout << "\t ===> WARNING! The geometry input file does not contain a "
+            << "table "
+            << "for the "
+            << tableName 
+            << "nodes. That means that you are probably using an "
+            << "old geometry file. Unless you know exactly what you are doing, "
+            << "please expect to see incomplete geometries or crashes.\n" 
+            << std::endl;
         coutMutex.unlock();
     }
     else
@@ -649,13 +625,13 @@ DBRowEntry GMDBManager::getTableFromTableName_VecData(
 
 std::vector<double> GMDBManager::getTableFromTableName_VectorDouble(std::string tableName)
 {
-    std::vector<std::variant<int, long, float, double, std::string>> inputRecords = getTableFromTableName_VecData(tableName);
+    DBRowEntry inputRecords = getTableFromTableName_VecData(tableName);
     std::vector<double> outRecords;
     for (const auto &rec : inputRecords)
     {
         try
         {
-            // std::cout << "variant data: " << GeoModelIO::CppHelper::to_string_with_precision(std::get<double>(rec)) << '\n';
+            // std::cout << "variant data: " << GeoStrUtils::to_string_with_precision(std::get<double>(rec)) << '\n';
             outRecords.push_back(std::get<double>(rec));
         }
         catch (std::bad_variant_access const &ex)
@@ -665,6 +641,9 @@ std::vector<double> GMDBManager::getTableFromTableName_VectorDouble(std::string 
     }
     return outRecords;
 }
+
+// TODO: make template
+// from Johannes: Couldn't you declare this method as a general template method to downcast the variant?
 std::deque<double> GMDBManager::getTableFromTableName_DequeDouble(std::string tableName)
 {
     std::vector<double> inputRecords = getTableFromTableName_VectorDouble(tableName);
@@ -765,7 +744,7 @@ bool GMDBManager::addListOfRecords(
 
 bool GMDBManager::addListOfRecords(
     const std::string geoType,
-    const std::vector<std::vector<std::variant<int, long, float, double, std::string>>> records) {
+    const DBRowsList records) {
     //  if (m_debug) qDebug() << "GMDBManager::addListOfRecords():" <<
     //  geoType;
 
@@ -845,7 +824,7 @@ bool GMDBManager::addListOfRecordsToTable(
 bool GMDBManager::addListOfRecordsToTable(
     const std::string tableName,
     const std::vector<
-        std::vector<std::variant<int, long, float, double, std::string>>>
+        DBRowEntry>
         records) {
 
     if ( !(hasTableBeenCreatedInDB(tableName)) ) {
@@ -867,7 +846,7 @@ bool GMDBManager::addListOfRecordsToTable(
     std::string sql =
         fmt::format("INSERT INTO {0} {1} VALUES ", tableName, tableColString);
     unsigned int id = 0;
-    for (const std::vector<std::variant<int, long, float, double, std::string>>&
+    for (const DBRowEntry&
              rec : records) {
         ++id;
         // a vector to store string-conversions of values, to build the SQL
@@ -881,9 +860,9 @@ bool GMDBManager::addListOfRecordsToTable(
             else if (std::holds_alternative<long>(item))
                 items.push_back(std::to_string(std::get<long>(item))); // INT
             else if (std::holds_alternative<float>(item))
-                items.push_back(GeoModelIO::CppHelper::to_string_with_precision(std::get<float>(item)));
+                items.push_back(GeoStrUtils::to_string_with_precision(std::get<float>(item)));
             else if (std::holds_alternative<double>(item))
-                items.push_back(GeoModelIO::CppHelper::to_string_with_precision(std::get<double>(item)));
+                items.push_back(GeoStrUtils::to_string_with_precision(std::get<double>(item)));
             else if (std::holds_alternative<std::string>(item)) {
                 std::string str = std::get<std::string>(item);
                 // NOTE: if item is a "NULL" string, we don't encapsulate it
@@ -895,8 +874,7 @@ bool GMDBManager::addListOfRecordsToTable(
                 else
                     items.push_back("'" + str + "'");
             } else
-                throw std::runtime_error(
-                    "No std::variant alternative found!\n");
+                THROW_EXCEPTION("No std::variant alternative found!");
         }
         // we build the long string containing all values
         std::string values = GeoModelIO::CppHelper::joinVectorStrings(items, ",");
@@ -922,7 +900,7 @@ bool GMDBManager::addListOfRecordsToTable(
 
 bool GMDBManager::addRecordsToTable(
     const std::string tableName,
-    const std::vector<std::variant<int, long, float, double, std::string>>
+    const DBRowEntry
         records)
 {
     if (records.size() > 0) {
@@ -958,9 +936,9 @@ bool GMDBManager::addRecordsToTable(
         else if (std::holds_alternative<long>(item))
             items.push_back(std::to_string(std::get<long>(item))); // INT
         else if (std::holds_alternative<float>(item))
-            items.push_back(GeoModelIO::CppHelper::to_string_with_precision(std::get<float>(item)));
+            items.push_back(GeoStrUtils::to_string_with_precision(std::get<float>(item)));
         else if (std::holds_alternative<double>(item))
-            items.push_back(GeoModelIO::CppHelper::to_string_with_precision(std::get<double>(item)));
+            items.push_back(GeoStrUtils::to_string_with_precision(std::get<double>(item)));
         else if (std::holds_alternative<std::string>(item))
         {
             std::string str = std::get<std::string>(item);
@@ -979,8 +957,7 @@ bool GMDBManager::addRecordsToTable(
         }
         else
         {
-            throw std::runtime_error(
-                "No std::variant alternative found!\n");
+            THROW_EXCEPTION("No std::variant alternative found!");
         }
 
         std::string endRow = ")";
@@ -1039,17 +1016,13 @@ void GMDBManager::addDBversion(std::string version) {
     std::string sql = "INSERT INTO dbversion(version) VALUES(?)";
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     rc = sqlite3_bind_text(st, 1, version.c_str(), version.length(),
                            SQLITE_TRANSIENT);
     rc = sqlite3_step(st);
     if (rc != SQLITE_DONE) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // finalize
     sqlite3_finalize(st);
@@ -1060,9 +1033,7 @@ bool GMDBManager::checkIsDBOpen() const {
     if (m_d->m_dbSqlite != nullptr) {
         return true;
     } else {
-        std::cout << "ERROR! The SQLite DB is not accessible! Exiting..."
-                  << std::endl;
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("ERROR! The SQLite DB is not accessible! Exiting...");
     }
 }
 
@@ -1095,9 +1066,7 @@ std::vector<std::string> GMDBManager::getItemFromTableName(
     int rc = -1;
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &stmt, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] 'prepare' (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] 'prepare' (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // bind the parameters
     rc = sqlite3_bind_int(stmt, 1, id);
@@ -1124,7 +1093,7 @@ std::vector<std::string> GMDBManager::getItemFromTableName(
                 if (res == SQLITE_ERROR) {
                     std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
                     sqlite3_finalize(stmt);
-                    throw errmsg;
+                    THROW_EXCEPTION(errmsg);
                 }
                 break;
             }
@@ -1140,10 +1109,8 @@ std::vector<std::string> GMDBManager::getItemFromTableName(
     sqlite3_finalize(stmt);
 
     if (item.size() == 0) {
-        std::cout << "ERROR!!"
-                  << "Item with ID:'" << id << "' does not exist in table"
-                  << tableName << "! Exiting...";
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("ERROR!! Item with ID:'" << id << "' does not exist in table"
+                  << tableName << "! Exiting...");
     }
 
     return item;
@@ -1189,9 +1156,7 @@ int GMDBManager::loadGeoNodeTypesAndBuildCache() {
     // prepare the query
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // execute the statement until all selected records are processed
     while ((rc = sqlite3_step(st)) == SQLITE_ROW) {
@@ -1217,7 +1182,7 @@ int GMDBManager::loadGeoNodeTypesAndBuildCache() {
     if (rc != SQLITE_DONE) {
         std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
         sqlite3_finalize(st);
-        throw errmsg;
+        THROW_EXCEPTION(errmsg);
     }
     // finalize
     sqlite3_finalize(st);
@@ -1264,9 +1229,7 @@ sqlite3_stmt* GMDBManager::Imp::selectAllFromTableSortBy(
     // prepare the query
     rc = sqlite3_prepare_v2(m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_dbSqlite));
     }
     return st;
 }
@@ -1294,9 +1257,7 @@ sqlite3_stmt* GMDBManager::Imp::selectAllFromTableChildrenPositions() const {
     // prepare the query
     rc = sqlite3_prepare_v2(m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_dbSqlite));
     }
     return st;
 }
@@ -1344,7 +1305,7 @@ void GMDBManager::getAllDBTables() {
     int rc =
         sqlite3_prepare_v2(m_d->m_dbSqlite, queryStr.c_str(), -1, &stmt, NULL);
     if (rc != SQLITE_OK) {
-        throw std::string(sqlite3_errmsg(m_d->m_dbSqlite));
+        THROW_EXCEPTION(std::string(sqlite3_errmsg(m_d->m_dbSqlite)));
     }
     // execute the statement until all selected records are processed
     while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
@@ -1356,7 +1317,7 @@ void GMDBManager::getAllDBTables() {
     if (rc != SQLITE_DONE) {
         std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
         sqlite3_finalize(stmt);
-        throw errmsg;
+        THROW_EXCEPTION(errmsg);
     }
     // finalize
     sqlite3_finalize(stmt);
@@ -1447,12 +1408,10 @@ bool GMDBManager::createTableCustomPublishedNodes(
     // get the right node type and referenced table
     if (nodeType != "GeoFullPhysVol" && nodeType != "GeoVFullPhysVol" &&
         nodeType != "GeoAlignableTransform") {
-        std::cout << "ERROR!! GeoModel node type '" << nodeType
+        THROW_EXCEPTION("ERROR!! GeoModel node type '" << nodeType
                   << "' is not currently supported in "
                      "GMDBManager::createTableCustomPublishedNodes()"
-                  << " Please, ask to geomodel-developers@cern.ch. Exiting..."
-                  << std::endl;
-        exit(EXIT_FAILURE);
+                  << " Please, ask to geomodel-developers@cern.ch. Exiting...");
     }
     std::string referencedTable = "";
     if ("GeoFullPhysVol" == nodeType || "GeoVFullPhysVol" == nodeType)
@@ -1468,12 +1427,10 @@ bool GMDBManager::createTableCustomPublishedNodes(
     else if (typeid(int) == *keyType || typeid(unsigned) == *keyType)
         keyTypeDB = "integer";
     else {
-        std::cout << "ERROR!!! The key type '" << typeid(keyType).name()
+        THROW_EXCEPTION("ERROR!!! The key type '" << typeid(keyType).name()
                   << "' is not currently supported in "
                      "GMDBManager::createTableCustomPublishedNodes()."
-                  << " Please, ask to 'geomodel-developers@cern.ch'. Exiting..."
-                  << std::endl;
-        exit(EXIT_FAILURE);
+                  << " Please, ask to 'geomodel-developers@cern.ch'. Exiting...");                  
     }
 
     int rc = -1;  // sqlite's return code
@@ -1504,18 +1461,16 @@ bool GMDBManager::createCustomTable(
     const std::string tableName, const std::vector<std::string> tableColNames,
     const std::vector<std::string> tableColTypes,
     const std::vector<
-        std::vector<std::variant<int, long, float, double, std::string>>>&
+        DBRowEntry>&
         records) {
-    if (tableColNames.size() == 0)
-        throw std::runtime_error(
-            "GMDBManager::createCustomTable -- The list of columns' names "
-            "is "
-            "empty!!");
-    if (tableColTypes.size() == 0)
-        throw std::runtime_error(
-            "GMDBManager::createCustomTable -- The list of columns' types "
-            "is "
-            "empty!!");
+    if (tableColNames.size() == 0) {
+        THROW_EXCEPTION("GMDBManager::createCustomTable -- The list of columns' names "
+            "is empty!!");
+    }
+    if (tableColTypes.size() == 0) {
+        THROW_EXCEPTION("GMDBManager::createCustomTable -- The list of columns' types "
+            "is empty!!");
+    }
 
     std::string queryStr;
 
@@ -1564,9 +1519,8 @@ bool GMDBManager::createCustomTable(
         else if (tableColTypes[ii] == "STRING")
             colType = "TEXT";
         else
-            throw std::runtime_error(
-                "No suitable column type has been found ==> " +
-                tableColTypes[ii] + "\n");
+             THROW_EXCEPTION("No suitable column type has been found ==> " +
+                tableColTypes[ii]);
 
         std::string colStr =
             fmt::format(", {0} {1} ", tableColNames[ii], colType);
@@ -2406,9 +2360,7 @@ void GMDBManager::storeNodeType(std::string nodeType, std::string tableName) {
         "INSERT INTO GeoNodesTypes(nodeType, tableName) VALUES(?, ?)";
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     if (m_debug)
         std::cout << "storeNodeType - Query string:" << sql
@@ -2421,9 +2373,7 @@ void GMDBManager::storeNodeType(std::string nodeType, std::string tableName) {
     // execute the query
     rc = sqlite3_step(st);
     if (rc != SQLITE_DONE) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // finalize
     sqlite3_finalize(st);
@@ -2484,11 +2434,7 @@ bool GMDBManager::storeRootVolume(const unsigned &id,
     int rc = -1;
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf(
-            "[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-            sqlite3_errmsg(m_d->m_dbSqlite));  // TODO: add __func__ to all
-                                               // error messages, as I did here
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     if (m_debug) std::cout << "Query string:" << sql << std::endl;  // debug
     // bind the parameters
@@ -2497,9 +2443,7 @@ bool GMDBManager::storeRootVolume(const unsigned &id,
     // execute the query
     rc = sqlite3_step(st);
     if (rc != SQLITE_DONE) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // finalize
     sqlite3_finalize(st);
@@ -2530,7 +2474,7 @@ std::pair<unsigned, unsigned> GMDBManager::getRootPhysVol() {
     if (rc != SQLITE_DONE) {
         std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
         sqlite3_finalize(stmt);
-        throw errmsg;
+        THROW_EXCEPTION(errmsg);
     }
     // finalize
     sqlite3_finalize(stmt);

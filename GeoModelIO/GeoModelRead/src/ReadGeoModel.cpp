@@ -87,6 +87,7 @@
 
 #include "GeoModelHelpers/variantHelpers.h"
 #include "GeoModelHelpers/throwExcept.h"
+#include "GeoModelHelpers/StringUtils.h"
 
 // Units
 #include "GeoModelKernel/Units.h"
@@ -145,21 +146,21 @@ ReadGeoModel::ReadGeoModel(GMDBManager* db, unsigned long* progress)
       m_runMultithreaded_nThreads(0),
       m_progress(nullptr) {
     // Check if the user asked for debug messages
-    if ("" != getEnvVar("GEOMODEL_ENV_IO_LOGLEVEL_1")) {
+    if ("" != GeoStrUtils::getEnvVar("GEOMODEL_ENV_IO_LOGLEVEL_1")) {
         m_loglevel = 1;
         std::cout << "You defined the GEOMODEL_ENV_IO_DEBUG variable, so you "
                      "will see a verbose output."
                   << std::endl;
     }
     // Check if the user asked for verbose debug messages
-    if ("" != getEnvVar("GEOMODEL_ENV_IO_LOGLEVEL_2")) {
+    if ("" != GeoStrUtils::getEnvVar("GEOMODEL_ENV_IO_LOGLEVEL_2")) {
         m_loglevel = 2;
         std::cout << "You defined the GEOMODEL_ENV_IO_READ_DEBUG_VERBOSE "
                      "variable, so you will see a verbose output."
                   << std::endl;
     }
     // Check if the user asked for timing output
-    if ("" != getEnvVar("GEOMODEL_ENV_IO_READ_TIMING")) {
+    if ("" != GeoStrUtils::getEnvVar("GEOMODEL_ENV_IO_READ_TIMING")) {
         m_timing = true;
         std::cout << "You defined the GEOMODEL_ENV_IO_READ_TIMING variable, so "
                      "you will see a timing measurement in the output."
@@ -186,8 +187,8 @@ ReadGeoModel::ReadGeoModel(GMDBManager* db, unsigned long* progress)
     // m_builderShape_Box = std::make_unique<BuildGeoShapes_Box>();
 
     // Check if the user asked for running in serial or multi-threading mode
-    if ("" != getEnvVar("GEOMODEL_ENV_IO_NTHREADS")) {
-        int nThreads = std::stoi(getEnvVar("GEOMODEL_ENV_IO_NTHREADS"));
+    if ("" != GeoStrUtils::getEnvVar("GEOMODEL_ENV_IO_NTHREADS")) {
+        int nThreads = std::stoi(GeoStrUtils::getEnvVar("GEOMODEL_ENV_IO_NTHREADS"));
         if (nThreads == 0) {
             std::cout << "Info: You set the GEOMODEL_ENV_IO_NTHREADS to '"
                       << nThreads
@@ -248,11 +249,11 @@ ReadGeoModel::~ReadGeoModel() {
     m_builderShape_UnidentifiedShape = nullptr;
 }
 
-// FIXME: TODO: move to an utility class
-std::string ReadGeoModel::getEnvVar(std::string const& key) const {
-    char* val = std::getenv(key.c_str());
-    return val == NULL ? std::string("") : std::string(val);
-}
+// // FIXME: TODO: move to an utility class
+// std::string ReadGeoModel::getEnvVar(std::string const& key) const {
+//     char* val = std::getenv(key.c_str());
+//     return val == NULL ? std::string("") : std::string(val);
+// }
 
 const GeoVPhysVol* ReadGeoModel::buildGeoModel() {
     if (m_loglevel >= 2)
@@ -655,7 +656,7 @@ void ReadGeoModel::buildAllShapes_Box()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_Box->buildShape(row);
     }
-    m_builderShape_Box->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_Box->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-Box have been built!\n";
     }
@@ -673,7 +674,7 @@ void ReadGeoModel::buildAllShapes_Tube()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_Tube->buildShape(row);
     }
-    m_builderShape_Tube->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_Tube->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-Tube have been built!\n";
     }
@@ -692,7 +693,7 @@ void ReadGeoModel::buildAllShapes_Cons()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_Cons->buildShape(row);
     }
-    m_builderShape_Cons->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_Cons->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-Cons have been built!\n";
     }
@@ -710,7 +711,7 @@ void ReadGeoModel::buildAllShapes_Para()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_Para->buildShape(row);
     }
-    m_builderShape_Para->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_Para->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-Para have been built!\n";
     }
@@ -728,7 +729,7 @@ void ReadGeoModel::buildAllShapes_Trap()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_Trap->buildShape(row);
     }
-    m_builderShape_Trap->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_Trap->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-Trap have been built!\n";
     }
@@ -746,7 +747,7 @@ void ReadGeoModel::buildAllShapes_Trd()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_Trd->buildShape(row);
     }
-    m_builderShape_Trd->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_Trd->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-Trd have been built!\n";
     }
@@ -764,7 +765,7 @@ void ReadGeoModel::buildAllShapes_Tubs()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_Tubs->buildShape(row);
     }
-    m_builderShape_Tubs->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_Tubs->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-Tubs have been built!\n";
     }
@@ -782,7 +783,7 @@ void ReadGeoModel::buildAllShapes_TwistedTrap()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_TwistedTrap->buildShape(row);
     }
-    m_builderShape_TwistedTrap->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_TwistedTrap->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-TwistedTrap have been built!\n";
     }
@@ -800,7 +801,7 @@ void ReadGeoModel::buildAllShapes_Pcon()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_Pcon->buildShape(row);
     }
-    m_builderShape_Pcon->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_Pcon->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-Pcon have been built!\n";
     }
@@ -818,7 +819,7 @@ void ReadGeoModel::buildAllShapes_Pgon()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_Pgon->buildShape(row);
     }
-    m_builderShape_Pgon->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_Pgon->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-Pgon have been built!\n";
     }
@@ -836,7 +837,7 @@ void ReadGeoModel::buildAllShapes_SimplePolygonBrep()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_SimplePolygonBrep->buildShape(row);
     }
-    m_builderShape_SimplePolygonBrep->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_SimplePolygonBrep->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-SimplePolygonBrep have been built!\n";
     }
@@ -855,7 +856,7 @@ void ReadGeoModel::buildAllShapes_UnidentifiedShape()
         // GeoModelIO::CppHelper::printStdVectorVariants(row); // DEBUG MSG
         m_builderShape_UnidentifiedShape->buildShape(row);
     }
-    m_builderShape_UnidentifiedShape->printBuiltShapes(); // DEBUG MSG
+    // m_builderShape_UnidentifiedShape->printBuiltShapes(); // DEBUG MSG
     if (nSize > 0) {
         std::cout << "All " << nSize << " Shapes-UnidentifiedShape have been built!\n";
     }
@@ -1683,14 +1684,19 @@ GeoVPhysVol* ReadGeoModel::buildVPhysVolInstance(const unsigned int id,
             // Returning: [" << getVPhysVol(id, tableId, copyN) << "] --
             // logvol: " << ((GeoVPhysVol*)getVPhysVol(id, tableId,
             // copyN))->getLogVol()->getName() << std::endl;
-            std::cout
+	    const GeoPhysVol *pv=dynamic_cast<const GeoPhysVol *> (getVPhysVol(id,tableId));
+	    if (pv) {
+	      std::cout
                 << "getting the instance volume from memory... Returning: ["
                 << getVPhysVol(id, tableId) << "] -- logvol: "
-                << ((GeoVPhysVol*)getVPhysVol(id, tableId))
-                       ->getLogVol()
-                       ->getName()
+                << pv
+		->getLogVol()
+		->getName()
                 << std::endl;
-            muxCout.unlock();
+	      muxCout.unlock();
+	    }
+	    else {
+	    }
         }
         // return dynamic_cast<GeoVPhysVol*>(getVPhysVol(id, tableId,
         // copyN));

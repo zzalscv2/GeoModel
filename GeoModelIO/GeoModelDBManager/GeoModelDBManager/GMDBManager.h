@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 /*
@@ -10,6 +10,9 @@
  * AlignableTransform nodes
  * - Jun 2022 - Riccardo Maria Bianchi, <riccardo.maria.bianchi@cern.ch>,
  *              Added support for "Verbose" output
+ * - May 2024 - Riccardo Maria Bianchi, <riccardo.maria.bianchi@cern.ch>,
+ *              Major change: moving to a new DB schema where we use REAL values 
+ *              for numeric data instead of TEXT. 
  */
 
 #ifndef GMDBManager_H
@@ -217,11 +220,11 @@ class GMDBManager {
     bool addListOfRecords(const std::string geoType,
                           const std::vector<std::vector<std::string>> records);
     bool addListOfRecords(const std::string geoType,
-                          const std::vector<std::vector<std::variant<int, long, float, double, std::string>>> records);
+                          const DBRowsList records);
 
     bool addRecordsToTable(
         const std::string tableName,
-        const std::vector<std::variant<int, long, float, double, std::string>>
+        const DBRowEntry
             records);
 
     bool addListOfChildrenPositions(
@@ -307,8 +310,8 @@ class GMDBManager {
     std::unordered_map<std::string, unsigned int> getAll_NodeTypesTableIDs();
 
     std::vector<std::vector<std::string>> getTableRecords_String(const std::string_view tableName) const;
-    std::vector<std::variant<int, long, float, double, std::string>> getTableRecords_VecData(const std::string_view tableName) const;
-    std::vector<std::vector<std::variant<int, long, float, double, std::string>>> getTableRecords_VecVecData(const std::string_view tableName) const;
+    DBRowEntry getTableRecords_VecData(const std::string_view tableName) const;
+    DBRowsList getTableRecords_VecVecData(const std::string_view tableName) const;
 
     //! Test if a given table exists
     //! This requires the *full* table name (i.e. prefix_suffix)
@@ -332,7 +335,7 @@ class GMDBManager {
         const std::vector<std::string> tableColNames,
         const std::vector<std::string> tableColTypes,
         const std::vector<
-            std::vector<std::variant<int, long, float, double, std::string>>>
+            DBRowEntry>
             &records);
 
 
@@ -348,77 +351,91 @@ class GMDBManager {
     bool addListOfRecordsToTable(
         const std::string tableName,
         const std::vector<
-            std::vector<std::variant<int, long, float, double, std::string>>>
+            DBRowEntry>
             records);
     //  bool addListOfRecordsToTableOld(const QString tableName, const
     //  std::vector<QStringList> records); // for the old SQlite only
 
 
    private:
-    /**
-     * @brief Create all the default DB tables.
-     */
-    bool createTables();
+       /* NOTE: 'sqlite3_column_type' return codes:
+        - 1 INT
+        - 2 FLOAT
+        - 3 TEXT
+        - 4 BLOB
+        - 5 NULL
+       */
+       enum SQLiteColumnTypes : int
+       {
+           INT_TYPE = 1,
+           FLOAT_TYPE = 2,
+           TEXT_TYPE = 3,
+           BLOB_TYPE = 4,
+           NULL_TYPE = 5
+       };
 
-    /**
-     * @brief Create a custom DB table to store a list of published nodes.
-     * @param tableName The table's name.
-     * @param keyType The type of the 'key' that identifies the linked node.
-     */
-    bool createTableCustomPublishedNodes(const std::string tableName,
-                                         const std::string nodeType,
-                                         const std::type_info *keyType);
+       /**
+        * @brief Create all the default DB tables.
+        */
+       bool createTables();
 
-    void addDBversion(std::string version);
+       /**
+        * @brief Create a custom DB table to store a list of published nodes.
+        * @param tableName The table's name.
+        * @param keyType The type of the 'key' that identifies the linked node.
+        */
+       bool createTableCustomPublishedNodes(const std::string tableName,
+                                            const std::string nodeType,
+                                            const std::type_info *keyType);
 
-    //  void loadTestData(); // for debug only
+       void addDBversion(std::string version);
 
-    std::string getTableNameFromTableId(unsigned int tabId);
+       //  void loadTestData(); // for debug only
 
-    void storeNodeType(std::string nodeType, std::string tableName);
+       std::string getTableNameFromTableId(unsigned int tabId);
 
-    std::string getTableNameFromNodeType(const std::string &nodeType);
+       void storeNodeType(std::string nodeType, std::string tableName);
 
-    void storeTableColumnNames(std::vector<std::string> input);
+       std::string getTableNameFromNodeType(const std::string &nodeType);
 
-    std::vector<std::string> getTableColumnNames(const std::string &tableName);
-    bool hasTableBeenCreatedInDB(const std::string_view tableName);
+       std::vector<std::string> getTableColumnNames(const std::string &tableName);
+       bool hasTableBeenCreatedInDB(const std::string_view tableName);
+       void storeTableColumnNames(std::vector<std::string> input);
 
-    int getTableColIndex(const std::string &tableName,
-                         const std::string &colName);
+       bool storeRootVolume(const unsigned &id, const std::string_view nodeType);
+       int getTableColIndex(const std::string &tableName,
+                            const std::string &colName);
 
-    bool storeRootVolume(const unsigned &id, const std::string_view nodeType);
+       std::string m_dbpath;
 
-    std::string m_dbpath;
+       bool m_debug;
 
-    bool m_dbIsOK;
+       // verbosity level
+       int m_verbose;
 
-    bool m_debug;
+       /// stores the column names for each table
+       std::unordered_map<std::string, std::vector<std::string>> m_tableNames;
 
-    // verbosity level
-    int m_verbose;
+       std::unordered_map<std::string, std::string> m_childType_tableName;
 
-    /// stores the column names for each table
-    std::unordered_map<std::string, std::vector<std::string>> m_tableNames;
+       /// cache for the list of tables in the DB
+       // std::vector<std::string> m_cache_tables;
+       std::set<std::string> m_cache_tables;
 
-    std::unordered_map<std::string, std::string> m_childType_tableName;
-
-    /// cache for the list of tables in the DB
-    // std::vector<std::string> m_cache_tables;
-    std::set<std::string> m_cache_tables;
-
-    std::unordered_map<unsigned int, std::string>
-        m_cache_tableId_tableName;  /// cache for tableID-->tableName
-    std::unordered_map<unsigned int, std::string>
-        m_cache_tableId_nodeType;  /// cache for tableID-->nodeType
-    std::unordered_map<std::string, std::string>
-        m_cache_nodeType_tableName;  /// cache for nodeType-->tableName
-    std::unordered_map<std::string, unsigned int>
-        m_cache_nodeType_tableID;  /// cache for nodeType-->tableID
+       std::unordered_map<unsigned int, std::string>
+           m_cache_tableId_tableName; /// cache for tableID-->tableName
+       std::unordered_map<unsigned int, std::string>
+           m_cache_tableId_nodeType; /// cache for tableID-->nodeType
+       std::unordered_map<std::string, std::string>
+           m_cache_nodeType_tableName; /// cache for nodeType-->tableName
+       std::unordered_map<std::string, unsigned int>
+           m_cache_nodeType_tableID; /// cache for nodeType-->tableID
 
    protected:
     class Imp;
     Imp *m_d;
+
+
 };
 
 #endif  // GMDBManager_H
