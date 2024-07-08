@@ -288,6 +288,30 @@ void ReadGeoModel::loadDB() {
     // timing: get start time
     std::chrono::system_clock::time_point start = std::chrono::system_clock::now();  
     // get all GeoModel nodes from the DB
+
+    /*NOTE:
+    * The GeoModel toolkit has been developed at the beginning 
+    of the design phase of the ATLAS experiment.
+    
+    The original toolkit featured a set of classes and graph nodes: 
+    GeoPhysVol, GeoLogVol, GeoMaterial, and so forth.
+
+    During the latest years, more classes have been added, 
+    and being added, to the toolkit.
+
+    To ensure that adding new classes and nodes to the toolkit does not interfere 
+    with the reading of databases created with an earlier GeoModel version
+    that did not have those, we now can set an "optional" falg to the 
+    load function, such as 'getTableFrom...()'. 
+
+    Please note, a set of GeoModel nodes are **compulsory**: we cannot have a functional
+    GeoModel tree without, for example, GeoPhysVols, LogVols, GeoElements, GeoMaterials, 
+    and GeoBox (we can't even instanciate the top/root 'World' volume without those!). 
+    For those compulsory classes/nodes, the flag should be set to 'false', 
+    which is the default value. However, for other classes/nodes that can be set to 'true'; 
+    e.g., for shapes like the recently introduced 'GeoTorus' and 'GeoGenericTrap', 
+    and all the new shapes and classes that will be added to the toolkit in the future.
+    */
     // m_shapes = m_dbManager->getTableFromNodeType("GeoShape");
     m_physVols = m_dbManager->getTableFromNodeType_String("GeoPhysVol");
     m_fullPhysVols = m_dbManager->getTableFromNodeType_String("GeoFullPhysVol");
@@ -318,7 +342,7 @@ void ReadGeoModel::loadDB() {
     m_shapes_Trap = m_dbManager->getTableFromNodeType_VecVecData("GeoTrap");
     m_shapes_Trd = m_dbManager->getTableFromNodeType_VecVecData("GeoTrd");
     m_shapes_Tubs = m_dbManager->getTableFromNodeType_VecVecData("GeoTubs");
-    m_shapes_Torus = m_dbManager->getTableFromNodeType_VecVecData("GeoTorus");
+    m_shapes_Torus = m_dbManager->getTableFromNodeType_VecVecData("GeoTorus", true); // // optional GeoModel node
     m_shapes_TwistedTrap = m_dbManager->getTableFromNodeType_VecVecData("GeoTwistedTrap");
     m_shapes_UnidentifiedShape = m_dbManager->getTableFromNodeType_VecVecData("GeoUnidentifiedShape");
     
@@ -326,13 +350,13 @@ void ReadGeoModel::loadDB() {
     m_shapes_Pcon = m_dbManager->getTableFromNodeType_VecVecData("GeoPcon");
     m_shapes_Pgon = m_dbManager->getTableFromNodeType_VecVecData("GeoPgon");
     m_shapes_SimplePolygonBrep = m_dbManager->getTableFromNodeType_VecVecData("GeoSimplePolygonBrep");
-    m_shapes_GenericTrap = m_dbManager->getTableFromNodeType_VecVecData("GeoGenericTrap");
+    m_shapes_GenericTrap = m_dbManager->getTableFromNodeType_VecVecData("GeoGenericTrap", true); // optional GeoModel node
 
     // shapes' data, when needed by shapes that have variable numbers of build parameters
     m_shapes_Pcon_data = m_dbManager->getTableFromTableName_VecVecData("Shapes_Pcon_Data");
     m_shapes_Pgon_data = m_dbManager->getTableFromTableName_VecVecData("Shapes_Pgon_Data");
     m_shapes_SimplePolygonBrep_data = m_dbManager->getTableFromTableName_VecVecData("Shapes_SimplePolygonBrep_Data");
-    m_shapes_GenericTrap_data = m_dbManager->getTableFromTableName_VecVecData("Shapes_GenericTrap_Data");
+    m_shapes_GenericTrap_data = m_dbManager->getTableFromTableName_VecVecData("Shapes_GenericTrap_Data", true); // optional GeoModel node
 
     // shape operators & boolean shapes
     m_shapes_Shift = m_dbManager->getTableFromNodeType_VecVecData("GeoShapeShift");

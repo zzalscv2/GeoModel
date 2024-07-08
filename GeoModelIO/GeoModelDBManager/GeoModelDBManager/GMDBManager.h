@@ -295,12 +295,12 @@ class GMDBManager {
     std::vector<std::vector<std::string>> getTableFromNodeType_String(
         std::string nodeType);
     DBRowsList getTableFromNodeType_VecVecData(
-        std::string nodeType);
+        std::string nodeType, const bool optional = false);
     
     DBRowEntry getTableFromTableName_VecData(
-        std::string tableName);
+        std::string tableName, const bool optional = false);
     DBRowsList getTableFromTableName_VecVecData(
-        std::string tableName);
+        std::string tableName, const bool optional = false);
     // specializations
     std::vector<double> getTableFromTableName_VectorDouble(std::string tableName);
     std::deque<double> getTableFromTableName_DequeDouble(std::string tableName);
@@ -314,7 +314,7 @@ class GMDBManager {
 
     //! Test if a given table exists
     //! This requires the *full* table name (i.e. prefix_suffix)
-    bool checkTableFromDB(std::string tableName) const;
+    bool checkTableFromDB(std::string tableName, const bool optional = false) const;
 
     //! Test if a table has been loaded from a DB, that is it exists in the cache
     bool checkTableFromCache(const std::string_view tableName) const;

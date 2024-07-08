@@ -522,7 +522,6 @@ std::vector<std::vector<std::string>> GMDBManager::getTableFromNodeType_String(
     }
     else
     {
-        // if (!checkTable(tableName))
         if (!checkTableFromDB(tableName))
         {
             THROW_EXCEPTION("ERROR!!! Table name '" << tableName << "' does not exist in the DB!");
@@ -533,7 +532,7 @@ std::vector<std::vector<std::string>> GMDBManager::getTableFromNodeType_String(
 }
 
 DBRowsList GMDBManager::getTableFromNodeType_VecVecData(
-    std::string nodeType)
+    std::string nodeType, const bool optional)
 {
     DBRowsList out;
     std::string tableName = getTableNameFromNodeType(nodeType);
@@ -553,68 +552,85 @@ DBRowsList GMDBManager::getTableFromNodeType_VecVecData(
     }
     else
     {
-        if (!checkTableFromDB(tableName))
-        {
-            THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
-        }
+        // if (!checkTableFromDB(tableName, optional))
+        // {
+        //     if (optional) {
+        //         if (m_debug) {
+        //             std::cout << "WARNING! We could not find the table '" << tableName 
+        //             << "'. However, it has flagged as 'optional', so it is fine not to find it "
+        //             << "if you are running on a DB that has been generated with an earlier version of GeoModel." 
+        //             << std::endl;
+        //         }
+        //     } else {
+        //         THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
+        //     }
+        // }
+        checkTableFromDB(tableName, optional);
         out = getTableRecords_VecVecData(tableName);
     }
     return out;
 }
 DBRowsList GMDBManager::getTableFromTableName_VecVecData(
-    std::string tableName)
+    std::string tableName, const bool optional)
 {
     DBRowsList out;
     if (tableName.empty())
     {
-        std::mutex coutMutex;
-        coutMutex.lock();
-        std::cout << 
-            "\t ===> WARNING! The geometry input file does not contain a "
-            "table for the " 
-            << tableName 
-            << "nodes. That means that you are probably using an "
-            << "old "
-            << "geometry file. Unless you know exactly what you are doing, "
-            << "please "
-            << "expect to see incomplete geometries or crashes.\n"
-            << std::endl;
-        coutMutex.unlock();
+        if (m_debug)
+        {
+            std::mutex coutMutex;
+            coutMutex.lock();
+            std::cout << "\t ===> WARNING! The geometry input file does not contain a "
+                         "table for the "
+                      << tableName
+                      << "nodes. That means that you are probably using an "
+                      << "old "
+                      << "geometry file. Unless you know exactly what you are doing, "
+                      << "please "
+                      << "expect to see incomplete geometries or crashes.\n"
+                      << std::endl;
+            coutMutex.unlock();
+        }
     }
     else
     {
-        if (!checkTableFromDB(tableName))
-        {
-            THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
-        }
+        // if (!checkTableFromDB(tableName))
+        // {
+        //     THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
+        // }
+        checkTableFromDB(tableName, optional);
         out = getTableRecords_VecVecData(tableName);
     }
     return out;
 }
 DBRowEntry GMDBManager::getTableFromTableName_VecData(
-    std::string tableName)
+    std::string tableName, const bool optional)
 {
     DBRowEntry out;
     if (tableName.empty())
     {
-        std::mutex coutMutex;
-        coutMutex.lock();
-        std::cout << "\t ===> WARNING! The geometry input file does not contain a "
-            << "table "
-            << "for the "
-            << tableName 
-            << "nodes. That means that you are probably using an "
-            << "old geometry file. Unless you know exactly what you are doing, "
-            << "please expect to see incomplete geometries or crashes.\n" 
-            << std::endl;
-        coutMutex.unlock();
+        if (m_debug)
+        {
+            std::mutex coutMutex;
+            coutMutex.lock();
+            std::cout << "\t ===> WARNING! The geometry input file does not contain a "
+                      << "table "
+                      << "for the "
+                      << tableName
+                      << "nodes. That means that you are probably using an "
+                      << "old geometry file. Unless you know exactly what you are doing, "
+                      << "please expect to see incomplete geometries or crashes.\n"
+                      << std::endl;
+            coutMutex.unlock();
+        }
     }
     else
     {
-        if (!checkTableFromDB(tableName))
-        {
-            THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
-        }
+        // if (!checkTableFromDB(tableName))
+        // {
+        //     THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
+        // }
+        checkTableFromDB(tableName, optional);
         out = getTableRecords_VecData(tableName);
     }
     return out;
@@ -1383,8 +1399,26 @@ DBRowsList GMDBManager::getPublishedAXFTable(
     return getTableRecords_VecVecData(tableName);
 }
 
-bool GMDBManager::checkTableFromDB(std::string tableName) const {
-    return m_d->checkTableFromDB_imp(tableName);
+bool GMDBManager::checkTableFromDB(std::string tableName, const bool optional) const {
+    const bool checkTableExistsInDB = m_d->checkTableFromDB_imp(tableName);
+    if (!checkTableExistsInDB)
+    {
+        if (optional)
+        {
+            if (m_debug)
+            {
+                std::cout << "WARNING! We could not find the table '" << tableName
+                          << "'. However, it has flagged as 'optional', so it is fine not to find it in the DB "
+                          << "if you are running on a DB that has been generated with an earlier version of GeoModel."
+                          << std::endl;
+            }
+        }
+        else
+        {
+            THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB! [and it was not set to 'optional']");
+        }
+    }
+    return checkTableExistsInDB;
 }
 
 // create a user-defined custom table to store the published nodes
