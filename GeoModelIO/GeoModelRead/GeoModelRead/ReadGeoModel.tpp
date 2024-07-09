@@ -17,11 +17,13 @@
 #include "GeoModelHelpers/variantHelpers.h"
 #include "GeoModelHelpers/throwExcept.h"
 
-
+#include <map>
 
 namespace GeoModelIO {
 
-    template <typename T, class N> std::map<T,N> ReadGeoModel::getPublishedNodes(std::string publisherName, const bool doCheckTable /*optional variables*/, const bool optionalTable /*optional variables*/) 
+    template <typename T, class N> std::map<T,N> ReadGeoModel::getPublishedNodes(std::string publisherName, 
+        const bool doCheckTable /*optional variables*/, 
+        const bool optionalTable /*optional variables*/) 
     {
         std::map<T, N> mapNodes;
         std::string keyType = "";
