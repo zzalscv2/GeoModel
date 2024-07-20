@@ -142,7 +142,8 @@ class ReadGeoModel {
     template <typename T, class N>
     std::map<T, N> getPublishedNodes(
         std::string publisherName = "" /*optional variable*/,
-                                     bool doCheckTable = false);
+        const bool doCheckTable = false  /*optional variable*/, 
+        const bool optionalTable = false  /*optional variable*/);
 
     void printDBTable(const std::string& tableName) {
         m_dbManager->printAllRecords(tableName);

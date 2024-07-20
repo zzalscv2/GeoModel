@@ -17,14 +17,14 @@
 #include "GeoModelHelpers/variantHelpers.h"
 #include "GeoModelHelpers/throwExcept.h"
 
-
+#include <map>
 
 namespace GeoModelIO {
 
-    template <typename T, class N> std::map<T,N> ReadGeoModel::getPublishedNodes(std::string publisherName, bool doCheckTable /*optional variables*/) 
+    template <typename T, class N> std::map<T,N> ReadGeoModel::getPublishedNodes(std::string publisherName, 
+        const bool doCheckTable /*optional variables*/, 
+        const bool optionalTable /*optional variables*/) 
     {
- 
-
         std::map<T, N> mapNodes;
         std::string keyType = "";
 
@@ -36,13 +36,13 @@ namespace GeoModelIO {
 
         if constexpr ( std::is_same_v<GeoFullPhysVol*, N> ) {
             if(doCheckTable){ 
-                bool tableExists = m_dbManager->checkTableFromDB("PublishedFullPhysVols_"+publisherName);
+                bool tableExists = m_dbManager->checkTableFromDB("PublishedFullPhysVols_"+publisherName, optionalTable);
                 if(!tableExists) return mapNodes;
             }
             vecRecords = m_dbManager->getPublishedFPVTable( publisherName );
         } else if constexpr ( std::is_same_v<GeoAlignableTransform*, N> ) {
             if(doCheckTable){ 
-                bool tableExists = m_dbManager->checkTableFromDB("PublishedAlignableTransforms_"+publisherName);
+                bool tableExists = m_dbManager->checkTableFromDB("PublishedAlignableTransforms_"+publisherName, optionalTable);
                 if(!tableExists) return mapNodes;
             }
             vecRecords = m_dbManager->getPublishedAXFTable( publisherName );
