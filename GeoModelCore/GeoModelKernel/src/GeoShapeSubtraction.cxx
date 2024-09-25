@@ -16,6 +16,8 @@ GeoShapeSubtraction::GeoShapeSubtraction (const GeoShape* A, const GeoShape* B):
     m_opA {A}, m_opB {B} {}
 
 double GeoShapeSubtraction::volume (int npoints) const {
+  if (npoints >= 0) return GeoShape::volume(npoints);
+
   double vol = getVolumeValue();
   if (vol < 0)
   {

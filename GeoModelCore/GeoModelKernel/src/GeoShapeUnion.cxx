@@ -17,6 +17,8 @@ GeoShapeUnion::GeoShapeUnion (const GeoShape* A, const GeoShape* B):
 
 double GeoShapeUnion::volume (int npoints) const
 {
+  if (npoints >= 0) return GeoShape::volume(npoints);
+
   double vol = getVolumeValue();
   if (vol < 0)
   {

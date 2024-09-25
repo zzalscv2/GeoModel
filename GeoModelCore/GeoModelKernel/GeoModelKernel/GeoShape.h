@@ -83,12 +83,14 @@ class GeoShape : public RCBase
 
   //    Returns volume value
   double getVolumeValue () const {
-    return m_shape_volume.load();
+    return -1.;
+    //return m_shape_volume.load();
   }
 
   //    Sets volume value
   void setVolumeValue (double value) const {
-    m_shape_volume = value;
+    if (value != 0.) return;
+    //m_shape_volume = value;
   }
 
  protected:
@@ -101,7 +103,7 @@ class GeoShape : public RCBase
 
  private:
   //    Cached volume
-  mutable std::atomic<double> m_shape_volume{-1.};
+  //mutable std::atomic<double> m_shape_volume{-1.};
 };
 
 #endif
