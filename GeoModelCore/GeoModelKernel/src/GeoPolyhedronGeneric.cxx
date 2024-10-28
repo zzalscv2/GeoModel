@@ -7,7 +7,10 @@
 #include "GeoModelKernel/GeoBox.h"
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
+#include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoPcon.h"
 #include "GeoModelKernel/GeoSimplePolygonBrep.h"
+#include "GeoModelKernel/GeoShapeShift.h"
 #include <cmath>
 #include <stdexcept>
 #include <iostream>
@@ -17,9 +20,10 @@
 const std::string GeoPolyhedronGeneric::s_classType = "PolyhedronGeneric";
 const ShapeType GeoPolyhedronGeneric::s_classTypeID = 0x25;
 
-GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape) {
+GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::Transform3D& transform, int polyhedrize) {
 
   std::vector<GeoTrf::Vector3D> vtx;
+  m_transform = transform;
 
   if (shape->type() == "Box") {
     const GeoBox* box = dynamic_cast<const GeoBox*> (shape); 
@@ -78,9 +82,11 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape) {
     for (unsigned int i=0; i<getNFaces(); i++) 
       m_Normals.push_back(
 	((m_Vertices[m_Faces[i][0]]-m_Vertices[m_Faces[i][1]]).cross(m_Vertices[m_Faces[i][2]]-m_Vertices[m_Faces[i][1]])).normalized() );
-  }
 
-  if (shape->type() == "SimplePolygonBrep") {
+    m_status = isValid() ? 0 : 2;
+    //if (!isValid() ) std::cout << " GeoPolyhedronGeneric constructor from Box/Trd not valid" << std::endl;
+
+  } else if (shape->type() == "SimplePolygonBrep") {
 
     const GeoSimplePolygonBrep* spb = dynamic_cast<const GeoSimplePolygonBrep*> (shape); 
     double hz = spb->getDZ();
@@ -133,81 +139,184 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape) {
 	}
       }
     }
- 
-    if (!isValid() ) std::cout << " GeoPolyhedronGeneric constructor from SimplePolygonBrep not valid" << std::endl;
 
+    m_status = isValid() ? 0 : 2;
+    //if (!isValid() ) std::cout << " GeoPolyhedronGeneric constructor from SimplePolygonBrep not valid" << std::endl;
+    
     m_origin = 3;
   }
+  else if ( (shape->type() == "Tube" || shape->type() == "Tubs") ) {   
 
-  if (shape->type() == "Tube") {         // polyhedrize : TODO : make the precision tunable
+    m_origin = 4;
 
-    const GeoTube* tube = dynamic_cast<const GeoTube*> (shape); 
-    double hz = tube->getZHalfLength();
-    double rmin = tube->getRMin();
-    double rmax = tube->getRMax();
-
-    int nsplit = 16;
-
-    // build outer shell
-    double ff = acos(-1.)/nsplit;
-    double rx = rmax * sqrt( ff / sin(ff) / cos(ff) ); 
-    for (unsigned int i=0; i < nsplit; i++) vtx.push_back(GeoTrf::Vector3D(rx*cos(-i*2*ff),rx*sin(-i*2*ff),hz));  
-    for (unsigned int i=0; i < nsplit; i++) vtx.push_back(GeoTrf::Vector3D(rx*cos(-i*2*ff),rx*sin(-i*2*ff),-hz));
-
-    std::vector<size_t> f0; std::vector<size_t> f1;
-
-    for (unsigned int i=0; i < nsplit; i++) f0.push_back(i);
-    for (unsigned int i=2*nsplit-1; i >= nsplit; i--) f1.push_back(i);
-
-    if (rmin>0) {
-
-      f0.push_back(0); f1.push_back(2*nsplit-1);   // needed for combined loop
-      
-      double rn = rmin * sqrt( ff / sin(ff) / cos(ff) ); 
-      for (unsigned int i=0; i < nsplit; i++) vtx.push_back(GeoTrf::Vector3D(rn*cos(-i*2*ff),rn*sin(-i*2*ff),-hz));  
-      for (unsigned int i=0; i < nsplit; i++) vtx.push_back(GeoTrf::Vector3D(rn*cos(-i*2*ff),rn*sin(-i*2*ff),hz));
-
-      for (unsigned int i=2*nsplit; i < 3*nsplit; i++) f1.push_back(i);
-      for (unsigned int i=4*nsplit-1; i >= 3*nsplit; i--) f0.push_back(i);
-
-      f0.push_back(4*nsplit-1); f1.push_back(2*nsplit);   // needed for combined loop
+    if (polyhedrize == 0) {
+      m_status = 1; return;      
     }
-   
+
+    const GeoTube* tube = (shape->type() == "Tube") ? dynamic_cast<const GeoTube*> (shape) : nullptr;
+    const GeoTubs* tubs = (shape->type() == "Tubs") ? dynamic_cast<const GeoTubs*> (shape) : nullptr;
+    
+    double hz = tube ? tube->getZHalfLength() : tubs->getZHalfLength();
+    double rmin = tube ? tube->getRMin() : tubs->getRMin();
+    double rmax = tube ? tube->getRMax() : tubs->getRMax();
+    double sPhi = tubs ? tubs->getSPhi() : 0.;
+    double dPhi = tubs ? tubs->getDPhi() : 2*acos(-1.);
+    bool sector = dPhi < 2*acos(-1.);
+    
+    int nsplit = dPhi>acos(-1.) ? polyhedrize : int(0.5*polyhedrize);
+    if ( nsplit < 2 ) nsplit = 2; 
+    
+    // build outer shell
+    double ff = 0.5*dPhi/nsplit;
+    double rx = rmax * sqrt( ff / sin(ff) / cos(ff) ); 
+    for (unsigned int i=0; i < nsplit; i++) vtx.push_back(GeoTrf::Vector3D(rx*cos(sPhi+dPhi-i*2*ff),rx*sin(sPhi+dPhi-i*2*ff),hz));  
+
+    std::vector<size_t> f0; 
+    for (unsigned int i=0; i < nsplit; i++) f0.push_back(i);
+    
+    // sector needs the closing vertex,too
+    if ( sector ) {
+      f0.push_back(vtx.size()); vtx.push_back(GeoTrf::Vector3D(rx*cos(sPhi),rx*sin(sPhi),hz)); 
+      if (!(rmin>0) ) {  // need the central point
+	f0.push_back(vtx.size()); vtx.push_back(GeoTrf::Vector3D(0.,0.,hz)); 
+      }      
+    } else if (rmin>0)  f0.push_back(0); // needed for combined loop
+
+    int nv = vtx.size();   // outer ring vertex count
+    if (rmin>0) {      // inner ring mirrored
+      double rn = rmin * sqrt( ff / sin(ff) / cos(ff) ); 
+      for (int i = nv-1; i >= 0; i--) {
+	vtx.push_back(GeoTrf::Vector3D(rn/rx*vtx[i].x(),rn/rx*vtx[i].y(),hz));
+      }
+      f0.push_back(2*nv-1);
+      for (unsigned int i = nv; i< 2*nv; i++) f0.push_back(i);
+    }
     addFace(f0); addNormal(GeoTrf::Vector3D(0.,0.,1.));
+
+    int mv = vtx.size();
+    
+    // mirror the face
+    int ntop = f0.size();
+    for (unsigned int i=0; i<mv; i++) {
+      vtx.push_back(GeoTrf::Vector3D(vtx[i].x(),vtx[i].y(),-hz));
+    }
+    std::vector<size_t> f1;
+    for (int i=ntop-1; i>=0; i--) f1.push_back(f0[i]+mv); 
     addFace(f1); addNormal(GeoTrf::Vector3D(0.,0.,-1.));
 
     addVertices(vtx);
     
-    for (unsigned int i=0; i<nsplit; i++) {
+    for (unsigned int i=0; i<ntop; i++) {
+      if (rmin>0 && !sector && (i==nsplit || i==ntop-1) ) continue;  // dummy lateral faces
       std::vector<size_t> f; f.clear();
-      f.push_back( i == nsplit-1 ? 0 : i+1); f.push_back(i); f.push_back(nsplit+i); f.push_back( i == nsplit-1 ? nsplit : nsplit+i+1);
-      addFace(f); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() );  
-    }
-
-    if (rmin>0) {
-      std::vector<size_t> f; f.clear();
-      f.push_back(3*nsplit); f.push_back(0); f.push_back(nsplit); f.push_back(2*nsplit);
-      addFace(f); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() );  
-
-      for (unsigned int i=0; i<nsplit; i++) {
-	f.clear();
-	f.push_back( i == 3*nsplit-1 ? 2*nsplit : 2*nsplit+i+1); f.push_back(2*nsplit+i); f.push_back(3*nsplit+i); f.push_back( i == 3*nsplit-1 ? 3*nsplit : 3*nsplit+i+1);
-	addFace(f); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() );  
-      }
-
-      f.clear();
-      f.push_back(2*nsplit); f.push_back(nsplit); f.push_back(0); f.push_back(3*nsplit);
-      addFace(f); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() ); 
+      f.push_back( i == ntop-1 ? f0[0] : f0[i+1]); f.push_back(f0[i]); f.push_back(f0[i]+mv); f.push_back( i == ntop-1 ? f0[0]+mv : f0[i+1]+mv);
+      addFace(f); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() );
     }
 
     fillSpans();
 
-    std::cout << "tube->polyhedron:rmin,rmax,hz:"<<rmin <<","<<rmax<<","<<hz<<":valid:"  << this->isValid() <<":volume:" << this->volume() << std::endl;
-
-    m_origin = 4;
+    m_status = isValid() ? 0 : 2;
+    //if (!isValid() ) std::cout << " GeoPolyhedronGeneric constructor from Tube/Tubs not valid" << std::endl;
 
   }
+  else if ( shape->type() == "Pcon") {   
+   
+    m_origin = 5;
 
+    if ( polyhedrize == 0 ) {
+      m_status = 1; return;
+    }
+    
+    const GeoPcon* pcon = dynamic_cast<const GeoPcon*> (shape);
+
+    double sPhi = pcon->getSPhi();
+    double dPhi = pcon->getDPhi();
+    bool sector = dPhi < 2*acos(-1.);
+    unsigned int nplanes = pcon->getNPlanes();
+    double pord = ( pcon->getZPlane(0) < pcon->getZPlane(nplanes-1) ) ? 1. : -1.;
+   
+    int nsplit = dPhi>acos(-1.) ? polyhedrize : int(0.5*polyhedrize);
+    if ( nsplit < 2 ) nsplit = 2; 
+
+    double ff = 0.5*dPhi/nsplit;
+
+    std::vector<size_t> f; int nv = 0; int ntop = 0; int mv = 0;
+
+    for ( unsigned int iz = 0; iz < nplanes; iz++) {
+      
+      double z = pcon->getZPlane(iz);
+      double rmin = pcon->getRMinPlane(iz);
+      double rmax = pcon->getRMaxPlane(iz);
+    
+      // build outer shell
+      double rx = rmax * sqrt( ff / sin(ff) / cos(ff) ); 
+      for (unsigned int i=0; i < nsplit; i++) vtx.push_back(GeoTrf::Vector3D(rx*cos(sPhi+dPhi-i*2*ff),rx*sin(sPhi+dPhi-i*2*ff),z));  
+
+      if (sector) {     
+	vtx.push_back(GeoTrf::Vector3D(rx*cos(sPhi),rx*sin(sPhi),z));  // sector needs the closing vertex,too
+	if (!(rmin>0) )  vtx.push_back(GeoTrf::Vector3D(0.,0.,z));   //  the central point needed
+      }
+      
+      if (iz==0 || iz == nplanes-1 ) {
+	f.clear();
+	for (unsigned int i=0; i < nsplit; i++) f.push_back(vtx.size()-nsplit+i);    
+        if ( sector ) {
+	  f.push_back(vtx.size()); 
+	  if (!(rmin>0) ) f.push_back(vtx.size());
+	} else if (rmin>0)  f.push_back(vtx.size()-nsplit); // needed for combined loop
+	if (iz==0) nv = vtx.size();   // outer ring vertex count
+      }      
+
+      // inner ring mirrored
+      if (rmin>0) {   
+	double rn = rmin * sqrt( ff / sin(ff) / cos(ff) ); 
+	for (int i = vtx.size()-1; i >= vtx.size()-nv; i--) {
+	  vtx.push_back(GeoTrf::Vector3D(rn/rx*vtx[i].x(),rn/rx*vtx[i].y(),z));
+	}
+
+	if (iz==0 || iz == nplanes-1) {
+	  f.push_back(vtx.size()-1);
+	  for (unsigned int i = vtx.size()-nv; i< vtx.size(); i++) f.push_back(i);
+	}
+      }
+
+      if (iz==0) {
+	ntop = f.size();
+	mv = vtx.size();
+      }
+
+      if (iz==0 || iz == nplanes-1) {
+	if ( (pord>0 && iz==nplanes-1) || (pord<0 && iz==0) ) {
+	  addFace(f);  addNormal(GeoTrf::Vector3D(0.,0.,+1.));
+	} else {
+	  std::vector<size_t> fi;
+	  for (int i=ntop-1; i>=0; i--) fi.push_back(f[i]);
+	  addFace(fi);  addNormal(GeoTrf::Vector3D(0.,0.,-1.));
+	}
+      }
+	
+      if ( iz>0 ) {
+
+	int nvx = vtx.size();
+	for (unsigned int i=0; i<ntop; i++) {
+	  if (rmin>0 && !sector && (i==nsplit || i==ntop-1) ) continue;  // dummy lateral faces
+	  f.clear();
+	  f.push_back( i == ntop-1 ? nvx-ntop : nvx-ntop+i+1); f.push_back(nvx-ntop+i);
+		       f.push_back(nvx-2*ntop+i); f.push_back( i == ntop-1 ? nvx-2*ntop : nvx-2*ntop+i+1);
+	  addFace(f); addNormal( (vtx[f[0]]-vtx[f[1]]).cross(vtx[f[2]]-vtx[f[1]]).normalized() );
+	}
+      }
+    }
+    
+    addVertices(vtx);
+
+    fillSpans();
+
+    m_status = isValid() ? 0 : 2;
+    //if (!isValid() ) std::cout << " GeoPolyhedronGeneric constructor from Pcon not valid" << std::endl;
+
+  } else m_status = 1;
+  
   if (m_face_span.size()<m_Faces.size()) fillSpans();
 
 }
@@ -218,6 +327,7 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoPolyhedronGeneric& gpg) {
   m_Faces = gpg.m_Faces;
   m_Normals = gpg.m_Normals;
   m_origin = gpg.m_origin;   // only used for debugging of initial conversion from GeoShape
+  m_status = gpg.m_status;
 
   if (isValid()) fillSpans();
 
@@ -345,6 +455,15 @@ bool GeoPolyhedronGeneric::contains ( GeoTrf::Vector3D point, double precision, 
 void GeoPolyhedronGeneric::addVertices(std::vector<GeoTrf::Vector3D> vertices)
 {
   m_Vertices = vertices;
+
+  bool isIdentity = true;
+  if (m_transform.translation().norm() > std::numeric_limits<float>::epsilon() ) isIdentity = false;
+  if (isIdentity) {
+    const GeoTrf::RotationMatrix3D& rot = m_transform.linear();
+    for (int i=0; i<3; i++) if ( std::abs(GeoTrf::Vector3D::Unit(i).dot(rot*GeoTrf::Vector3D::Unit(i)) - 1 ) > std::numeric_limits<float>::epsilon() ) isIdentity = false;
+  }
+
+  if (!isIdentity) for ( int i = 0; i < m_Vertices.size(); i++) m_Vertices[i] = m_transform * m_Vertices[i]; 
 }
 
 void GeoPolyhedronGeneric::addFace(std::vector<size_t> faceVtx)
@@ -530,7 +649,8 @@ std::vector< std::pair< double, std::pair<size_t,size_t> > > GeoPolyhedronGeneri
 
 bool GeoPolyhedronGeneric::isValid( bool debugMode ) const
 {
-  if (getNFaces()<4) return false;
+  // if (getNFaces()<4) return false;
+  if ( m_status > 0 ) return false;
 
   // loop over edges, check that each appears with its mirrored version ( attached faces )
   for ( unsigned int ic=0; ic < getNFaces(); ic++) {
@@ -643,6 +763,8 @@ void GeoPolyhedronGeneric::cleanAfterBooleanOperation() {
 bool GeoPolyhedronGeneric::construct(bool debugMode) {
 
   fillSpans();
+  m_origin = 0;
+  m_status = isValid(debugMode) ? 0 : 2;
   return isValid(debugMode); 
   
 }

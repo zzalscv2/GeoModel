@@ -21,7 +21,7 @@ class GeoPolyhedronGeneric : public GeoShape {
   GeoPolyhedronGeneric(){};
 
   // Constructor 
-  GeoPolyhedronGeneric(const GeoShape*);
+  GeoPolyhedronGeneric(const GeoShape*, const GeoTrf::Transform3D& trf = GeoTrf::Transform3D::Identity(), int polyhedrize = 0);
 
   // Copy constructor
   GeoPolyhedronGeneric(const GeoPolyhedronGeneric& gpg); 
@@ -84,6 +84,9 @@ class GeoPolyhedronGeneric : public GeoShape {
   //  check of the hermeticity of the polyhedron (all edge need to be mirrored), plus at least four faces required, false otherwise
   bool isValid ( bool debugMode = false) const;
 
+  void setStatus( int status) { m_status = status;}
+  int getStatus() const { return m_status; }  
+
   //    Returns coordinates of the specified vertex
   GeoTrf::Vector3D getVertex(unsigned int i) const {
     return m_Vertices.at(i);
@@ -114,7 +117,6 @@ class GeoPolyhedronGeneric : public GeoShape {
   virtual bool isPolyhedron () const {
     return true;
   }
-
   
   virtual ~GeoPolyhedronGeneric() = default;
 protected:
@@ -122,6 +124,7 @@ protected:
  private:
   static const std::string s_classType;
   static const ShapeType s_classTypeID;
+  GeoTrf::Transform3D m_transform{GeoTrf::Transform3D::Identity()};
 
   std::vector<GeoTrf::Vector3D> m_Vertices{};
   std::vector< std::vector<size_t> > m_Faces{};
@@ -140,7 +143,10 @@ protected:
   double getRefSpan(int face = -1) const;
 
   // for debugging purposes
-  int m_origin{0};
+  int m_origin{-1};
+
+  // status : -1 unchecked, 0 valid (may be empty), 1 non-polyhedrizable component, 2 failure to construct
+  int m_status{-1};
   
 };
 

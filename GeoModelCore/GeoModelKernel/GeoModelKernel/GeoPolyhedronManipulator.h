@@ -12,8 +12,8 @@
  *
  */
 
-#include "GeoModelKernel/GeoShape.h"
 #include <GeoModelKernel/GeoDefinitions.h>
+#include "GeoModelKernel/GeoShape.h"
 #include "GeoModelKernel/GeoShapeShift.h"
 #include "GeoModelKernel/GeoPolyhedronGeneric.h"
 #include <string>
@@ -21,13 +21,13 @@
 class GeoShapeIntersection;
 class GeoShapeUnion;
 class GeoShapeSubtraction;
-class GeoPolyhedronGeneric;
 
 struct ShiftedGeoShape {
   const GeoShape*        shape{nullptr};
   const GeoPolyhedronGeneric* phed{nullptr};
   GeoTrf::Transform3D    transform;
   double                 volume{-1};   // -1  not calculated/not analytical
+  int                    polyhedrize{16};   // >0 polyhedrize
   // constructor 
   ShiftedGeoShape(const GeoShape* inputShape) {
     shape = inputShape;
@@ -38,13 +38,14 @@ struct ShiftedGeoShape {
       transform = shift->getX()*transform;
       shape = shift->getOp();
     } 
-    if (!(shape->type()=="Union" || shape->type()=="Subtraction" || shape->type()=="Intersection") ) {
+    if ( !(shape->type()=="Union" || shape->type()=="Subtraction" || shape->type()=="Intersection") ) {
       volume = shape->volume();
-      phed = new GeoPolyhedronGeneric(shape);
+      phed = new GeoPolyhedronGeneric(shape,GeoTrf::Transform3D::Identity(),polyhedrize);
       if (!phed->isValid()) phed=nullptr;     // temporary / to deal with non-polyhedrized shapes
     }
   }
 };
+
 
 struct NPL_vertex{
   int index;  bool shared{false}; int overlapping_face{-1}; bool used{false}; int onEdge{-1}; bool onEdgeDummy{false};
@@ -72,7 +73,7 @@ struct NPL_edge{
 struct NPL_ordered{
   std::vector<size_t> vtx;
   std::vector<int> edges;
-  int top_overlap{-1}; bool shared{false}; bool oriented{false}; 
+  int top_overlap{-1}; bool shared{false}; bool oriented{false}; bool guess_orientation{false};
   void reorder(size_t a) {
     while ( vtx.front()!= a) {
       vtx.push_back(vtx.front());
@@ -80,6 +81,17 @@ struct NPL_ordered{
       edges.push_back(edges.front());
       edges.erase(edges.begin());
     }
+  }
+  void reverse(std::vector<NPL_edge> plane_edges) {
+    std::vector<size_t> vtx_tmp;
+    std::vector<int> edges_tmp;
+    for (auto iv : vtx) vtx_tmp.insert(vtx_tmp.begin(),iv);
+    for (auto ie : edges) {
+      edges_tmp.insert(edges_tmp.begin(),plane_edges[ie].symmetrized);
+    }
+    edges_tmp.push_back(edges_tmp.front()); edges_tmp.erase(edges_tmp.begin());    // reorder to match vtx 
+    vtx = vtx_tmp;
+    edges = edges_tmp;
   }
 };
 
@@ -94,6 +106,7 @@ struct NPH_plane{
   //std::vector<NPL_ordered> shared_subface;
   std::vector<NPL_ordered> subfaces;
   std::vector<NPL_edge> plane_edges;
+  std::vector<NPL_edge> edge_loop_origin;
   GeoTrf::Vector3D normal;
   std::vector<int> overlapping;
   NPH_plane(int index) { index_ph = index;}
@@ -103,7 +116,7 @@ struct NPH_vertex{
   int index{-1};
   int index_ph{-1};
   bool shared{false};
-  int onDoublEdge{-1}; int hitDoublEdge{-1};
+  //int onDoublEdge{-1}; //int hitDoublEdge{-1};
   std::pair<int,int> hit_edge_edge;
   std::vector<std::pair<int,int> > edges;
   NPH_vertex() {hit_edge_edge = std::pair<int,int>(-1,-1);}
@@ -146,10 +159,18 @@ class GeoPolyhedronManipulator
 {
  public:
 
+  // steering routine for volume calculation with pre-defined precision
+  double volumeBoolean( const GeoShape* shape, double tolerance, int mode) const;
+
+  // resolve into generic polyhedron shape if possible, or deploy polyhedrization 
+  GeoPolyhedronGeneric resolve( const GeoShape*, GeoTrf::Transform3D& trf, int polyhedrize = 0, int level = 0, bool debugMode = false );
+  
   GeoPolyhedronGeneric* intersection( const GeoPolyhedronGeneric* phA, const GeoPolyhedronGeneric* phB, bool debugMode);
   GeoPolyhedronGeneric* subtraction( const GeoPolyhedronGeneric* phA, const GeoPolyhedronGeneric* phB, bool debugMode);
   GeoPolyhedronGeneric* uni( const GeoPolyhedronGeneric* phA, const GeoPolyhedronGeneric* phB, bool debugMode);
-  GeoPolyhedronGeneric* resolveBoolean(const GeoPolyhedronGeneric* phA, const GeoPolyhedronGeneric* phB, int modeBoolean, bool debugMode);
+  GeoPolyhedronGeneric resolveBoolean(const GeoPolyhedronGeneric* phA, const GeoPolyhedronGeneric* phB, int modeBoolean, bool debugMode);
+
+  void collectFaceNumber(const GeoShape*, int& nFaces);
 
  private:
 
@@ -170,7 +191,7 @@ class GeoPolyhedronManipulator
   void collectLines( std::vector<NPH_plane>& planes, std::vector<GeoTrf::Vector3D>& vtx, std::vector<NPH_vertex>& vlog,
 				     std::vector<NPH_edge>& edges, bool debugMode ) const;
 
-  std::vector<NPL_edge> evaluateVertexLogic(int plane_index, std::vector<NPH_vertex>& vlog, std::vector<NPH_edge> edges,
+  std::vector<NPL_edge> evaluateVertexLogic(int plane_index, std::vector<NPH_vertex> vlog, std::vector<NPH_edge> edges,
 					    std::vector<NPH_plane>& planes, std::vector<GeoTrf::Vector3D> vtx) const;
 
   bool insideFace(unsigned int plane_index, GeoTrf::Vector3D point, double precision = 1.e-5, bool debugMode = false) const {
@@ -205,6 +226,11 @@ class GeoPolyhedronManipulator
   NPL_ordered mergeLoops( NPL_ordered loop1, NPL_ordered loop2, std::vector< GeoTrf::Vector3D > vtx);
   
   GeoTrf::Vector3D areaVec( std::vector<size_t> loop, std::vector< GeoTrf::Vector3D > vtx) const;
+
+  int nextOri(int input, std::vector<NPL_edge> plane_edges, std::vector<NPL_edge> edge_loop_origin, std::vector<int> availableEdges, bool previous = false) const; 
+
+  // for debugging purpose only
+  std::vector<std::pair<int,int> > missing_edges( const GeoPolyhedronGeneric gpg) const;
 
 };
 
