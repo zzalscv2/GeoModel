@@ -97,10 +97,9 @@ extra_javascript:
 # ========================
 # Page tree
 # ========================
-nav:
-    - Home: 'index.md'
-    - 'Install Libraries & Tools': 'start/install.md'
-    # - Getting Started:
+
+# TODO:
+# - Getting Started:
     #     - 'Install Libraries & Tools': 'start/install.md'
     #     - 'The Basic Concepts': 'start/basic_concepts.md'
     #     - 'The Basic Building Blocks': 'start/basic_building_blocks.md'
@@ -110,52 +109,58 @@ nav:
     #     - 'Dump the geometry with `dump-geo`': 'how/how_dump_geo.md'
     #     - 'Load a geometry from a file': 'how/how_load_geo.md'
     #     - 'Describe a geometry with a file': 'how/how_describe_geo_file.md'
-    - GeoModel Components:
+
+nav:
+    - Home: index.md
+    - Install Libraries & Tools: start/install.md
+    - GeoModel Modules:
         - Kernel:
-            - 'Overview': 'components/kernel/overview/index.md'
-            - 'Class Reference': 'components/kernel/reference/index.md'
+            - Overview: components/kernel/overview/index.md
+            - Class Reference: components/kernel/reference/index.md
         - GeoModelTools:
-            - 'GeoModelCat (gmcat)': 'components/geomodeltools/gmcat/index.md'
-            - 'GeoModelStatistics (gmstatistics)': 'components/geomodeltools/gmstatistics/index.md'
-            - 'GDML2GeoModel (gdml2gm)': 'components/geomodeltools/gdml2gm/index.md'
-        - GeoModelXML:
-            - 'GeoModelXML Overview' : 'components/geomodelxml/index.md'
-            - 'Building a geometry' : 'components/geomodelxml/buildinggeometry.md'
-            - 'Defining detector readout' : 'components/geomodelxml/readout.md'
-            - 'Setting alignment properties' : 'components/geomodelxml/alignment.md'
-            - Components:
-              - 'Gmx2Geo': 'components/geomodelxml/components/gmx2geo.md'
-              - 'GmxInterface' : 'components/geomodelxml/components/gmxinterface.md'
-              - 'Processors' : 'components/geomodelxml/components/processors.md'
-            - 'Troubleshooting' : 'components/geomodelxml/troubleshooting.md'    
-            - 'User Guide (old, ATLAS specific)' : 'components/geomodelxml/old.md'
+            - GeoModelCat (gmcat): components/geomodeltools/gmcat/index.md
+            - GeoModelStatistics (gmstatistics): components/geomodeltools/gmstatistics/index.md
+            - GDML2GeoModel (gdml2gm): components/geomodeltools/gdml2gm/index.md
+            - GeoModelXML:
+                - GeoModelXML Overview: components/geomodelxml/index.md
+                - Building a geometry: components/geomodelxml/buildinggeometry.md
+                - Defining detector readout: components/geomodelxml/readout.md
+                - Setting alignment properties: components/geomodelxml/alignment.md
+                - Components:
+                    - Gmx2Geo: components/geomodelxml/components/gmx2geo.md
+                    - GmxInterface: components/geomodelxml/components/gmxinterface.md
+                    - Processors: components/geomodelxml/components/processors.md
+                - Troubleshooting: components/geomodelxml/troubleshooting.md
+                - User Guide (old, ATLAS specific): components/geomodelxml/old.md
         - GeoModelVisualization:
-            - 'GeoModelExplorer (gmex)': 'components/geomodelvisualization/gmex/index.md'
-    - FullSimLight tools:
-        - 'FullSimLight': 'fullsimlight/fullsimlight/index.md'
-        - 'fsl GUI': 'fullsimlight/fsl/index.md'
-        - 'GeoModelClash (gmclash)': 'fullsimlight/gmclash/index.md'
-        - 'GeoModelGeantino (gmgeantino)': 'fullsimlight/gmgeantino/index.md'
-        - 'GeoModelMassCalculator (gmmasscalc)': 'fullsimlight/gmmasscalc/index.md'
-        - 'GeoModel2GDML (gm2gdml)': 'fullsimlight/gm2gdml/index.md'
-        
-        - 'Plugin Examples': 'fullsimlight/plugins/index.md'
-        - 'Plugin Support': 'fullsimlight/plugin-support/index.md'
-        - 'ATLAS Extensions': 'fullsimlight/atlas-extensions/index.md'
+            - GeoModelExplorer (gmex): components/geomodelvisualization/gmex/index.md
+        - FullSimLight tools:
+            - FullSimLight: fullsimlight/fullsimlight/index.md
+            - fsl GUI: fullsimlight/fsl/index.md
+            - GeoModelClash (gmclash): fullsimlight/gmclash/index.md
+            - GeoModelGeantino (gmgeantino): fullsimlight/gmgeantino/index.md
+            - GeoModelMassCalculator (gmmasscalc): fullsimlight/gmmasscalc/index.md
+            - GeoModel2GDML (gm2gdml): fullsimlight/gm2gdml/index.md
+            
+            - Plugin Examples: fullsimlight/plugins/index.md
+            - Plugin Support: fullsimlight/plugin-support/index.md
+            - ATLAS Extension: fullsimlight/atlas-extensions/index.md
     - For Developers:
-        - 'Build the Libraries and Tools': 'dev/index.md'
-        - 'Build FullSimLight': 'dev/build_fullsimlight.md'
-        - 'Install single packages': 'dev/install-single-packages.md'
-        - 'Troubleshooting': 'dev/troubleshooting.md'
-        - 'Doxygen documentation': https://cern.ch/geomodel/doxygen
-        - 'Contributing to the Documentation': 'dev/docs-contrib.md'
-        - 'Dev FAQ': 'dev/dev-faq.md'
-    - FAQ: 'faq.md'
-    - Papers & Presentations: 'papers.md'
+        - Build the Libraries and Tools: dev/index.md
+        - Build FullSimLight: dev/build_fullsimlight.md
+        - Install single packages: dev/install-single-packages.md
+        - Troubleshooting: dev/troubleshooting.md
+        - Doxygen documentation: https://cern.ch/geomodel/doxygen
+        - Contributing to the Documentation: dev/docs-contrib.md
+        - Dev FAQ: dev/dev-faq.md
+    - FAQ: faq.md
+    - Papers & Presentations: papers.md
       #   - 'Public': 'papers/public.md'
       #  - 'Internal': 'papers/internal.md'
-    - Team & History: 'about/team.md'
-    - Contacts: 'about/contacts.md'
-    - License: 'about/license.md'
+    - About: 
+        - About: about/about.md
+        - Team & History: about/team.md
+        - Contacts: about/contacts.md
+        - License: about/license.md
 
 
