@@ -30,14 +30,14 @@ theme:
     palette: 
     # Palette toggle for light mode
     - scheme: default
-      primary: purple #pink #yellow #indigo
+      primary: pink #yellow #indigo
       toggle:
         icon: material/weather-sunny 
         name: Switch to dark mode
 
     # Palette toggle for dark mode
     - scheme: slate
-      primary: purple #pink #yellow #indigo
+      primary: pink #yellow #indigo
       toggle:
         icon: material/weather-night
         name: Switch to light mode
