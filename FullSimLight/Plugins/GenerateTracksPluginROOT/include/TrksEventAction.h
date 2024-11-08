@@ -9,9 +9,9 @@
 
 struct stepData
 {
-    float x;
-    float y;
-    float z;
+    float x, y, z;       // Position
+    float px, py, pz;    // Momentum components
+    float energy;        // Kinetic energy
 };
 
 class TrksEventAction: public G4UserEventAction

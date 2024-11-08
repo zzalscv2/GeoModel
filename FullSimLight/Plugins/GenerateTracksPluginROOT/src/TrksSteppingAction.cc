@@ -30,6 +30,12 @@ void TrksSteppingAction::UserSteppingAction(const G4Step * aStep)
     tmpStepData.x = aStep->GetPostStepPoint()->GetPosition().getX();
     tmpStepData.y = aStep->GetPostStepPoint()->GetPosition().getY();
     tmpStepData.z = aStep->GetPostStepPoint()->GetPosition().getZ();
+    
+    // Add momentum and energy information
+    tmpStepData.px = aStep->GetPostStepPoint()->GetMomentum().getX();
+    tmpStepData.py = aStep->GetPostStepPoint()->GetMomentum().getY();
+    tmpStepData.pz = aStep->GetPostStepPoint()->GetMomentum().getZ();
+    tmpStepData.energy = aStep->GetPostStepPoint()->GetKineticEnergy();
 
     std::map<int, std::vector<stepData>> &trksInfoMap = TrksEventAction::trksInfoMap;
 

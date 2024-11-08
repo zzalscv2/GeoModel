@@ -44,7 +44,7 @@ G4UserSteppingAction* TracksPlugin::getSteppingAction() const
     return new TrksSteppingAction;
 }
 
-extern "C" TracksPlugin *createGenerateTracksPlugin() {
+extern "C" TracksPlugin *createGenerateTracksPluginROOT() {
     return new TracksPlugin();
 }
 

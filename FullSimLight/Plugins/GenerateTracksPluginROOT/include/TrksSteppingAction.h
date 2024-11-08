@@ -4,6 +4,8 @@
 
 #include "G4UserSteppingAction.hh"
 #include "G4Step.hh"
+#include "TH1F.h"
+#include "TH2F.h"
 
 class G4Step;
 

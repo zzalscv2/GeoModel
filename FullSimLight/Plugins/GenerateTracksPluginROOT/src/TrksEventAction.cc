@@ -3,6 +3,8 @@
 #include "G4Event.hh"
 #include "TrksRunAction.h"
 #include <string>
+#include "TH1F.h"
+#include "TH2F.h"
 
 using namespace std;
 
@@ -14,12 +16,21 @@ G4ThreadLocal std::map<int, std::vector<stepData>> TrksEventAction::trksInfoMap;
 
 //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
-TrksEventAction::TrksEventAction() {}
-TrksEventAction::~TrksEventAction() {}
+TrksEventAction::TrksEventAction() {
+    // Ensure the ROOT file is opened at the start
+    TrksROOTFactory::OpenFile("output.root");
+}
+
+TrksEventAction::~TrksEventAction() {
+    // Ensure the ROOT file is saved and closed at the end
+    TrksROOTFactory::CloseFile();
+}
 
 //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
-void TrksEventAction::BeginOfEventAction(const G4Event*) {}
+void TrksEventAction::BeginOfEventAction(const G4Event*) {
+    // This can be used to initialize event-specific data if needed
+}
 
 //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
@@ -51,13 +62,23 @@ void TrksEventAction::EndOfEventAction(const G4Event* anEvent)
         gPDGsVec.push_back(el.second);
 
     // Collect track step data
-    std::vector<float> xCoords, yCoords, zCoords;
+    std::vector<float> xCoords, yCoords, zCoords;     // Position
+    std::vector<float> pxCoords, pyCoords, pzCoords;  // Momentum components
+    std::vector<float> energies;                      // Kinetic energy
+    
     for (const auto& trkInfo : trksInfoMap) {
         const std::vector<stepData>& steps = trkInfo.second;
         for (const auto& step : steps) {
             xCoords.push_back(step.x);
             yCoords.push_back(step.y);
             zCoords.push_back(step.z);
+            pxCoords.push_back(step.px);
+            pyCoords.push_back(step.py);
+            pzCoords.push_back(step.pz);
+            energies.push_back(step.energy);
+            
+            // Fill histograms for x and px using TrksROOTFactory
+            //TrksROOTFactory::FillHistograms(step.x, step.px);
         }
     }
 
@@ -67,6 +88,10 @@ void TrksEventAction::EndOfEventAction(const G4Event* anEvent)
     if (!tree->GetBranch("x")) tree->Branch("x", &xCoords);
     if (!tree->GetBranch("y")) tree->Branch("y", &yCoords);
     if (!tree->GetBranch("z")) tree->Branch("z", &zCoords);
+    if (!tree->GetBranch("px")) tree->Branch("px", &pxCoords);
+    if (!tree->GetBranch("py")) tree->Branch("py", &pyCoords);
+    if (!tree->GetBranch("pz")) tree->Branch("pz", &pzCoords);
+    if (!tree->GetBranch("energy")) tree->Branch("energy", &energies);
 
     // Fill the tree with collected data
     tree->Fill();

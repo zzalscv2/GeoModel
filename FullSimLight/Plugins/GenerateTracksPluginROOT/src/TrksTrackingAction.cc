@@ -38,6 +38,12 @@ void TrksTrackingAction::PreUserTrackingAction(const G4Track* aTrack)
     tmpStepData.x = aTrack->GetPosition().getX();
     tmpStepData.y = aTrack->GetPosition().getY();
     tmpStepData.z = aTrack->GetPosition().getZ();
+    
+    // Add momentum and kinetic energy to the step data
+    tmpStepData.px = aTrack->GetMomentum().getX();
+    tmpStepData.py = aTrack->GetMomentum().getY();
+    tmpStepData.pz = aTrack->GetMomentum().getZ();
+    tmpStepData.energy = aTrack->GetKineticEnergy();
 
     if (trksInfoMap.find(trkNum) != trksInfoMap.end()) //track ID already in the map
     {
