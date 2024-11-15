@@ -7,3 +7,8 @@
 build
 .vscode
 install
+
+#in-source build
+CMakeFiles/
+CMakeCache.txt
+build
