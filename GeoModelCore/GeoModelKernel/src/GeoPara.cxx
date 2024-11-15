@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #include <cmath>
@@ -19,9 +19,7 @@ m_alpha (Alpha),
 m_phi (Phi)
 {}
 
-
-
-double GeoPara::volume () const
+double GeoPara::volume (int) const
 {
   return 8.0 * m_xHalfLength * m_yHalfLength * m_zHalfLength;
 }

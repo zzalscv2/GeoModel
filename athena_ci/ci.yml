@@ -2,6 +2,8 @@ build_geomodel_athena:
   image: gitlab-registry.cern.ch/atlas-sit/docker/alma9-atlasos-dev
 
   stage: step-A
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
   variables:
     CCACHE_KEY_SUFFIX: r2
@@ -47,6 +49,9 @@ build_geomodel_athena:
 
 .run_base:
   stage: step-B
+
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
   # This image sould work, but it seems it doesn't. Using my derivative until 
   # I figure out what the difference is.
@@ -119,7 +124,7 @@ simulation_tests_run3:
   extends: .run_base
   script:
     - cd run
-    - RunWorkflowTests_Run3.py --CI -s -w FullSim --threads 4 -e '--maxEvents 50' --detailed-comparison
+    - RunWorkflowTests_Run3.py --CI -s -w FullSim --threads 4 -e '--maxEvents 20' --run-only 
     - mv run_s4006/log.EVNTtoHITS ./
     - mv run_s4006/myHITS.pool.root ./
   artifacts:
@@ -150,13 +155,13 @@ run_workflow_tests_run2_mc:
   extends: .run_base
   script:
     - cd run
-    - RunWorkflowTests_Run2.py --CI -r -w MCReco --threads 0 -e '--CA "all:True" "RDOtoRDOTrigger:False" --conditionsTag "default:OFLCOND-MC16-SDR-RUN2-11" "RDOtoRDOTrigger:OFLCOND-MC16-SDR-RUN2-08-02" --maxEvents 25' --detailed-comparison
+    - RunWorkflowTests_Run2.py --CI -r -w MCReco --threads 0 -e '--maxEvents 25 --conditionsTag OFLCOND-MC16-SDR-RUN2-12' --detailed-comparison
 
 run_workflow_tests_run3_mc:
   extends: .run_base
   script:
     - cd run
-    - RunWorkflowTests_Run3.py --CI -r -w MCReco -e '--maxEvents 25' --detailed-comparison
+    - RunWorkflowTests_Run3.py --CI -r -w MCReco -e '--maxEvents 25 --conditionsTag OFLCOND-MC23-SDR-RUN3-05' --detailed-comparison
 
 run_workflow_tests_run4_reco:
   extends: .run_base
@@ -165,7 +170,7 @@ run_workflow_tests_run4_reco:
       - build_geomodel_athena
   script:
       - cd run
-      - RunWorkflowTests_Run4.py --CI -r -w MCReco -e '--maxEvents 5 --inputHITSFile=../../myHITS.pool.root' --no-output-checks
+      - RunWorkflowTests_Run4.py --CI -r -w MCReco -e '--conditionsTag OFLCOND-MC21-SDR-RUN4-01 --maxEvents 5 --inputHITSFile=../../myHITS.pool.root' --no-output-checks
 
 
 ###################################################

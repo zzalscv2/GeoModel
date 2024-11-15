@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModelKernel/GeoPrintGraphAction.h"
@@ -84,6 +84,47 @@ void GeoPrintGraphAction::handleIdentifierTag (const GeoIdentifierTag *idTag)
     indent();
     m_o << "NAME: " << idTag->getIdentifier() << "+";
   }
+}
+
+
+//    Handle GeoVSurface
+void GeoPrintGraphAction::handleVSurface (const GeoVSurface *surface) {
+  indent();
+  m_o << " Virtual Surface" << std::endl;
+  m_pendingTransformList.erase(m_pendingTransformList.begin(),m_pendingTransformList.end());
+  m_indented=false;
+}
+
+  //    Handle GeoRectSurface
+void GeoPrintGraphAction::handleRectSurface (const GeoRectSurface *surface) {
+  indent();
+  m_o << " Rectangle Surface" << std::endl;
+  m_pendingTransformList.erase(m_pendingTransformList.begin(),m_pendingTransformList.end());
+  m_indented=false;
+}
+
+  //    Handle GeoTrapezoidSurface
+void GeoPrintGraphAction::handleTrapezoidSurface (const GeoTrapezoidSurface *surface) {
+  indent();
+  m_o << " Trapezoid Surface" << std::endl;
+  m_pendingTransformList.erase(m_pendingTransformList.begin(),m_pendingTransformList.end());
+  m_indented=false;
+}
+
+  //    Handle GeoAnnulusSurface
+void GeoPrintGraphAction::handleAnnulusSurface (const GeoAnnulusSurface *surface) {
+  indent();
+  m_o << " Annulus Surface" << std::endl;
+  m_pendingTransformList.erase(m_pendingTransformList.begin(),m_pendingTransformList.end());
+  m_indented=false;
+}
+
+  //    Handle GeoDiamondSurface
+void GeoPrintGraphAction::handleDiamondSurface (const GeoDiamondSurface *surface) {
+  indent();
+  m_o << " Diamond Surface" << std::endl;
+  m_pendingTransformList.erase(m_pendingTransformList.begin(),m_pendingTransformList.end());
+  m_indented=false;
 }
 
 void GeoPrintGraphAction::setNotification (Type type, bool state)

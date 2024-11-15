@@ -18,6 +18,7 @@
 + DetectorDescription/GeoModel/GeoModelSvc
 + DetectorDescription/GeoModel/GeoModelUtilities
 + DetectorDescription/GeoModel/GeoSpecialShapes
++ DetectorDescription/GeoModel/DumpGeo
 + DetectorDescription/IdDictDetDescrCnv
 + DetectorDescription/ReadoutGeometryBase
 + ForwardDetectors/AFP/AFP_GeoModel
@@ -44,6 +45,7 @@
 + InnerDetector/InDetDetDescr/InDetTrackingGeometry
 + InnerDetector/InDetDetDescr/PixelGeoModel
 + InnerDetector/InDetDetDescr/PixelGeoModelXml
++ InnerDetector/InDetDetDescr/PixelReadoutDefinitions
 + InnerDetector/InDetDetDescr/PixelReadoutGeometry
 + InnerDetector/InDetDetDescr/SCT_GeoModel
 + InnerDetector/InDetDetDescr/SCT_ReadoutGeometry
@@ -76,10 +78,6 @@
 + LArCalorimeter/LArGeoModel/LArGeoCode
 + LArCalorimeter/LArGeoModel/LArGeoEndcap
 + LArCalorimeter/LArGeoModel/LArGeoFcal
-+ LArCalorimeter/LArGeoModel/LArGeoH62002Algs
-+ LArCalorimeter/LArGeoModel/LArGeoH62003Algs
-+ LArCalorimeter/LArGeoModel/LArGeoH62004Algs
-+ LArCalorimeter/LArGeoModel/LArGeoH6Cryostats
 + LArCalorimeter/LArGeoModel/LArGeoHec
 + LArCalorimeter/LArGeoModel/LArGeoRAL
 + LArCalorimeter/LArGeoModel/LArGeoTBBarrel
@@ -88,7 +86,6 @@
 + LArCalorimeter/LArGeoModel/LArReadoutGeometry
 + LArCalorimeter/LArROD
 + LArCalorimeter/LArTrackingGeometry
-+ MuonSpectrometer/Amdcsimrec/AmdcAth
 + MuonSpectrometer/MuonAlignment/MuonAlignmentData
 + MuonSpectrometer/MuonCablings/CSCcabling
 + MuonSpectrometer/MuonCnv/MuonEventTPCnv
@@ -103,8 +100,8 @@
 + MuonSpectrometer/MuonDetDescr/MuonTrackingGeometry
 + MuonSpectrometer/MuonDigitization/RPC_Digitization
 + MuonSpectrometer/MuonDigitization/TGC_Digitization
-+ MuonSpectrometer/MuonGeoModel
-+ MuonSpectrometer/MuonGeoModelTest
++ MuonSpectrometer/MuonDetDescr/MuonGeoModel
++ MuonSpectrometer/MuonDetDescr/MuonGeoModelTest
 + MuonSpectrometer/MuonPhaseII/MuonDetDescr/MuonGeoModelR4
 + MuonSpectrometer/MuonPhaseII/MuonDetDescr/MuonGeoModelTestR4
 + MuonSpectrometer/MuonPhaseII/MuonDetDescr/MuonReadoutGeometryR4
@@ -115,6 +112,7 @@
 + Simulation/G4Utilities/Geo2G4
 + Simulation/G4Utilities/GeoMaterial2G4
 + Simulation/ISF/ISF_FastCaloSim/ISF_FastCaloSimParametrization
++ Simulation/AtlasGeant4
 + TileCalorimeter/TileConditions
 + TileCalorimeter/TileDetDescr
 + TileCalorimeter/TileFastCaloSim
@@ -133,14 +131,3 @@
 + Tracking/TrkDetDescr/TrkDetDescrGeoModelCnv
 + Tracking/TrkDetDescr/TrkDetElementBase
 + Trigger/TrigAlgorithms/TrigL2MuonSA
-+ graphics/GeometryJiveXML
-+ graphics/VP1/VP1Base
-+ graphics/VP1/VP1Systems/VP1AODSystems
-+ graphics/VP1/VP1Systems/VP1CaloSystems
-+ graphics/VP1/VP1Systems/VP1GeometrySystems
-+ graphics/VP1/VP1Systems/VP1GuideLineSystems
-+ graphics/VP1/VP1Systems/VP1PRDSystems
-+ graphics/VP1/VP1Systems/VP1RawDataSystems
-+ graphics/VP1/VP1Systems/VP1TrackSystems
-+ graphics/VP1/VP1Systems/VP1TrackingGeometrySystems
-+ graphics/VP1/VP1Utils

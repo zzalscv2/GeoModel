@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef GEOMODELKERNEL_GEOMETRYMAP_H
@@ -25,7 +25,7 @@ class GeometryMap {
   
   // Create the map; this will maintain a list of all volumes matching
   // the expressions under the given physical volume.
-  void finalize(PVConstLink pv);
+  void finalize(const PVConstLink& pv);
 
   
   // For iteration:

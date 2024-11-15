@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 /*
@@ -16,6 +16,24 @@
 #include "GeoModelKernel/GeoMaterial.h"
 #include "GeoModelKernel/GeoBox.h"
 #include "GeoModelKernel/GeoTube.h"
+#include "GeoModelKernel/GeoCons.h"
+#include "GeoModelKernel/GeoPara.h"
+#include "GeoModelKernel/GeoTrap.h"
+#include "GeoModelKernel/GeoTrd.h"
+#include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoTorus.h"
+#include "GeoModelKernel/GeoTwistedTrap.h"
+#include "GeoModelKernel/GeoSimplePolygonBrep.h"
+#include "GeoModelKernel/GeoGenericTrap.h"
+#include "GeoModelKernel/GeoPcon.h"
+#include "GeoModelKernel/GeoPgon.h"
+#include "GeoModelKernel/GeoUnidentifiedShape.h"
+
+#include "GeoModelKernel/GeoShapeShift.h"
+#include "GeoModelKernel/GeoShapeIntersection.h"
+#include "GeoModelKernel/GeoShapeSubtraction.h"
+#include "GeoModelKernel/GeoShapeUnion.h"
+
 #include "GeoModelKernel/GeoLogVol.h"
 #include "GeoModelKernel/GeoNameTag.h"
 #include "GeoModelKernel/GeoPhysVol.h"
@@ -35,6 +53,9 @@
 #include "GeoModelDBManager/GMDBManager.h"
 
 #include "GeoModelWrite/WriteGeoModel.h"
+
+#include "GeoModelKernel/throwExcept.h"
+
 
 // Units
 #include "GeoModelKernel/Units.h"
@@ -149,9 +170,7 @@ int main(int argc, char *argv[])
     std::string keyStr = "HelloToy-AXF-" + std::to_string(i+1);
     publisher->publishNode<GeoAlignableTransform*,std::string>(xform, keyStr);
     
-    std::cout << "step1 - FPV, key: " << keyInt 
-              << " - xf: "; 
-    GeoUtilFunctions::printTrf(ringPhys->getAbsoluteTransform());
+    std::cout << "step1 - FPV, key: " << keyInt << std::endl;
 
   }
 
@@ -168,6 +187,7 @@ int main(int argc, char *argv[])
   //--------------------------------------//
 
   GeoBox       *sPass = new GeoBox(5.0*SYSTEM_OF_UNITS::cm, 30*SYSTEM_OF_UNITS::cm, 30*SYSTEM_OF_UNITS::cm);
+  // GeoTube       *sPass = new GeoTube(5.0*SYSTEM_OF_UNITS::cm, 10*SYSTEM_OF_UNITS::cm, 30*SYSTEM_OF_UNITS::cm);
   GeoLogVol    *lPass = new GeoLogVol("Passive", sPass, steel);
   GeoPhysVol   *pPass = new GeoPhysVol(lPass);
 
@@ -204,9 +224,267 @@ int main(int argc, char *argv[])
 
 
 
-   //------------------------------------------------------------------------------------//
-   // Writing the geometry to file
-   //------------------------------------------------------------------------------------//
+  // === Add single test instances for all shapes ===
+
+  // Add a test GeoBox shape
+  GeoBox *sBox = new GeoBox(5.0 * SYSTEM_OF_UNITS::cm, 30 * SYSTEM_OF_UNITS::cm, 30 * SYSTEM_OF_UNITS::cm);
+  GeoLogVol *lBox = new GeoLogVol("box", sBox, steel);
+  GeoPhysVol *pBox = new GeoPhysVol(lBox);
+  GeoNameTag *nBox = new GeoNameTag("Shape-Box");
+  toyPhys->add(nBox);
+  toyPhys->add(pBox);
+
+  // Add a test GeoTube shape
+  GeoTube *sTube = new GeoTube(5.0 * SYSTEM_OF_UNITS::cm, 10 * SYSTEM_OF_UNITS::cm, 30 * SYSTEM_OF_UNITS::cm);
+  GeoLogVol *lTube = new GeoLogVol("tube", sTube, steel);
+  GeoPhysVol *pTube = new GeoPhysVol(lTube);
+  GeoNameTag *nTube = new GeoNameTag("Shape-Tube");
+  toyPhys->add(nTube);
+  toyPhys->add(pTube);
+
+  // Add a test GeoPcon shape
+  GeoPcon *sPcon = new GeoPcon(0, 360 * SYSTEM_OF_UNITS::deg);
+  sPcon->addPlane(1 * SYSTEM_OF_UNITS::m, 1, 5);
+  sPcon->addPlane(2 * SYSTEM_OF_UNITS::m, 2, 3);
+  GeoLogVol *lPcon = new GeoLogVol("pcon", sPcon, steel);
+  GeoPhysVol *pPcon = new GeoPhysVol(lPcon);
+  GeoNameTag *nPcon = new GeoNameTag("Shape-Pcon");
+  toyPhys->add(nPcon);
+  toyPhys->add(pPcon);
+
+  // Add a test GeoCons shape
+  double rMin1 = 1 * SYSTEM_OF_UNITS::m;
+  double rMin2 = 1.5 * SYSTEM_OF_UNITS::m;
+  double rMax1 = 3 * SYSTEM_OF_UNITS::m;
+  double rMax2 = 3.5 * SYSTEM_OF_UNITS::m;
+  double zmin = 1 * SYSTEM_OF_UNITS::m;
+  double zmax = 10 * SYSTEM_OF_UNITS::m;
+  double dZnew = 0.5 * (zmax - zmin);
+  GeoCons *sCons = new GeoCons(rMin1, rMin2,
+                               rMax1, rMax2,
+                               dZnew,
+                               0 * SYSTEM_OF_UNITS::deg, 360 * SYSTEM_OF_UNITS::deg);
+  GeoLogVol *lCons = new GeoLogVol("cons", sCons, steel);
+  GeoPhysVol *pCons = new GeoPhysVol(lCons);
+  GeoNameTag *nCons = new GeoNameTag("Shape-Cons");
+  toyPhys->add(nCons);
+  toyPhys->add(pCons);
+
+  // Add a test GeoPara shape
+  double Rmax = 335. * SYSTEM_OF_UNITS::mm;
+  double bepo_Beta = 4.668 * SYSTEM_OF_UNITS::degree; 
+  double Zall = (912. / 2.) * SYSTEM_OF_UNITS::mm;
+  double Xall = (171. / 2.) * SYSTEM_OF_UNITS::mm;
+  double Yall = (300. / 2.) * SYSTEM_OF_UNITS::mm;
+  double Rmax_1 = Rmax - 2. * Zall * tan(bepo_Beta);
+  GeoPara *sPara = new GeoPara(Zall, Yall, Xall, 0 * SYSTEM_OF_UNITS::degree, bepo_Beta, 0. * SYSTEM_OF_UNITS::degree);
+  GeoLogVol *lPara = new GeoLogVol("para", sPara, steel);
+  GeoPhysVol *pPara = new GeoPhysVol(lPara);
+  GeoNameTag *nPara = new GeoNameTag("Shape-Para");
+  toyPhys->add(nPara);
+  toyPhys->add(pPara);
+
+  // Add a test GeoPara shape
+  GeoPgon *sPgon = new GeoPgon(0., 360 * SYSTEM_OF_UNITS::degree, 6);
+  sPgon->addPlane(2 * SYSTEM_OF_UNITS::m, 0.2*SYSTEM_OF_UNITS::m, 0.5 * SYSTEM_OF_UNITS::m);
+  sPgon->addPlane(3 * SYSTEM_OF_UNITS::m, 0, 0.5 * SYSTEM_OF_UNITS::m);
+  GeoLogVol *lPgon = new GeoLogVol("pgon", sPgon, steel);
+  GeoPhysVol *pPgon = new GeoPhysVol(lPgon);
+  GeoNameTag *nPgon = new GeoNameTag("Shape-Pgon");
+  toyPhys->add(nPgon);
+  toyPhys->add(pPgon);
+
+  // Add a test GeoTrap shape
+  double length = 5 * SYSTEM_OF_UNITS::m;
+  double halflength = 0.5 * length;
+  double rmax = 2 * SYSTEM_OF_UNITS::m;
+  double rmin = 1 * SYSTEM_OF_UNITS::m;
+  double phiWidth = 30 * SYSTEM_OF_UNITS::degree;
+  double thickness = 0.5 * (rmax - rmin);
+  double averad = 0.5 * (rmin + rmax);
+  double w1 = 0.5 * phiWidth * rmin / averad;
+  double w2 = 0.5 * phiWidth * rmax / averad;
+  GeoTrap *sTrap = new GeoTrap(halflength, 0, 0, thickness, w1, w2, 0, thickness, w1, w2, 0);
+  GeoLogVol *lTrap = new GeoLogVol("trap", sTrap, steel);
+  GeoPhysVol *pTrap = new GeoPhysVol(lTrap);
+  GeoNameTag *nTrap = new GeoNameTag("Shape-Trap");
+  toyPhys->add(nTrap);
+  toyPhys->add(pTrap);
+  
+  // Add a test GeoTrd shape
+  GeoTrd *sTrd = new GeoTrd(2*SYSTEM_OF_UNITS::m, 2*SYSTEM_OF_UNITS::m, 1*SYSTEM_OF_UNITS::m, 1*SYSTEM_OF_UNITS::m, 1*SYSTEM_OF_UNITS::m);
+  GeoLogVol *lTrd = new GeoLogVol("trd", sTrd, steel);
+  GeoPhysVol *pTrd = new GeoPhysVol(lTrd);
+  GeoNameTag *nTrd = new GeoNameTag("Shape-Trd");
+  toyPhys->add(nTrd);
+  toyPhys->add(pTrd);
+
+  // Add a test GeoTubs shape
+  GeoTubs *sTubs = new GeoTubs(1 * SYSTEM_OF_UNITS::m, 2 * SYSTEM_OF_UNITS::m, 4 * SYSTEM_OF_UNITS::m, 0 * SYSTEM_OF_UNITS::degree, 270 * SYSTEM_OF_UNITS::degree);
+  GeoLogVol *lTubs = new GeoLogVol("tubs", sTubs, steel);
+  GeoPhysVol *pTubs = new GeoPhysVol(lTubs);
+  GeoNameTag *nTubs = new GeoNameTag("Shape-Tubs");
+  toyPhys->add(nTubs);
+  toyPhys->add(pTubs);
+
+  // Add a test GeoTwistedTrap shape
+  double tw_PhiTwist = 30 * SYSTEM_OF_UNITS::deg; // twist angle
+  double tw_Dz = 5 * SYSTEM_OF_UNITS::m;          // half z length
+  double tw_Theta = 30 * SYSTEM_OF_UNITS::deg;    // direction between end planes
+  double tw_Phi = 30 * SYSTEM_OF_UNITS::deg;      // defined by polar and azim. angles
+  double tw_Dy1 = 1 * SYSTEM_OF_UNITS::m;         // half y length at -pDz
+  double tw_Dx1 = 1 * SYSTEM_OF_UNITS::m;         // half x length at -pDz,-pDy
+  double tw_Dx2 = 1 * SYSTEM_OF_UNITS::m;         // half x length at -pDz,+pDy
+  double tw_Dy2 = 1 * SYSTEM_OF_UNITS::m;         // half y length at +pDz
+  double tw_Dx3 = 1 * SYSTEM_OF_UNITS::m;         // half x length at +pDz,-pDy
+  double tw_Dx4 = 1 * SYSTEM_OF_UNITS::m;         // half x length at +pDz,+pDy
+  double tw_Alph = 30 * SYSTEM_OF_UNITS::deg;     // tilt angle
+  GeoTwistedTrap *sTwist = new GeoTwistedTrap(tw_PhiTwist, tw_Dz, tw_Theta, tw_Phi,
+                                              tw_Dy1, tw_Dx1, tw_Dx2, tw_Dy2, tw_Dx3, tw_Dx4, tw_Alph);
+  GeoLogVol *lTwist = new GeoLogVol("twistedtrap", sTwist, steel);
+  GeoPhysVol *pTwist = new GeoPhysVol(lTwist);
+  GeoNameTag *nTwist = new GeoNameTag("Shape-TwistedTrap");
+  toyPhys->add(nTwist);
+  toyPhys->add(pTwist);
+
+  // Add a test GeoSimplePolygonBrep shape
+   const double DZ = 1 * SYSTEM_OF_UNITS::m;
+   const double xV1 = 1.5 * SYSTEM_OF_UNITS::m;
+   const double yV1 = 1.5 * SYSTEM_OF_UNITS::m;
+   const double xV2 = 3 * SYSTEM_OF_UNITS::m;
+   const double yV2 = 3 * SYSTEM_OF_UNITS::m;
+   const double xV3 = 4 * SYSTEM_OF_UNITS::m;
+   const double yV3 = 4 * SYSTEM_OF_UNITS::m;
+   GeoSimplePolygonBrep* sSimplePolygonBrep = new GeoSimplePolygonBrep(DZ);
+   sSimplePolygonBrep->addVertex(xV1, yV1);
+   sSimplePolygonBrep->addVertex(xV2, yV2);
+   sSimplePolygonBrep->addVertex(xV3, yV3);
+   if (!sSimplePolygonBrep->isValid())
+    {
+        THROW_EXCEPTION("ERROR! GeoSimplePolygonBrep shape is not valid!!");
+    }
+  GeoLogVol *lSimplePolygonBrep = new GeoLogVol("SimplePolygonBrep", sSimplePolygonBrep, steel);
+  GeoPhysVol *pSimplePolygonBrep = new GeoPhysVol(lSimplePolygonBrep);
+  GeoNameTag *nSimplePolygonBrep = new GeoNameTag("Shape-SimplePolygonBrep");
+  toyPhys->add(nSimplePolygonBrep);
+  toyPhys->add(pSimplePolygonBrep);
+
+  // Add a test *shared* GeoSimplePolygonBrep shape
+  GeoLogVol *lSimplePolygonBrep2 = new GeoLogVol("SimplePolygonBrepShared", sSimplePolygonBrep, steel);
+  GeoPhysVol *pSimplePolygonBrep2 = new GeoPhysVol(lSimplePolygonBrep2);
+  GeoNameTag *nSimplePolygonBrep2 = new GeoNameTag("Shape-SimplePolygonBrepShared");
+  toyPhys->add(nSimplePolygonBrep2);
+  toyPhys->add(pSimplePolygonBrep2);
+
+  // Add a test GeoShift boolean shape:
+  // a shift of a box
+  GeoShapeShift* sShift = new GeoShapeShift(sPass, GeoTrf::TranslateZ3D(50*SYSTEM_OF_UNITS::cm));
+  GeoLogVol *lShift = new GeoLogVol("Shift", sShift, steel);
+  GeoPhysVol *pShift = new GeoPhysVol(lShift);
+  GeoNameTag *nShift = new GeoNameTag("Shape-Shift");
+  toyPhys->add(nShift);
+  toyPhys->add(pShift);
+
+  // Add a test GeoIntersection boolean shape
+  GeoShapeIntersection* sIntersection = new GeoShapeIntersection(sPass, sIPass);
+  GeoLogVol *lIntersection = new GeoLogVol("Intersection", sIntersection, steel);
+  GeoPhysVol *pIntersection = new GeoPhysVol(lIntersection);
+  GeoNameTag *nIntersection = new GeoNameTag("Shape-Intersection");
+  toyPhys->add(nIntersection);
+  toyPhys->add(pIntersection);
+
+// Add a test GeoSubtraction boolean shape
+  GeoShapeSubtraction* sSubtraction = new GeoShapeSubtraction(sPass, sIPass);
+  GeoLogVol *lSubtraction = new GeoLogVol("Subtraction", sSubtraction, steel);
+  GeoPhysVol *pSubtraction = new GeoPhysVol(lSubtraction);
+  GeoNameTag *nSubtraction = new GeoNameTag("Shape-Subtraction");
+  toyPhys->add(nSubtraction);
+  toyPhys->add(pSubtraction);
+
+// Add a test GeoSubtraction boolean shape
+  GeoShapeUnion* sUnion = new GeoShapeUnion(sPass, sIPass);
+  GeoLogVol *lUnion = new GeoLogVol("Union", sUnion, steel);
+  GeoPhysVol *pUnion = new GeoPhysVol(lUnion);
+  GeoNameTag *nUnion = new GeoNameTag("Shape-Union");
+  toyPhys->add(nUnion);
+  toyPhys->add(pUnion);
+
+
+// Add a test chain GeoShift operator shape:
+// a shift of a shift of a box
+  GeoShapeShift* sShift2 = new GeoShapeShift(sShift, GeoTrf::TranslateZ3D(50*SYSTEM_OF_UNITS::cm));
+  GeoLogVol *lShift2 = new GeoLogVol("Shift2", sShift2, steel);
+  GeoPhysVol *pShift2 = new GeoPhysVol(lShift2);
+  GeoNameTag *nShift2 = new GeoNameTag("Shape-Shift-2");
+  toyPhys->add(nShift2);
+  toyPhys->add(pShift2);
+
+// Add a test chain & mixed GeoShift boolean shape:
+// a shift of a union of two boxes
+  GeoShapeShift* sShiftUnion = new GeoShapeShift(sUnion, GeoTrf::TranslateZ3D(50*SYSTEM_OF_UNITS::cm));
+  GeoLogVol *lShiftUnion = new GeoLogVol("Shift-Union", sShiftUnion, steel);
+  GeoPhysVol *pShiftUnion = new GeoPhysVol(lShiftUnion);
+  GeoNameTag *nShiftUnion = new GeoNameTag("Shape-Shift-Union");
+  toyPhys->add(nShiftUnion);
+  toyPhys->add(pShiftUnion);
+
+// Add a test chain & mixed GeoShift boolean shape:
+// a shift of a union of a subtraction of two boxes and an intersection of two boxes
+  GeoShapeUnion* sUnionSubInt = new GeoShapeUnion(sSubtraction, sIntersection);
+  GeoShapeShift* sShiftUnionSubInt = new GeoShapeShift(sUnionSubInt, GeoTrf::TranslateZ3D(50*SYSTEM_OF_UNITS::cm));
+  GeoLogVol *lShiftUnionSubInt = new GeoLogVol("Shift-Union-Subtraction-Intersection", sShiftUnionSubInt, steel);
+  GeoPhysVol *pShiftUnionSubInt = new GeoPhysVol(lShiftUnionSubInt);
+  GeoNameTag *nShiftUnionSubInt = new GeoNameTag("Shape-Shift-Union-Subtraction_Intersection");
+  toyPhys->add(nShiftUnionSubInt);
+  toyPhys->add(pShiftUnionSubInt);
+
+
+
+  // Add a test "UnidentifiedShape" shape node
+  const std::string shapeUnidName = "LArCustomShape";
+  const std::string shapeUnidAscii = "LAr::Example";
+  GeoUnidentifiedShape* sUnidentifiedShape = new GeoUnidentifiedShape(shapeUnidName, shapeUnidAscii);
+  const GeoLogVol* lUnidentifiedShape = new GeoLogVol("UnidentifiedShape", sUnidentifiedShape, steel);
+  GeoPhysVol *pUnidentifiedShape = new GeoPhysVol(lUnidentifiedShape);
+  GeoNameTag *nUnidentifiedShape = new GeoNameTag("UnidentifiedShape");
+  toyPhys->add(nUnidentifiedShape);
+  toyPhys->add(pUnidentifiedShape);
+
+
+  // Add a test "Torus" shape node
+  const GeoTorus* sTorus = new GeoTorus(2*SYSTEM_OF_UNITS::m, 1*SYSTEM_OF_UNITS::m, 10*SYSTEM_OF_UNITS::m, 0*SYSTEM_OF_UNITS::rad, 4.5*SYSTEM_OF_UNITS::rad);
+  const GeoLogVol* lTorus = new GeoLogVol("Torus", sTorus, steel);
+  GeoPhysVol* pTorus = new GeoPhysVol(lTorus);
+  GeoNameTag* nTorus = new GeoNameTag("Shape-Torus");
+  toyPhys->add(nTorus);
+  toyPhys->add(pTorus);
+
+  // Add a test GeoGenericTrap shape
+  const double gt_Zlength = 1 * SYSTEM_OF_UNITS::m;
+  const double gt_xV1 = 1.5 * SYSTEM_OF_UNITS::m;
+  const double gt_yV1 = 1.5 * SYSTEM_OF_UNITS::m;
+  const double gt_xV2 = 3 * SYSTEM_OF_UNITS::m;
+  const double gt_yV2 = 3 * SYSTEM_OF_UNITS::m;
+  const double gt_xV3 = 4 * SYSTEM_OF_UNITS::m;
+  const double gt_yV3 = 4 * SYSTEM_OF_UNITS::m;
+  GeoGenericTrapVertices gt_Vertices;
+  gt_Vertices.push_back(GeoTwoVector(gt_xV1, gt_yV1));
+  gt_Vertices.push_back(GeoTwoVector(gt_xV2, gt_yV2));
+  gt_Vertices.push_back(GeoTwoVector(gt_xV3, gt_yV3));
+  GeoGenericTrap *sGenericTrap = new GeoGenericTrap(gt_Zlength, gt_Vertices);
+  // if (!sGenericTrap->isValid())
+  // {
+  //   THROW_EXCEPTION("ERROR! GeoGenericTrap shape is not valid!!");
+  // }
+  GeoLogVol *lGenericTrap = new GeoLogVol("GeoGenericTrap", sGenericTrap, steel);
+  GeoPhysVol *pGenericTrap = new GeoPhysVol(lGenericTrap);
+  GeoNameTag *nGenericTrap = new GeoNameTag("Shape-GenericTrap");
+  toyPhys->add(nGenericTrap);
+  toyPhys->add(pGenericTrap);
+
+  //------------------------------------------------------------------------------------//
+  // Writing the geometry to file
+  //------------------------------------------------------------------------------------//
   std::string path = "geometry.db";
 
   // check if DB file exists. If yes, delete it.

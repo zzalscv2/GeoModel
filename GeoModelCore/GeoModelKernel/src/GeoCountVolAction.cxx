@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModelKernel/GeoCountVolAction.h"
@@ -31,6 +31,13 @@ void GeoCountVolAction::handleFullPhysVol (const GeoFullPhysVol *)
   if (getPath ()->getLength () > 1)
     m_count++;
 }
+
+void GeoCountVolAction::handleVSurface (const GeoVSurface *)
+{
+  // Virtual Surface is always child of Physical Volume  
+  m_count++;
+}
+
 
 void GeoCountVolAction::handleSerialTransformer (const GeoSerialTransformer  *st)
 {

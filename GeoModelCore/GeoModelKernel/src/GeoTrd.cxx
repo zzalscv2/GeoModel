@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModelKernel/GeoTrd.h"
@@ -16,8 +16,7 @@ GeoTrd::GeoTrd (double XHalfLength1, double XHalfLength2, double YHalfLength1, d
   , m_zHalfLength (ZHalfLength)
 {}
 
-
-double GeoTrd::volume () const
+double GeoTrd::volume (int) const
 {
   double fDz = m_zHalfLength;
   double fDy1 = m_yHalfLength1;

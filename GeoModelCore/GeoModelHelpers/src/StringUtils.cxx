@@ -2,7 +2,7 @@
   Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 #include "GeoModelHelpers/StringUtils.h"
-#include "GeoModelHelpers/throwExcept.h"
+#include "GeoModelKernel/throwExcept.h"
 #include <limits>
 #include <array>
 #include <functional>
@@ -45,13 +45,20 @@ namespace GeoStrUtils {
         std::string str{inStr};
 
         while (str.find("${") != std::string::npos) {
-            std::string varName = str.substr(str.find("${") + 2, str.find("}") - str.find("${") - 2);
+            std::string varName = str.substr(str.find("${") + 2, str.find('}') - str.find("${") - 2);
             std::string envVar{std::getenv(varName.data()) ? std::getenv(varName.data()) : ""};
-            str = replaceExpInString(str, str.substr(str.find("${"), str.find("}") - str.find("${") + 1), envVar);
+            str = replaceExpInString(str, str.substr(str.find("${"), str.find('}') - str.find("${") + 1), envVar);
         }
         return str;
     }
-   
+
+    std::string getEnvVar(const std::string_view key)
+    {
+        std::string keyStr{key};
+        char *val = std::getenv(keyStr.c_str());
+        return val == NULL ? std::string{} : std::string(val);
+    }
+
    std::vector<std::string> tokenize(const std::string& str,
                                       std::string_view delimiters) {
                                     
@@ -135,5 +142,23 @@ namespace GeoStrUtils {
         double result{std::numeric_limits<double>::max()};
         convertToNumber(str, result);
         return result;
+    }
+
+    std::string to_string_with_precision(const double a_value, const unsigned n)
+    {
+        std::ostringstream out;
+        out.precision(n);
+        out << std::fixed << a_value;
+        return out.str();
+    }
+
+    void printStdVectorStrings(const std::vector<std::string>& vec)
+    {
+        for (const auto &str : vec)
+        {
+            std::cout << str << " ";
+        }
+        std::cout << std::endl;
+        return;
     }
 }

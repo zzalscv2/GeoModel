@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef GEOMODELKERNEL_GEOTORUS_H
@@ -13,7 +13,7 @@ class GeoTorus : public GeoShape {
   GeoTorus (double Rmin, double Rmax, double Rtor, double SPhi, double DPhi);
 
   //    Returns the volume of the shape, for mass inventory.
-  virtual double volume () const;
+  virtual double volume (int npoints = 0) const;
 
   //    Returns the bonding box of the shape.
   virtual void extent (double& xmin, double& ymin, double& zmin,
@@ -30,6 +30,11 @@ class GeoTorus : public GeoShape {
   //    Returns the TORUS shape type, as a coded integer.
   virtual ShapeType typeID () const {
      return getClassTypeID();
+  }
+
+  //    Returns false as TORUS is not a polyhedron.
+  virtual bool isPolyhedron () const {
+    return false;
   }
 
   //    Executes a GeoShapeAction.
@@ -74,8 +79,6 @@ class GeoTorus : public GeoShape {
   virtual ~GeoTorus() = default;
 
  private:
-
-
   static const std::string s_classType;
   static const ShapeType s_classTypeID;
 

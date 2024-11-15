@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModelKernel/GeoFullPhysVol.h"
@@ -57,7 +57,7 @@ void GeoFullPhysVol::exec(GeoNodeAction *action) const {
 
 GeoFullPhysVol* GeoFullPhysVol::clone(bool attached) {
   GeoFullPhysVol* clone = new GeoFullPhysVol(this->getLogVol());
-  for(auto daughter : m_daughters) {
+  for(const auto& daughter : m_daughters) {
     clone->add(daughter);
   }
 

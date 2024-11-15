@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModelKernel/GeoAccessVolumeAction.h"
@@ -114,6 +114,13 @@ void GeoAccessVolumeAction::handleFullPhysVol (const GeoFullPhysVol *vol)
   //     
   m_counter++;
 }
+
+void GeoAccessVolumeAction::handleVSurface (const GeoVSurface *surface)
+{
+    m_pendingTransformList.erase (m_pendingTransformList.begin (),
+				  m_pendingTransformList.end ());
+}
+
 
 PVConstLink GeoAccessVolumeAction::getVolume () const
 {

@@ -11,7 +11,7 @@
 #include "GeoModelKernel/GeoBox.h"
 #include "GeoModelKernel/GeoLogVol.h"
 #include "GeoModelXml/GmxInterface.h"
-#include "GeoModelHelpers/throwExcept.h"
+#include "GeoModelKernel/throwExcept.h"
 
 #include <cstdlib>
 #include <sstream>
@@ -85,7 +85,8 @@ GmxUtil::GmxUtil(GmxInterface &gmxInterface):
     geoItemRegistry.enregister("shaperef",  &tagHandler.shaperef);
     geoItemRegistry.enregister("transformation",  &tagHandler.transformation);
     geoItemRegistry.enregister("transformationref",  &tagHandler.transformationref);
-
+    geoItemRegistry.enregister("shapeshift", &tagHandler.shapeshift);
+    
     tagHandler.addplane.gmxUtil=this;
 }
 

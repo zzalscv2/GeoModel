@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2022 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 // author: Riccardo.Maria.Bianchi@cern.ch, 2017
@@ -22,6 +22,10 @@
 //              Updated to use the AlignableTransform 'default position', 
 //              which does not include alignment constants
 //
+// - May 2024 - Major change: we move to the new DB schema that uses numerical data
+//              instead of strings/TEXT
+// - Jun 2024 - R.Xue  <r.xue@cern.ch><rux23@pitt.edu>
+//              Added methods to write out virtual surfaces to .db files
 
 // local includes
 #include "GeoModelWrite/WriteGeoModel.h"
@@ -56,16 +60,24 @@
 #include "GeoModelKernel/GeoTubs.h"
 #include "GeoModelKernel/GeoTwistedTrap.h"
 #include "GeoModelKernel/GeoUnidentifiedShape.h"
+#include "GeoModelKernel/GeoRectSurface.h"
+#include "GeoModelKernel/GeoTrapezoidSurface.h"
+#include "GeoModelKernel/GeoAnnulusSurface.h"
+#include "GeoModelKernel/GeoDiamondSurface.h"
+
+#include "GeoModelKernel/throwExcept.h"
+#include "GeoModelHelpers/StringUtils.h"
 
 // C++ includes
 #include <sstream>
+#include <utility>
 
 namespace GeoModelIO {
 
 // TODO: should go to an utility class
 // FIXME: should go to an utility class
-std::string joinVectorStrings(std::vector<std::string> vec,
-                              std::string sep = "") {
+std::string joinVectorStrings(const std::vector<std::string>& vec,
+                              const std::string& sep = "") {
     std::string s;
     unsigned int ii = 0;
     for (const auto& piece : vec) {
@@ -79,23 +91,7 @@ std::string joinVectorStrings(std::vector<std::string> vec,
     return s;
 }
 
-// TODO: move this to utility class/file
-void printStdVectorStrings(std::vector<std::string> vec) {
-    for (const auto& str : vec) {
-        std::cout << str << " ";
-    }
-    std::cout << std::endl;
-    return;
-}
 
-// Function to increase the precision of the conversion from double to string -
-// used in the write operation
-std::string to_string_with_precision(const double a_value, const int n = 16) {
-    std::ostringstream out;
-    out.precision(n);
-    out << std::fixed << a_value;
-    return out.str();
-}
 
 /// Get next child position available, given the parent type, id and copy number
 unsigned int WriteGeoModel::getChildPosition(const unsigned int& parentId,
@@ -135,6 +131,22 @@ unsigned int WriteGeoModel::setVolumeCopyNumber(const unsigned int& volId,
     return m_volumeCopiesMap[key];
 }
 
+unsigned int WriteGeoModel::setSurfaceCopyNumber(const unsigned int& VSurfaceId,
+                                                 const std::string& surfType) {
+    const unsigned int tableId = getIdFromNodeType(surfType); // deal with DBManager
+    std::string key =
+        std::to_string(tableId) + ":" + std::to_string(VSurfaceId);  // INT
+
+    std::unordered_map<std::string, unsigned int>::iterator it =
+        m_surfaceCopiesMap.find(key);
+    if (it == m_surfaceCopiesMap.end()) {
+        m_surfaceCopiesMap[key] = 1;    // if not found, copy number is 1
+    } else {
+        ++m_surfaceCopiesMap[key];      // if found, copy number increase by 1
+    }
+    return m_surfaceCopiesMap[key];
+}
+
 unsigned int WriteGeoModel::getLatestParentCopyNumber(
     const unsigned int& parentId, const std::string& parentType) {
     const unsigned int tableId = getIdFromNodeType(parentType);
@@ -159,20 +171,77 @@ void WriteGeoModel::handleFullPhysVol(const GeoFullPhysVol* vol) {
     handleVPhysVolObjects(vol);
 }
 
+//------------------------------------------------------------------------
+
+void WriteGeoModel::handleVSurface(const GeoVSurface* surf) {
+    handleVSurfaceObjects(surf);
+}
+
+void WriteGeoModel::handleVSurfaceObjects(const GeoVSurface* surf) {
+    if (m_loglevel >= 3) {
+        std::cout << "WriteGeoModel::handleVSurfaceObjects() -- visiting... "
+                  << surf << std::endl;
+    }
+
+    std::string address = getAddressStringFromPointer(surf);
+    unsigned int surfShapeId;
+    std::string surfShapeType;    
+    unsigned int VSurfaceId;
+    std::string surfTypeStr = "GeoVSurface";
+    GeoNodePath* path = getPath();
+    unsigned int len = path->getLength() + 1; // VS must have parent node and must not have child node, and is never added to GeoNodePath
+    const GeoVPhysVol* upperVol = nullptr;
+    upperVol = path->getItem(len - 2);        // VS definitely has NodePath lenghth larger than 1
+
+    /*
+     * VSurface features:
+     * - 1 parent VPhysVol (definitely) // add at ChildPosition member function
+     * - 1 Shape
+     */
+     
+    unsigned int parentId = 0;
+    const GeoVPhysVol* parentNode = upperVol;
+    std::string parentAddress = getAddressStringFromPointer(parentNode);
+    parentId = getStoredIdFromAddress(parentAddress);
+    
+    if (!isAddressStored(address)) {   // The VSurface is new, needs to store
+        const GeoVSurfaceShape* surf_shape = surf->getShape();
+        surfShapeId = storeSurfaceShape(surf_shape);                    // surfShapeId is given by the size of container named "&m_(shape)_surface"
+        surfShapeType = surf_shape->type();
+        VSurfaceId = storeVSurface(surf, surfShapeId, surfShapeType);   // VSurfaceId is given by the size of container named "&m_VSurface"
+
+    } else {
+        VSurfaceId = getStoredIdFromAddress(address);
+    }    
+    const unsigned int surfCopyN = setSurfaceCopyNumber(VSurfaceId, surfTypeStr);
+   
+   // store the parent-child relationship in the DB
+    std::string parentType = getGeoTypeFromVPhysVol(parentNode);
+    
+    // get the copy number of the parent
+    // virtual surfaces always have PV as parents
+    const unsigned int parentCopyN = getLatestParentCopyNumber(parentId, parentType);
+    storeChildPosition(parentId, parentType, VSurfaceId, parentCopyN,
+                       getChildPosition(parentId, parentType, parentCopyN),
+                       surfTypeStr, surfCopyN);   
+}
+
+//------------------------------------------------------------------------
+
 void WriteGeoModel::handleVPhysVolObjects(const GeoVPhysVol* vol) {
-    if (m_loglevel >= 2) {
+    if (m_loglevel >= 3) {
         std::cout << "WriteGeoModel::handleVPhysVolObjects() -- visiting... "
                   << vol << std::endl;
     }
     // get the address string for the current volume
     std::string address = getAddressStringFromPointer(vol);
-
     // variables used to persistify the object
     unsigned int physId;
 
     // check the volume position in the geometry tree
     GeoNodePath* path = getPath();
     unsigned int len = path->getLength();
+
     //    const GeoVPhysVol* tailVol = path->getTail();
     //    const GeoVPhysVol* headVol = path->getHead();
     const GeoVPhysVol* upperVol = nullptr;
@@ -182,9 +251,6 @@ void WriteGeoModel::handleVPhysVolObjects(const GeoVPhysVol* vol) {
                        // when visiting a VPhysVol node
     else
         upperVol = path->getItem(len - 1);  // ROOT volume
-    // JFB Commented out: qDebug() << "path: " << path << " - length: " << len
-    // << " - upper vol: " << upperVol << " - tail vol: " << tailVol << " - head
-    // vol: " << headVol; 	std::cout << "path: " << path << std::endl;
 
     // this below is performed until the root volume is found, then "length" is
     // not used anymore, because not updated when recursively visiting children
@@ -312,13 +378,13 @@ void WriteGeoModel::handleVPhysVolObjects(const GeoVPhysVol* vol) {
         matId = storeMaterial(mat);
 
         // store/get the Shape object into/from the DB
-        unsigned int shapeId;
-        shapeId = storeShape(shape);
+        const unsigned shapeId = storeShape(shape).second;
+        std::string_view shapeType = shape->type();
         // shapeId = storeObj(shape, shapeType, shapePars);
 
         // store/get the LogVol object into/from the DB
         unsigned int logvolId;
-        logvolId = storeObj(logVol, logName, shapeId, matId);
+        logvolId = storeObj(logVol, logName, shapeId, shapeType, matId);
 
         if (dynamic_cast<const GeoPhysVol*>(vol)) {
             const GeoPhysVol* physVol = dynamic_cast<const GeoPhysVol*>(vol);
@@ -351,7 +417,7 @@ void WriteGeoModel::handleVPhysVolObjects(const GeoVPhysVol* vol) {
     const unsigned int volCopyN = setVolumeCopyNumber(physId, volTypeStr);
 
     // debug msg
-    if (m_loglevel >= 2) {
+    if (m_loglevel >= 3) {
         std::cout << "WriteGeoModel -- physId: " << physId
                   << "- volume copy number : " << volCopyN << std::endl;
     }
@@ -366,7 +432,7 @@ void WriteGeoModel::handleVPhysVolObjects(const GeoVPhysVol* vol) {
         // get the copy number of the parent
         const unsigned int parentCopyN =
             getLatestParentCopyNumber(parentId, parentType);
-        std::string childType = getGeoTypeFromVPhysVol(vol);
+        std::string childType = getGeoTypeFromVPhysVol(vol);  // TODO: dummy variable, same as volTypeStr
         storeChildPosition(parentId, parentType, physId, parentCopyN,
                            getChildPosition(parentId, parentType, parentCopyN),
                            childType, volCopyN);
@@ -404,7 +470,7 @@ void WriteGeoModel::handleIdentifierTag(const GeoIdentifierTag* node) {
     // get the parent volume
     const std::vector<std::string> parentList = getParentNode();
     const unsigned int parentId = std::stoi(parentList[0]);
-    const std::string parentType = parentList[1];
+    const std::string& parentType = parentList[1];
     const unsigned int parentCopyN =
         getLatestParentCopyNumber(parentId, parentType);
 
@@ -439,7 +505,7 @@ void WriteGeoModel::handleSerialIdentifier(const GeoSerialIdentifier* node) {
     // get the parent volume
     const std::vector<std::string> parentList = getParentNode();
     const unsigned int parentId = std::stoi(parentList[0]);
-    const std::string parentType = parentList[1];
+    const std::string& parentType = parentList[1];
     const unsigned int parentCopyN =
         getLatestParentCopyNumber(parentId, parentType);
 
@@ -470,7 +536,7 @@ void WriteGeoModel::handleSerialDenominator(const GeoSerialDenominator* node) {
     // get the parent volume
     const std::vector<std::string> parentList = getParentNode();
     const unsigned int parentId = std::stoi(parentList[0]);
-    const std::string parentType = parentList[1];
+    const std::string& parentType = parentList[1];
     const unsigned int parentCopyN =
         getLatestParentCopyNumber(parentId, parentType);
 
@@ -494,17 +560,23 @@ void WriteGeoModel::handleSerialDenominator(const GeoSerialDenominator* node) {
 void WriteGeoModel::handleSerialTransformer(const GeoSerialTransformer* node) {
     std::string address = getAddressStringFromPointer(node);
 
-    // variables used to persistify the object
+    //============================
+    //==== variables used to persistify the object
+    // ID of the function used in the SerialTransformator 
+    // when stored in the Functions table
     unsigned int functionId;
+    // ID of the PhysVol used in the SerialTransformator 
+    // as stored in the PhysVols table
     unsigned int physvolId;
     //  unsigned int physvolTable;
     unsigned int nCopies;
     unsigned int stId;
+    //============================
 
     // get the parent volume
     const std::vector<std::string> parentList = getParentNode();
     const unsigned int parentId = std::stoi(parentList[0]);
-    const std::string parentType = parentList[1];
+    const std::string& parentType = parentList[1];
     unsigned int parentCopyN = getLatestParentCopyNumber(parentId, parentType);
 
     // check if this object has been stored already
@@ -536,30 +608,11 @@ void WriteGeoModel::handleSerialTransformer(const GeoSerialTransformer* node) {
         }
 
         /*
-         * Persistify the Function
-         */
-        TransFunctionPersistifier persistifier;
-        try {
-            persistifier.persistify(*func);
-        } catch (const std::runtime_error& error) {
-            std::cout << "GeoModelWrite -- SEVERE WARNING!! Handling "
-                         "std::runtime_error! -->"
-                      << error.what() << std::endl;
-        }
-        std::string expression = persistifier.getCodedString();
-
-        if (expression.size() == 0) {
-            std::cout
-                << "FATAL ERROR!! Function expression is empty!! Aborting...\n";
-            exit(EXIT_FAILURE);
-        }
-
-        /*
          * STORE/GET THE INNER OBJECTS IN THE DB
          */
-
-        // store/get the Function object in the DB
-        functionId = storeObj(func, expression);
+   
+        // store/get the Function's text expression in the DB
+        functionId = storeObj(func);
 
         // store/get the PhysVol volume in the DB
 
@@ -602,7 +655,7 @@ void WriteGeoModel::handleTransform(const GeoTransform* node) {
     // get the parent volume
     const std::vector<std::string> parentList = getParentNode();
     const unsigned int parentId = std::stoi(parentList[0]);
-    const std::string parentType = parentList[1];
+    const std::string& parentType = parentList[1];
 
     unsigned int parentCopyN = getLatestParentCopyNumber(parentId, parentType);
 
@@ -641,7 +694,7 @@ void WriteGeoModel::handleNameTag(const GeoNameTag* node) {
     // get the parent volume
     const std::vector<std::string> parentList = getParentNode();
     const unsigned int parentId = std::stoi(parentList[0]);
-    const std::string parentType = parentList[1];
+    const std::string& parentType = parentList[1];
     unsigned int parentCopyN = getLatestParentCopyNumber(parentId, parentType);
 
     // FIXME: TODO: add "if stored"...
@@ -698,7 +751,7 @@ std::vector<std::string> WriteGeoModel::getParentNode() {
                 parentId = getStoredIdFromAddress(parentAddress);
             } else {
                 std::cout
-                    << "The parent node of this child node seems to not having "
+                    << "The parent node of this child node seems not to having "
                        "be stored in the DB yet! [It is normal if it is the "
                        "root volume or a transformation node used for example "
                        "only in the definition of a 'GeoShapeShift' instance]"
@@ -719,31 +772,72 @@ std::vector<std::string> WriteGeoModel::getParentNode() {
 }
 
 //__________________________________________________________________
-unsigned int WriteGeoModel::storeShape(const GeoShape* shape) {
+std::pair<std::string, unsigned> WriteGeoModel::storeShape(const GeoShape* shape) {
     //  QString shapeType = QString::fromStdString(shape->type());
     std::string shapeType = shape->type();
 
     // LArCustomShape is deprecated.  Write it out as a GeoUnidentifiedShape;
     if (shapeType == "CustomShape") shapeType = "UnidentifiedShape";
 
-    // get shape parameters
-    std::string shapePars = getShapeParameters(shape);
+    const std::set<std::string> shapesNewDB{"Box", "Tube", "Cons", "Para", "Trap", "Trd", "Tubs", "Torus", "TwistedTrap", "Pcon", "Pgon", "SimplePolygonBrep", "GenericTrap", "Intersection", "Shift", "Subtraction", "Union", "UnidentifiedShape"};
 
-    // store the shape in the DB and returns the ID
-    return storeObj(shape, shapeType, shapePars);
+    // get shape parameters
+    if (shapesNewDB.count(shapeType))
+    {
+        std::pair<DBRowEntry, DBRowsList>
+            shapePair = getShapeParametersV(shape);
+        
+        DBRowEntry shapePars = shapePair.first;
+        DBRowsList shapeData = shapePair.second;
+       
+        // DEBUG MSGS
+        // std::cout << "shape: " << shapeType << std::endl;
+        // GeoModelIO::CppHelper::printStdVectorVariants(shapePars);
+        // std::cout << std::endl;
+
+        // store the shape in the DB and returns the ID
+        return storeObj(shape, shapeType, shapePars, shapeData);
+
+    }
+    else
+    {
+        std::cout << "\nWARNING! The shape '" << shapeType
+                  << "' has not been ported to the new DB schema yet, so the old schema will be used to dump it.\n"
+                  << std::endl;
+        std::string shapePars = getShapeParameters(shape);
+        // store the shape in the DB and returns the ID
+        unsigned shapeID = storeObj(shape, shapeType, shapePars);
+        return std::pair<std::string, unsigned>{shapeType, shapeID};
+    }
+    return std::pair<std::string, unsigned>{}; // you should not get here
 }
 
 //______________________________________________________________________
 unsigned int WriteGeoModel::storeMaterial(const GeoMaterial* mat) {
-    const std::string matName = mat->getName();   // The name of the material.
-    const double matDensity = mat->getDensity();  // The density of the
-                                                  // material.
-    const unsigned int numElements = mat->getNumElements();
+    const std::string matName = mat->getName();  // The name of the material
+    const double matDensity = mat->getDensity(); // The density of the material
+    const unsigned numElements = mat->getNumElements(); // The number of elements composing the material
+
+    if (m_loglevel >= 3) {
+        std::cout << "mat: " << matName << " -- get n elems: " << numElements << std::endl;
+    }
+
+    if (0 == numElements) {
+        THROW_EXCEPTION("ERROR!!! The material '" << matName << "' has zero elements!");
+    }
+
+    // std::string matElements;
+    // std::vector<std::string> matElementsList;
+
+    DBRowEntry matData_ElementFraction;
+    DBRowsList matData_List;
 
     // loop over the elements composing the material
-    std::string matElements;
-    std::vector<std::string> matElementsList;
     for (unsigned int i = 0; i < numElements; i++) {
+        
+        // clear the container for the row (elemnt,fraction)
+        matData_ElementFraction.clear();
+
         // Gets the i-th element.
         const GeoElement* element = mat->getElement(i);
         std::string elName = element->getName();
@@ -752,16 +846,24 @@ unsigned int WriteGeoModel::storeMaterial(const GeoMaterial* mat) {
         unsigned int elementId = storeElement(element);
 
         // Gets the fraction by weight of the i-th element
-        const std::string elementFraction =
-            to_string_with_precision(mat->getFraction(i));
+        const double elementFraction = mat->getFraction(i);
 
-        matElementsList.push_back(std::to_string(elementId) + ":" +
-                                  elementFraction);  // INT+string
+        // Build one row for a single element that compose 
+        // the material: (element, fraction)
+        matData_ElementFraction.push_back(elementId);
+        matData_ElementFraction.push_back(elementFraction);
+
+        // matElementsList.push_back(std::to_string(elementId) + ":" +
+        //                           elementFraction);  // INT+string
+
+        // Add the (element,fraction) 
+        // to the list of all elements for the given material
+        matData_List.push_back(matData_ElementFraction);
     }
-    matElements = joinVectorStrings(matElementsList, ";");
+    // matElements = joinVectorStrings(matElementsList, ";");
 
     // store the material in the DB and returns the ID
-    return storeObj(mat, matName, matDensity, matElements);
+    return storeObj(mat, matName, matDensity, matData_List);
 }
 
 //_______________________________________________________________________
@@ -953,35 +1055,159 @@ void WriteGeoModel::handleReferencedVPhysVol(const GeoVPhysVol* vol) {
 }
 
 // Get shape parameters
-std::string WriteGeoModel::getShapeParameters(const GeoShape* shape) {
+
+          
+std::pair<DBRowEntry, DBRowsList> WriteGeoModel::getSurfaceParameters(const GeoVSurfaceShape* surf_shape)
+{
+    const std::string shapeType = surf_shape->type();
+    
+    DBRowEntry shapePars;
+    DBRowsList shapeData;
+    std::pair<DBRowEntry, DBRowsList> shapePair;
+    DBRowEntry dataRow;
+    
+    double computedAreaDummy = -1;
+    shapePars.push_back(computedAreaDummy);
+    
+    if ("RectangleSurface" == shapeType){
+        const GeoRectSurface* rect_surf = dynamic_cast<const GeoRectSurface*>(surf_shape); 
+        shapePars.push_back(rect_surf->getXHalfLength());
+        shapePars.push_back(rect_surf->getYHalfLength());
+    }
+    else if ("TrapezoidSurface" == shapeType){
+        const GeoTrapezoidSurface* trapezoid = dynamic_cast<const GeoTrapezoidSurface*>(surf_shape); 
+        shapePars.push_back(trapezoid->getXHalfLengthMin());
+        shapePars.push_back(trapezoid->getXHalfLengthMax());        
+        shapePars.push_back(trapezoid->getYHalfLength());    
+    }
+    else if ("AnnulusSurface" == shapeType){
+        const GeoAnnulusSurface* annulus = dynamic_cast<const GeoAnnulusSurface*>(surf_shape); 
+        shapePars.push_back(annulus->getOx());
+        shapePars.push_back(annulus->getOy());
+        shapePars.push_back(annulus->getRadiusIn());
+        shapePars.push_back(annulus->getRadiusOut());
+        shapePars.push_back(annulus->getPhi());
+    }
+    else if ("DiamondSurface" == shapeType){
+        const GeoDiamondSurface* diamond = dynamic_cast<const GeoDiamondSurface*>(surf_shape);
+        shapePars.push_back(diamond->getXbottomHalf());
+        shapePars.push_back(diamond->getXmidHalf());
+        shapePars.push_back(diamond->getXtopHalf());
+        shapePars.push_back(diamond->getYbottomHalf());
+        shapePars.push_back(diamond->getYtopHalf());
+    }
+    else
+    {
+        std::cout << "\n\tGeoModelWrite -- WARNING!!! - Shape '" << shapeType
+                  << "' is not supported in the new DB format, yet.\n\n";
+    }
+
+    shapePair.first = shapePars;
+    shapePair.second = shapeData;
+    return shapePair;    
+}
+          
+std::pair<DBRowEntry, DBRowsList> WriteGeoModel::getShapeParametersV(const GeoShape *shape, const bool data)
+{
     const std::string shapeType = shape->type();
 
-    std::string shapePars = "";
-    std::vector<std::string> pars;
+    DBRowEntry shapePars;
+    DBRowsList shapeData;
+    std::pair<DBRowEntry, DBRowsList> shapePair;
+    DBRowEntry dataRow;
 
-    if (shapeType == "Box") {
-        const GeoBox* box = dynamic_cast<const GeoBox*>(shape);
-        pars.push_back("XHalfLength=" +
-                       to_string_with_precision(box->getXHalfLength()));
-        pars.push_back("YHalfLength=" +
-                       to_string_with_precision(box->getYHalfLength()));
-        pars.push_back("ZHalfLength=" +
-                       to_string_with_precision(box->getZHalfLength()));
-        shapePars = joinVectorStrings(pars, ";");
-    } else if (shapeType == "Cons") {
+    // init the 'computedVolume' column with a dummy value: '-1'
+    // the real value will be added later, when the DB will be passed throug
+    // the tool to compute the volume for the shapes and store them
+    double computedVolumeDummy = -1;
+    shapePars.push_back(computedVolumeDummy);
+
+    if ("Box" == shapeType)
+    {
+        const GeoBox *box = dynamic_cast<const GeoBox *>(shape);
+        shapePars.push_back(box->getXHalfLength());
+        shapePars.push_back(box->getYHalfLength());
+        shapePars.push_back(box->getZHalfLength());
+    }
+    else if ("Tube" == shapeType)
+    {
+        const GeoTube *tube = dynamic_cast<const GeoTube *>(shape);
+        shapePars.push_back(tube->getRMin());
+        shapePars.push_back(tube->getRMax());
+        shapePars.push_back(tube->getZHalfLength());
+    }
+    else if (shapeType == "Cons")
+    {
         const GeoCons* shapeIn = dynamic_cast<const GeoCons*>(shape);
-        pars.push_back("RMin1=" +
-                       to_string_with_precision(shapeIn->getRMin1()));
-        pars.push_back("RMin2=" +
-                       to_string_with_precision(shapeIn->getRMin2()));
-        pars.push_back("RMax1=" +
-                       to_string_with_precision(shapeIn->getRMax1()));
-        pars.push_back("RMax2=" +
-                       to_string_with_precision(shapeIn->getRMax2()));
-        pars.push_back("DZ=" + to_string_with_precision(shapeIn->getDZ()));
-        pars.push_back("SPhi=" + to_string_with_precision(shapeIn->getSPhi()));
-        pars.push_back("DPhi=" + to_string_with_precision(shapeIn->getDPhi()));
-    } else if (shapeType == "Torus") {
+        shapePars.push_back(shapeIn->getRMin1());
+        shapePars.push_back(shapeIn->getRMin2());
+        shapePars.push_back(shapeIn->getRMax1());
+        shapePars.push_back(shapeIn->getRMax2());
+        shapePars.push_back(shapeIn->getDZ());
+        shapePars.push_back(shapeIn->getSPhi());
+        shapePars.push_back(shapeIn->getDPhi());
+    }
+    else if (shapeType == "Para")
+    {
+        const GeoPara* shapeIn = dynamic_cast<const GeoPara*>(shape);
+        shapePars.push_back(shapeIn->getXHalfLength());
+        shapePars.push_back(shapeIn->getYHalfLength());
+        shapePars.push_back(shapeIn->getZHalfLength());
+        shapePars.push_back(shapeIn->getAlpha());
+        shapePars.push_back(shapeIn->getTheta());
+        shapePars.push_back(shapeIn->getPhi());
+    }
+    else if (shapeType == "Trap")
+    {
+        const GeoTrap* shapeIn = dynamic_cast<const GeoTrap*>(shape);
+        shapePars.push_back(shapeIn->getZHalfLength());
+        shapePars.push_back(shapeIn->getTheta());
+        shapePars.push_back(shapeIn->getPhi());
+        shapePars.push_back(shapeIn->getDydzn());
+        shapePars.push_back(shapeIn->getDxdyndzn());
+        shapePars.push_back(shapeIn->getDxdypdzn());
+        shapePars.push_back(shapeIn->getAngleydzn());
+        shapePars.push_back(shapeIn->getDydzp());
+        shapePars.push_back(shapeIn->getDxdyndzp());
+        shapePars.push_back(shapeIn->getDxdypdzp());
+        shapePars.push_back(shapeIn->getAngleydzp());
+    }
+    else if (shapeType == "Trd")
+    {
+        const GeoTrd* shapeIn = dynamic_cast<const GeoTrd*>(shape);
+        shapePars.push_back(shapeIn->getXHalfLength1());
+        shapePars.push_back(shapeIn->getXHalfLength2());
+        shapePars.push_back(shapeIn->getYHalfLength1());
+        shapePars.push_back(shapeIn->getYHalfLength2());
+        shapePars.push_back(shapeIn->getZHalfLength());
+    }
+    else if (shapeType == "TwistedTrap")
+    {
+        const GeoTwistedTrap *shapeIn =
+            dynamic_cast<const GeoTwistedTrap *>(shape);
+        shapePars.push_back(shapeIn->getPhiTwist());
+        shapePars.push_back(shapeIn->getZHalfLength());
+        shapePars.push_back(shapeIn->getTheta());
+        shapePars.push_back(shapeIn->getPhi());
+        shapePars.push_back(shapeIn->getY1HalfLength());
+        shapePars.push_back(shapeIn->getX1HalfLength());
+        shapePars.push_back(shapeIn->getX2HalfLength());
+        shapePars.push_back(shapeIn->getY2HalfLength());
+        shapePars.push_back(shapeIn->getX3HalfLength());
+        shapePars.push_back(shapeIn->getX4HalfLength());
+        shapePars.push_back(shapeIn->getTiltAngleAlpha());
+    }
+    else if (shapeType == "Tubs")
+    {
+        const GeoTubs *shapeIn = dynamic_cast<const GeoTubs *>(shape);
+        shapePars.push_back(shapeIn->getRMin());
+        shapePars.push_back(shapeIn->getRMax());
+        shapePars.push_back(shapeIn->getZHalfLength());
+        shapePars.push_back(shapeIn->getSPhi());
+        shapePars.push_back(shapeIn->getDPhi());
+    }
+    else if (shapeType == "Torus")
+    {
         // Member Data:
         // * Rmax - outside radius of the torus tube
         // * Rmin - inside radius  of the torus tube (Rmin=0 if not hollow)
@@ -991,144 +1217,183 @@ std::string WriteGeoModel::getShapeParameters(const GeoShape* shape) {
         // * DPhi - delta angle of the segment in radians
         //
         const GeoTorus* shapeIn = dynamic_cast<const GeoTorus*>(shape);
-        pars.push_back("Rmin=" + to_string_with_precision(shapeIn->getRMin()));
-        pars.push_back("Rmax=" + to_string_with_precision(shapeIn->getRMax()));
-        pars.push_back("Rtor=" + to_string_with_precision(shapeIn->getRTor()));
-        pars.push_back("SPhi=" + to_string_with_precision(shapeIn->getSPhi()));
-        pars.push_back("DPhi=" + to_string_with_precision(shapeIn->getDPhi()));
-    } else if (shapeType == "Para") {
-        const GeoPara* shapeIn = dynamic_cast<const GeoPara*>(shape);
-        pars.push_back("XHalfLength=" +
-                       to_string_with_precision(shapeIn->getXHalfLength()));
-        pars.push_back("YHalfLength=" +
-                       to_string_with_precision(shapeIn->getYHalfLength()));
-        pars.push_back("ZHalfLength=" +
-                       to_string_with_precision(shapeIn->getZHalfLength()));
-        pars.push_back("Alpha=" +
-                       to_string_with_precision(shapeIn->getAlpha()));
-        pars.push_back("Theta=" +
-                       to_string_with_precision(shapeIn->getTheta()));
-        pars.push_back("Phi=" + to_string_with_precision(shapeIn->getPhi()));
-    } else if (shapeType == "Pcon") {
+        shapePars.push_back(shapeIn->getRMin());
+        shapePars.push_back(shapeIn->getRMax());
+        shapePars.push_back(shapeIn->getRTor());
+        shapePars.push_back(shapeIn->getSPhi());
+        shapePars.push_back(shapeIn->getDPhi());
+    }
+    else if (shapeType == "Pcon")
+    {
         const GeoPcon* shapeIn = dynamic_cast<const GeoPcon*>(shape);
-        pars.push_back("SPhi=" + to_string_with_precision(shapeIn->getSPhi()));
-        pars.push_back("DPhi=" + to_string_with_precision(shapeIn->getDPhi()));
+        shapePars.push_back(shapeIn->getSPhi());
+        shapePars.push_back(shapeIn->getDPhi());
         // get number of Z planes and loop over them
         const int nZplanes = shapeIn->getNPlanes();
-        pars.push_back("NZPlanes=" + std::to_string(nZplanes));  // INT
+        shapePars.push_back(nZplanes);
         for (int i = 0; i < nZplanes; ++i) {
-            pars.push_back("ZPos=" +
-                           to_string_with_precision(shapeIn->getZPlane(i)));
-            pars.push_back("ZRmin=" +
-                           to_string_with_precision(shapeIn->getRMinPlane(i)));
-            pars.push_back("ZRmax=" +
-                           to_string_with_precision(shapeIn->getRMaxPlane(i)));
+            dataRow.push_back(shapeIn->getZPlane(i));
+            dataRow.push_back(shapeIn->getRMinPlane(i));
+            dataRow.push_back(shapeIn->getRMaxPlane(i));
+            shapeData.push_back(dataRow);
+            dataRow.clear();
         }
-    } else if (shapeType == "Pgon") {
+    }
+    else if (shapeType == "Pgon")
+    {
         const GeoPgon* shapeIn = dynamic_cast<const GeoPgon*>(shape);
-        pars.push_back("SPhi=" + to_string_with_precision(shapeIn->getSPhi()));
-        pars.push_back("DPhi=" + to_string_with_precision(shapeIn->getDPhi()));
-        pars.push_back("NSides=" +
-                       std::to_string(shapeIn->getNSides()));  // INT
+        shapePars.push_back(shapeIn->getSPhi());
+        shapePars.push_back(shapeIn->getDPhi());
+        shapePars.push_back(shapeIn->getNSides());
         // get number of Z planes and loop over them
         const int nZplanes = shapeIn->getNPlanes();
-        pars.push_back("NZPlanes=" + std::to_string(nZplanes));  // INT
+        shapePars.push_back(nZplanes);
         for (int i = 0; i < nZplanes; ++i) {
-            pars.push_back("ZPos=" +
-                           to_string_with_precision(shapeIn->getZPlane(i)));
-            pars.push_back("ZRmin=" +
-                           to_string_with_precision(shapeIn->getRMinPlane(i)));
-            pars.push_back("ZRmax=" +
-                           to_string_with_precision(shapeIn->getRMaxPlane(i)));
+            dataRow.push_back(shapeIn->getZPlane(i));
+            dataRow.push_back(shapeIn->getRMinPlane(i));
+            dataRow.push_back(shapeIn->getRMaxPlane(i));
+            shapeData.push_back(dataRow);
+            dataRow.clear();
         }
-    } else if (shapeType == "SimplePolygonBrep") {
-        const GeoSimplePolygonBrep* shapeIn =
-            dynamic_cast<const GeoSimplePolygonBrep*>(shape);
-        pars.push_back("DZ=" + to_string_with_precision(shapeIn->getDZ()));
-        // get number of vertices and loop over them
+    }
+    else if (shapeType == "SimplePolygonBrep")
+    {
+        const GeoSimplePolygonBrep* shapeIn = dynamic_cast<const GeoSimplePolygonBrep*>(shape);
+        shapePars.push_back(shapeIn->getDZ());
+        // get number of Z planes and loop over them
         const int nVertices = shapeIn->getNVertices();
-        pars.push_back("NVertices=" + std::to_string(nVertices));  // INT
+        shapePars.push_back(nVertices);
         for (int i = 0; i < nVertices; ++i) {
-            pars.push_back("xV=" +
-                           to_string_with_precision(shapeIn->getXVertex(i)));
-            pars.push_back("yV=" +
-                           to_string_with_precision(shapeIn->getYVertex(i)));
+            dataRow.push_back(shapeIn->getXVertex(i));
+            dataRow.push_back(shapeIn->getYVertex(i));
+            shapeData.push_back(dataRow);
+            dataRow.clear();
         }
-    } else if (shapeType == "Trap") {
-        const GeoTrap* shapeIn = dynamic_cast<const GeoTrap*>(shape);
-        pars.push_back("ZHalfLength=" +
-                       to_string_with_precision(shapeIn->getZHalfLength()));
-        pars.push_back("Theta=" +
-                       to_string_with_precision(shapeIn->getTheta()));
-        pars.push_back("Phi=" + to_string_with_precision(shapeIn->getPhi()));
-        pars.push_back("Dydzn=" +
-                       to_string_with_precision(shapeIn->getDydzn()));
-        pars.push_back("Dxdyndzn=" +
-                       to_string_with_precision(shapeIn->getDxdyndzn()));
-        pars.push_back("Dxdypdzn=" +
-                       to_string_with_precision(shapeIn->getDxdypdzn()));
-        pars.push_back("Angleydzn=" +
-                       to_string_with_precision(shapeIn->getAngleydzn()));
-        pars.push_back("Dydzp=" +
-                       to_string_with_precision(shapeIn->getDydzp()));
-        pars.push_back("Dxdyndzp=" +
-                       to_string_with_precision(shapeIn->getDxdyndzp()));
-        pars.push_back("Dxdypdzp=" +
-                       to_string_with_precision(shapeIn->getDxdypdzp()));
-        pars.push_back("Angleydzp=" +
-                       to_string_with_precision(shapeIn->getAngleydzp()));
-    } else if (shapeType == "TwistedTrap") {
-        const GeoTwistedTrap* shapeIn =
-            dynamic_cast<const GeoTwistedTrap*>(shape);
-        pars.push_back("PhiTwist=" +
-                       to_string_with_precision(shapeIn->getPhiTwist()));
-        pars.push_back("ZHalfLength=" +
-                       to_string_with_precision(shapeIn->getZHalfLength()));
-        pars.push_back("Theta=" +
-                       to_string_with_precision(shapeIn->getTheta()));
-        pars.push_back("Phi=" + to_string_with_precision(shapeIn->getPhi()));
-        pars.push_back("DY1HalfLength=" +
-                       to_string_with_precision(shapeIn->getY1HalfLength()));
-        pars.push_back("DX1HalfLength=" +
-                       to_string_with_precision(shapeIn->getX1HalfLength()));
-        pars.push_back("DX2HalfLength=" +
-                       to_string_with_precision(shapeIn->getX2HalfLength()));
-        pars.push_back("DY2HalfLength=" +
-                       to_string_with_precision(shapeIn->getY2HalfLength()));
-        pars.push_back("DX3HalfLength=" +
-                       to_string_with_precision(shapeIn->getX3HalfLength()));
-        pars.push_back("DX4HalfLength=" +
-                       to_string_with_precision(shapeIn->getX4HalfLength()));
-        pars.push_back("DTiltAngleAlpha=" +
-                       to_string_with_precision(shapeIn->getTiltAngleAlpha()));
+    }
+    else if (shapeType == "GenericTrap") {
+        const GeoGenericTrap* shapeIn = dynamic_cast<const GeoGenericTrap*>(shape);
 
-    } else if (shapeType == "Trd") {
-        const GeoTrd* shapeIn = dynamic_cast<const GeoTrd*>(shape);
-        pars.push_back("XHalfLength1=" +
-                       to_string_with_precision(shapeIn->getXHalfLength1()));
-        pars.push_back("XHalfLength2=" +
-                       to_string_with_precision(shapeIn->getXHalfLength2()));
-        pars.push_back("YHalfLength1=" +
-                       to_string_with_precision(shapeIn->getYHalfLength1()));
-        pars.push_back("YHalfLength2=" +
-                       to_string_with_precision(shapeIn->getYHalfLength2()));
-        pars.push_back("ZHalfLength=" +
-                       to_string_with_precision(shapeIn->getZHalfLength()));
-    } else if (shapeType == "Tube") {
-        const GeoTube* tube = dynamic_cast<const GeoTube*>(shape);
-        pars.push_back("RMin=" + to_string_with_precision(tube->getRMin()));
-        pars.push_back("RMax=" + to_string_with_precision(tube->getRMax()));
-        pars.push_back("ZHalfLength=" +
-                       to_string_with_precision(tube->getZHalfLength()));
-    } else if (shapeType == "Tubs") {
-        const GeoTubs* shapeIn = dynamic_cast<const GeoTubs*>(shape);
-        pars.push_back("RMin=" + to_string_with_precision(shapeIn->getRMin()));
-        pars.push_back("RMax=" + to_string_with_precision(shapeIn->getRMax()));
-        pars.push_back("ZHalfLength=" +
-                       to_string_with_precision(shapeIn->getZHalfLength()));
-        pars.push_back("SPhi=" + to_string_with_precision(shapeIn->getSPhi()));
-        pars.push_back("DPhi=" + to_string_with_precision(shapeIn->getDPhi()));
-    } else if (shapeType == "TessellatedSolid") {
+        shapePars.push_back(shapeIn->getZHalfLength());
+        // get number of Z planes and loop over them
+        const int nVertices = shapeIn->getVertices().size();
+        shapePars.push_back(nVertices);
+        for (int i = 0; i < nVertices; ++i) {
+            dataRow.push_back(shapeIn->getVertices()[i](0));
+            dataRow.push_back(shapeIn->getVertices()[i](1));
+            shapeData.push_back(dataRow);
+            dataRow.clear();
+        }
+    } 
+    else if (shapeType == "Intersection")
+    {
+        const GeoShapeIntersection* shapeIn = dynamic_cast<const GeoShapeIntersection*>(shape);
+        
+        // get the two referenced Shape nodes used in the 'Intersection' operation, 
+        // then store them in the DB
+        const GeoShape* shapeOpA = shapeIn->getOpA();
+        const std::pair<std::string, unsigned> shapeStoredA = storeShape(shapeOpA);
+        const std::string shapeTypeA = shapeStoredA.first;
+        const unsigned int shapeIdA = shapeStoredA.second;
+
+        const GeoShape* shapeOpB = shapeIn->getOpB();
+        const std::pair<std::string, unsigned> shapeStoredB = storeShape(shapeOpB);
+        const std::string shapeTypeB = shapeStoredB.first;
+        const unsigned int shapeIdB = shapeStoredB.second;
+
+        shapePars.push_back(shapeTypeA);
+        shapePars.push_back(shapeIdA);
+        shapePars.push_back(shapeTypeB);
+        shapePars.push_back(shapeIdB);
+    }
+    else if (shapeType == "Shift")
+    {
+        const GeoShapeShift* shapeIn = dynamic_cast<const GeoShapeShift*>(shape);
+
+        // get the referenced Shape used in the 'shift' operation, 
+        // then store it in the DB
+        const GeoShape* shapeOp = shapeIn->getOp();
+        const std::pair<std::string, unsigned> shapeStored = storeShape(shapeOp);
+        const std::string shapeType = shapeStored.first;
+        const unsigned int shapeId = shapeStored.second;
+        // get the Transformation, then store it in the DB
+        GeoTransform* transf = new GeoTransform(shapeIn->getX());
+        const unsigned int transfId = storeTranform(transf);
+
+        shapePars.push_back(shapeType);
+        shapePars.push_back(shapeId);
+        shapePars.push_back(transfId);
+    }
+    else if (shapeType == "Subtraction")
+    {
+        const GeoShapeSubtraction* shapeIn = dynamic_cast<const GeoShapeSubtraction*>(shape);
+        
+        // get the two referenced Shape nodes used in the 'Subtraction' operation, 
+        // then store them in the DB
+        const GeoShape* shapeOpA = shapeIn->getOpA();
+        const std::pair<std::string, unsigned> shapeStoredA = storeShape(shapeOpA);
+        const std::string shapeTypeA = shapeStoredA.first;
+        const unsigned int shapeIdA = shapeStoredA.second;
+
+        const GeoShape* shapeOpB = shapeIn->getOpB();
+        const std::pair<std::string, unsigned> shapeStoredB = storeShape(shapeOpB);
+        const std::string shapeTypeB = shapeStoredB.first;
+        const unsigned int shapeIdB = shapeStoredB.second;
+
+        shapePars.push_back(shapeTypeA);
+        shapePars.push_back(shapeIdA);
+        shapePars.push_back(shapeTypeB);
+        shapePars.push_back(shapeIdB);
+
+    }
+    else if (shapeType == "Union")
+    {
+        const GeoShapeUnion* shapeIn = dynamic_cast<const GeoShapeUnion*>(shape);
+        
+        // get the two referenced Shape nodes used in the 'Subtraction' operation, 
+        // then store them in the DB
+        const GeoShape* shapeOpA = shapeIn->getOpA();
+        const std::pair<std::string, unsigned> shapeStoredA = storeShape(shapeOpA);
+        const std::string shapeTypeA = shapeStoredA.first;
+        const unsigned int shapeIdA = shapeStoredA.second;
+
+        const GeoShape* shapeOpB = shapeIn->getOpB();
+        const std::pair<std::string, unsigned> shapeStoredB = storeShape(shapeOpB);
+        const std::string shapeTypeB = shapeStoredB.first;
+        const unsigned int shapeIdB = shapeStoredB.second;
+
+        shapePars.push_back(shapeTypeA);
+        shapePars.push_back(shapeIdA);
+        shapePars.push_back(shapeTypeB);
+        shapePars.push_back(shapeIdB);
+
+    } else if (shapeType == "UnidentifiedShape") {
+        const GeoUnidentifiedShape* shapeIn = dynamic_cast<const GeoUnidentifiedShape*>(shape);
+        shapePars.push_back(shapeIn->name());
+        shapePars.push_back(shapeIn->asciiData());
+    }
+    else
+    {
+        std::cout << "\n\tGeoModelWrite -- WARNING!!! - Shape '" << shapeType
+                  << "' is not supported in the new DB format, yet.\n\n";
+        // CppHelper::printStdVectorStrings(m_objectsNotPersistified);
+    }
+
+    shapePair.first = shapePars;
+    shapePair.second = shapeData;
+    return shapePair;
+}
+
+
+// OLD VERSIONS!!!! TO BE REMOVED WHEN ALL SHAPES ARE MIGRATED!! 
+// Get shape parameters
+std::string WriteGeoModel::getShapeParameters(const GeoShape* shape) {
+    const std::string shapeType = shape->type();
+
+    std::string shapePars = "";
+    std::vector<std::string> pars;
+
+    if (false) {}
+    else if (shapeType == "TessellatedSolid") {
         const GeoTessellatedSolid* shapeIn =
             dynamic_cast<const GeoTessellatedSolid*>(shape);
         // get number of facets
@@ -1155,96 +1420,20 @@ std::string WriteGeoModel::getShapeParameters(const GeoShape* shape) {
             for (size_t i = 0; i < nVertices; ++i) {
                 GeoFacetVertex facetVertex = facet->getVertex(i);
                 pars.push_back("xV=" +
-                               to_string_with_precision(facetVertex[0]));
+                               GeoStrUtils::to_string_with_precision(facetVertex[0]));
                 pars.push_back("yV=" +
-                               to_string_with_precision(facetVertex[1]));
+                               GeoStrUtils::to_string_with_precision(facetVertex[1]));
                 pars.push_back("zV=" +
-                               to_string_with_precision(facetVertex[2]));
+                               GeoStrUtils::to_string_with_precision(facetVertex[2]));
             }
         }
-    } else if (shapeType == "Intersection") {
-        const GeoShapeIntersection* shapeIn =
-            dynamic_cast<const GeoShapeIntersection*>(shape);
-        // get the referenced Shape used in the 'union' operation, store it in
-        // the DB
-        const GeoShape* shapeOpA = shapeIn->getOpA();
-        const unsigned int shapeIdA = storeShape(shapeOpA);
-        const GeoShape* shapeOpB = shapeIn->getOpB();
-        const unsigned int shapeIdB = storeShape(shapeOpB);
-        pars.push_back("opA=" + std::to_string(shapeIdA));  // INT
-        pars.push_back("opB=" + std::to_string(shapeIdB));  // INT
-    } else if (shapeType == "Shift") {
-        const GeoShapeShift* shapeIn =
-            dynamic_cast<const GeoShapeShift*>(shape);
-
-        // get the referenced Shape used in the 'shift' operation, store it in
-        // the DB
-        const GeoShape* shapeOp = shapeIn->getOp();
-        const unsigned int shapeId = storeShape(shapeOp);
-
-        // get the Transformation, store it in the DB
-        GeoTransform* transf = new GeoTransform(shapeIn->getX());
-        const unsigned int trId = storeTranform(transf);
-
-        pars.push_back("A=" + std::to_string(shapeId));  // INT
-        pars.push_back("X=" + std::to_string(trId));     // INT
-    } else if (shapeType == "Subtraction") {
-        const GeoShapeSubtraction* shapeIn =
-            dynamic_cast<const GeoShapeSubtraction*>(shape);
-        // get the referenced Shape used in the 'union' operation, store it in
-        // the DB
-        const GeoShape* shapeOpA = shapeIn->getOpA();
-        const unsigned int shapeIdA = storeShape(shapeOpA);
-        const GeoShape* shapeOpB = shapeIn->getOpB();
-        const unsigned int shapeIdB = storeShape(shapeOpB);
-        pars.push_back("opA=" + std::to_string(shapeIdA));  // INT
-        pars.push_back("opB=" + std::to_string(shapeIdB));  // INT
-    } else if (shapeType == "Union") {
-        const GeoShapeUnion* shapeIn =
-            dynamic_cast<const GeoShapeUnion*>(shape);
-
-        // get the referenced Shape used in the 'union' operation, store it in
-        // the DB
-        const GeoShape* shapeOpA = shapeIn->getOpA();
-        unsigned int shapeIdA = storeShape(shapeOpA);
-        const GeoShape* shapeOpB = shapeIn->getOpB();
-        unsigned int shapeIdB = storeShape(shapeOpB);
-
-        pars.push_back("opA=" + std::to_string(shapeIdA));  // INT
-        pars.push_back("opB=" + std::to_string(shapeIdB));  // INT
-    } else if (shapeType == "GenericTrap") {
-        const GeoGenericTrap* shapeIn =
-            dynamic_cast<const GeoGenericTrap*>(shape);
-        pars.push_back("ZHalfLength=" +
-                       to_string_with_precision(shapeIn->getZHalfLength()));
-        pars.push_back("NVertices=" +
-                       to_string_with_precision(shapeIn->getVertices().size()));
-        for (unsigned long i = 0; i < shapeIn->getVertices().size(); ++i) {
-            pars.push_back(
-                "X=" + to_string_with_precision(shapeIn->getVertices()[i](0)));
-            pars.push_back(
-                "Y=" + to_string_with_precision(shapeIn->getVertices()[i](1)));
-        }
-    } else if (shapeType == "UnidentifiedShape") {
-        const GeoUnidentifiedShape* shapeIn =
-            dynamic_cast<const GeoUnidentifiedShape*>(shape);
-        pars.push_back("name=" + shapeIn->name());
-        pars.push_back("asciiData=" + shapeIn->asciiData());
-    }
-    // LAr custom shape
-    //  else if(shapeType == "CustomShape") {
-    //    std::cout << "\n\tWARNING!!! - Use of LArCustomShape is deprecated,
-    //    translating to GeoUnidentifiedShape representation!!\n\n"; const
-    //    LArCustomShape* shapeIn = dynamic_cast<const LArCustomShape*> (shape);
-    //    QStringList pars;
-    //    pars << "name=LArCustomShape";
-    //    pars << "asciiData="+QString::fromStdString(shapeIn->name());
-    //    shapePars=pars.join(";");
-    //  }
+    } 
     else {
-        std::cout << "\n\tGeoModelWrite -- WARNING!!! - Shape '" << shapeType
-                  << "' needs to be persistified!!\n\n";
-        printStdVectorStrings(m_objectsNotPersistified);
+        std::string errMsg = "GeoModelWrite -- ERROR!!! - Shape '" + shapeType 
+                  + "' needs to be persistified!!";
+        std::cout << "\n\nobject to be persistified:" << std::endl;
+        GeoStrUtils::printStdVectorStrings(m_objectsNotPersistified);
+        THROW_EXCEPTION(errMsg);
     }
 
     shapePars = joinVectorStrings(pars, ";");
@@ -1331,13 +1520,18 @@ void WriteGeoModel::showMemoryMap() {
 
 unsigned int WriteGeoModel::storeObj(const GeoMaterial* pointer,
                                      const std::string& name,
-                                     const double& density,
-                                     const std::string& elements) {
+                                     const double &density,
+                                     const DBRowsList &materialData) {
     std::string address = getAddressStringFromPointer(pointer);
     unsigned int materialId;
 
     if (!isAddressStored(address)) {
-        materialId = addMaterial(name, density, elements);
+        // Store the material's additional data,
+        // that is, the list of the elements that compose the material and their fraction
+        std::pair<unsigned, unsigned> dataRows = addMaterialData(materialData);
+        unsigned dataStart = dataRows.first;
+        unsigned dataEnd = dataRows.second;
+        materialId = addMaterial(name, density, dataStart, dataEnd);
         storeAddress(address, materialId);
     } else {
         materialId = getStoredIdFromAddress(address);
@@ -1349,42 +1543,77 @@ unsigned int WriteGeoModel::storeObj(const GeoElement* pointer,
                                      const std::string& name,
                                      const std::string& symbol,
                                      const double& elZ, const double& elA) {
+    if(m_loglevel>=3) std::cout << "storing " << name << std::endl;
     std::string address = getAddressStringFromPointer(pointer);
     unsigned int elementId;
 
     if (!isAddressStored(address)) {
         elementId = addElement(name, symbol, elZ, elA);
         storeAddress(address, elementId);
+        if(m_loglevel>=3) std::cout << "stored\n";
     } else {
         elementId = getStoredIdFromAddress(address);
+        if(m_loglevel>=3) std::cout << "retrieved from cache\n";
     }
     return elementId;
 }
 
 unsigned int WriteGeoModel::storeObj(const GeoShape* pointer,
-                                     const std::string& name,
+                                     const std::string& shapeName,
                                      const std::string& parameters) {
     std::string address = getAddressStringFromPointer(pointer);
 
     unsigned int shapeId;
     if (!isAddressStored(address)) {
-        shapeId = addShape(name, parameters);
+        shapeId = addShape(shapeName, parameters);
         storeAddress(address, shapeId);
     } else {
         shapeId = getStoredIdFromAddress(address);
     }
     return shapeId;
 }
+std::pair<std::string, unsigned> WriteGeoModel::storeObj(const GeoShape* pointer,
+                                     const std::string& shapeName,
+                                     DBRowEntry& parameters,
+                                     const DBRowsList &shapeData) {
+    std::string address = getAddressStringFromPointer(pointer);
+
+    unsigned int shapeId;
+    if (!isAddressStored(address)) {
+
+        // if the shape has additional data, store them in the DB,
+        // get the start and end rows, then add those to the shape
+        // parameters to be stored with the shape
+         if (shapeData.size() > 0)
+        {
+            // Store the node's additional data
+            // (e.g., the numeric values of a Function, or the ZPlanes of a GeoPcon shape node)
+            std::pair<unsigned, unsigned> dataRows = addShapeData(shapeName, shapeData);
+            unsigned dataStart = dataRows.first;
+            unsigned dataEnd = dataRows.second;
+            parameters.push_back(dataStart);
+            parameters.push_back(dataEnd);
+        }
+        shapeId = addShape(shapeName, parameters);
+        storeAddress(address, shapeId); // TODO: check if this step of storing the address and the ID is still used/needed.
+    } else {
+        // TODO: check if that is still needed/used! And if it's consistent with the new DB schema.
+        shapeId = getStoredIdFromAddress(address); // TODO: check if this step of getting the ID from the address is still used/needed.
+    }
+    std::pair<std::string, unsigned> ret{shapeName, shapeId};
+    return ret;
+}
 
 unsigned int WriteGeoModel::storeObj(const GeoLogVol* pointer,
                                      const std::string& name,
                                      const unsigned int& shapeId,
+                                     std::string_view shapeType,
                                      const unsigned int& materialId) {
     std::string address = getAddressStringFromPointer(pointer);
 
     unsigned int logvolId;
     if (!isAddressStored(address)) {
-        logvolId = addLogVol(name, shapeId, materialId);
+        logvolId = addLogVol(name, shapeId, shapeType, materialId);
         storeAddress(address, logvolId);
     } else {
         logvolId = getStoredIdFromAddress(address);
@@ -1427,6 +1656,54 @@ unsigned int WriteGeoModel::storeObj(const GeoFullPhysVol* pointer,
     }
     return physvolId;
 }
+
+//__________________________________________________________________
+
+unsigned int WriteGeoModel::storeVSurface(const GeoVSurface* pointer, const unsigned int& surfShapeId, const std::string& surfShapeType) {
+    // SurfaceShape address is different from VSurface address
+    // VSurface has position info, similar to GeoFullPhysVol
+    unsigned int VSurfaceId;
+    std::string address = getAddressStringFromPointer(pointer);
+    VSurfaceId = addVSurface(surfShapeType, surfShapeId);
+    storeAddress(address, VSurfaceId);
+    return VSurfaceId;
+}
+
+
+unsigned int WriteGeoModel::storeSurfaceShape(const GeoVSurfaceShape* surf_shape) {
+
+    std::string shapeType = surf_shape->type();
+    std::pair<DBRowEntry, DBRowsList> shapePair = getSurfaceParameters(surf_shape);
+    DBRowEntry shapePars = shapePair.first;
+    DBRowsList shapeData = shapePair.second; 
+    return storeObj(surf_shape, shapeType, shapePars, shapeData); // return surfShapeId
+}
+
+unsigned int WriteGeoModel::storeObj(const GeoVSurfaceShape* pointer, const std::string& shapeName, DBRowEntry& parameters, const DBRowsList &shapeData) {
+    
+    std::string address = getAddressStringFromPointer(pointer);
+    unsigned int surfShapeId;
+    if (!isAddressStored(address)) {
+         //if (shapeData.size() > 0)
+        //{
+            // Store the node's additional data
+            // Rectangualr Virtual Surface now doesn't need to do this
+        //    std::pair<unsigned, unsigned> dataRows = addShapeData(shapeName, shapeData); //TODO: need to be revised for more complicated surfaces in future
+        //    unsigned dataStart = dataRows.first;
+        //    unsigned dataEnd = dataRows.second;
+        //    parameters.push_back(dataStart);
+        //    parameters.push_back(dataEnd);
+        //}
+        surfShapeId = addSurfaceShape(shapeName, parameters); // store parameters for surfaceShape
+        storeAddress(address, surfShapeId); // TODO: check if this step of storing the address and the ID is still used/needed.
+    } else {
+        // TODO: check if that is still needed/used! And if it's consistent with the new DB schema.
+        surfShapeId = getStoredIdFromAddress(address); // TODO: this is needed, because we need to check whether the surface shape could be shared,
+    }                                                  //       then return ID to VSurface, and VSurface cannot be shared
+    return surfShapeId;
+}
+
+//__________________________________________________________________
 
 unsigned int WriteGeoModel::storeObj(const GeoSerialIdentifier* pointer,
                                      const int& baseId) {
@@ -1494,13 +1771,39 @@ unsigned int WriteGeoModel::storeObj(const GeoSerialTransformer* pointer,
     return id;
 }
 
-unsigned int WriteGeoModel::storeObj(const GeoXF::Function* pointer,
-                                     const std::string& expression) {
+unsigned int WriteGeoModel::storeObj(const GeoXF::Function* pointer) {
+                                    //  const std::string& expression,
+                                    //  const std::deque<double>& exprData) {
     const std::string address = getAddressStringFromPointer(pointer);
     unsigned int id = 0;
 
     if (!isAddressStored(address)) {
-        id = addFunction(expression);
+        /*
+         * Persistify the Function
+         */
+        TransFunctionPersistifier persistifier;
+        try {
+            persistifier.persistify(*pointer);
+        } catch (const std::runtime_error& error) {
+            std::cout << "GeoModelWrite -- SEVERE WARNING!! Handling "
+                         "std::runtime_error! -->"
+                      << error.what() << std::endl;
+        }
+        const std::string& expression      = persistifier.getCodedString();
+        std::deque<double> exprData = persistifier.getFloatingPointData();
+        
+        if (expression.size() == 0) {
+            std::cout
+                << "FATAL ERROR!! Function expression is empty!! Aborting...\n";
+            exit(EXIT_FAILURE);
+        }
+        // Store the Function's numbers
+        std::vector<unsigned> dataRows = addExprData(exprData);
+        unsigned dataStart = dataRows[0];
+        unsigned dataEnd = dataRows[1];
+
+        // store the Function
+        id = addFunction(expression, dataStart, dataEnd);
 
         storeAddress(address, id);
     } else {
@@ -1513,6 +1816,24 @@ unsigned int WriteGeoModel::storeObj(const GeoXF::Function* pointer,
     }
     return id;
 }
+
+// unsigned int WriteGeoModel::storeExprData(const unsigned funcId, std::deque exprData) {
+//     // store/get the Function's data numbers in the DB
+//     std::cout << "\n\n********** storing Func's data...\n";
+//     // start and end row numbers for the Function's data
+//     // as stored in the ExpData tables
+//     unsigned dataStartRow = 0;
+//     unsigned dataEndRow = 0;
+//     unsigned ii = 0;
+//     unsigned nNums = exprData.size();
+//     for (const auto &num : exprData)
+//     {
+//         std::cout << "num: " << num << std::endl;
+//         unsigned row = storeExprData(num);
+//         if (0 == ii) dataStartRow = row;
+//         else if ( (nNums - 1) == ii ) dataEndRow = row;
+//         }
+// }
 
 unsigned int WriteGeoModel::storeObj(const GeoTransform* pointer,
                                      const std::vector<double>& parameters) {
@@ -1594,7 +1915,7 @@ void WriteGeoModel::storeChildPosition(const unsigned int& parentId,
 
 unsigned int WriteGeoModel::addRecord(
     std::vector<std::vector<std::string>>* container,
-    const std::vector<std::string> values) const {
+    const std::vector<std::string>& values) const {
     container->push_back(values);
     unsigned int idx =
         container->size();  // index of pushed element = size after pushing, to
@@ -1602,24 +1923,122 @@ unsigned int WriteGeoModel::addRecord(
     return idx;
 }
 
+unsigned int WriteGeoModel::addRecord(
+    DBRowsList* container,
+    const DBRowEntry& values) const {
+    container->push_back(values);
+    unsigned int idx =
+        container->size();  // index of pushed element = size after pushing, to
+                            // match ID starting at 1 in the DB
+    return idx;
+}
+
+std::pair<unsigned, unsigned> WriteGeoModel::addRecordData(
+    DBRowsList *container,
+    const DBRowsList& values) const
+{
+    const unsigned dataStart = container->size() + 1;
+    // Note: ^ we add +1 because start filling the table 
+    // from a new row with respect to what we currently have
+
+    for (const auto &val : values)
+    {
+        container->push_back(val);
+    }
+    unsigned dataEnd =
+        container->size(); // index of pushed element = size after pushing, to
+                           // match ID starting at 1 in the DB
+    std::pair<unsigned, unsigned> ret{dataStart, dataEnd};
+    return ret;
+}
+
+std::vector<unsigned> WriteGeoModel::addExprData(
+    const std::deque<double>& exprData) 
+{
+    DBRowEntry *container = &m_exprData;
+    const unsigned dataStart = container->size() + 1; 
+    // Note: ^ we add +1 because start filling the table 
+    // from a new row with respect to what we currently have
+    
+    for (const auto& num : exprData) {
+        // std::cout << "num: " << GeoModelIO::GeoStrUtils::to_string_with_precision(num) << std::endl; // DEBUG MSG
+        container->push_back(num);
+    }
+    unsigned dataEnd =
+        container->size(); // index of pushed element = size after pushing, to
+                           // match ID starting at 1 in the DB
+
+    std::vector<unsigned> dataRows;
+    dataRows.push_back(dataStart);
+    dataRows.push_back(dataEnd);
+    return dataRows;
+}
+
+std::pair<unsigned, unsigned> WriteGeoModel::addShapeData(const std::string& type,
+    const DBRowsList& shapeData) 
+{
+    DBRowsList *container = nullptr;
+
+    if ("Pcon" == type) {
+        container = &m_shapes_Pcon_Data;
+    }
+    else if ("Pgon" == type) {
+        container = &m_shapes_Pgon_Data;
+    } 
+    else if ("SimplePolygonBrep" == type) {
+        container = &m_shapes_SimplePolygonBrep_Data;
+    } 
+    else if ("GenericTrap" == type) {
+        container = &m_shapes_GenericTrap_Data;
+    } 
+    else {
+        std::cout << "\nERROR!!! Shape data for shape '" << type << "' have not been set, yet!\n" << std::endl;
+    }
+    
+    std::pair<unsigned, unsigned> dataPair = addRecordData(container, shapeData);
+    return dataPair;
+}
+std::pair<unsigned, unsigned> WriteGeoModel::addMaterialData(const DBRowsList& matListElementFraction) 
+{
+    DBRowsList *container = &m_materials_Data;
+    std::pair<unsigned, unsigned> dataPair = addRecordData(container, matListElementFraction);
+    return dataPair;
+}
+
+
+
 unsigned int WriteGeoModel::addMaterial(const std::string& name,
                                         const double& density,
-                                        const std::string& elements) {
-    std::vector<std::vector<std::string>>* container = &m_materials;
-    std::vector<std::string> values;
+                                        const unsigned &dataStart,
+                                        const unsigned &dataEnd) {
+    // std::vector<std::vector<std::string>>* container = &m_materials;
+    // std::vector<std::string> values;
+    DBRowsList* container = &m_materials;
+    DBRowEntry values;
     values.push_back(name);
-    values.push_back(to_string_with_precision(density));
-    values.push_back(elements);
+    values.push_back(density);
+    values.push_back(dataStart);
+    values.push_back(dataEnd);
     return addRecord(container, values);
 }
+
+
 
 unsigned int WriteGeoModel::addElement(const std::string& name,
                                        const std::string& symbol,
                                        const double& elZ, const double& elA) {
-    std::vector<std::vector<std::string>>* container = &m_elements;
-    std::vector<std::string> values;
-    values.insert(values.begin(), {name, symbol, to_string_with_precision(elZ),
-                                   to_string_with_precision(elA)});
+    // std::vector<std::vector<std::string>>* container = &m_elements;
+    // std::vector<std::string> values;
+    // values.insert(values.begin(), {name, symbol, CppHelper::to_string_with_precision(elZ),
+    //                                CppHelper::to_string_with_precision(elA)});
+    
+    DBRowsList* container = &m_elements;
+    DBRowEntry values;
+    values.push_back(name);
+    values.push_back(symbol);
+    values.push_back(elZ);
+    values.push_back(elA);
+    
     return addRecord(container, values);
 }
 
@@ -1642,9 +2061,6 @@ unsigned int WriteGeoModel::addSerialIdentifier(const int& baseId) {
     std::vector<std::string> values;
     values.push_back(std::to_string(baseId));
     return addRecord(container, values);
-
-/*
-<<<<<<< HEAD
 }
 
 unsigned int WriteGeoModel::addIdentifierTag(const int& identifier) {
@@ -1654,10 +2070,13 @@ unsigned int WriteGeoModel::addIdentifierTag(const int& identifier) {
     return addRecord(container, values);
 }
 
-unsigned int WriteGeoModel::addFunction(const std::string& expression) {
-    std::vector<std::vector<std::string>>* container = &m_functions;
-    std::vector<std::string> values;
+unsigned int WriteGeoModel::addFunction(const std::string& expression, const unsigned &dataStart, const unsigned &dataEnd) {
+    // std::vector<std::vector<std::string>>* container = &m_functions;
+    DBRowsList* container = &m_functions;
+    DBRowEntry values;
     values.push_back(expression);
+    values.push_back(dataStart);
+    values.push_back(dataEnd);
     return addRecord(container, values);
 }
 
@@ -1665,8 +2084,9 @@ unsigned int WriteGeoModel::addAlignableTransform(
     const std::vector<double>& params) {
     std::vector<std::vector<std::string>>* container = &m_alignableTransforms;
     std::vector<std::string> values;
-    for (const double& par : params) {
-        values.push_back(to_string_with_precision(par));
+    values.reserve(params.size());
+for (const double& par : params) {
+        values.push_back(GeoStrUtils::to_string_with_precision(par));
     }
     return addRecord(container, values);
 }
@@ -1674,8 +2094,9 @@ unsigned int WriteGeoModel::addAlignableTransform(
 unsigned int WriteGeoModel::addTransform(const std::vector<double>& params) {
     std::vector<std::vector<std::string>>* container = &m_transforms;
     std::vector<std::string> values;
-    for (const double& par : params) {
-        values.push_back(to_string_with_precision(par));
+    values.reserve(params.size());
+for (const double& par : params) {
+        values.push_back(GeoStrUtils::to_string_with_precision(par));
     }
     return addRecord(container, values);
 }
@@ -1691,7 +2112,7 @@ unsigned int WriteGeoModel::getIdFromNodeType(const std::string& nodeType) {
 
 unsigned int WriteGeoModel::addSerialTransformer(const unsigned int& funcId,
                                                  const unsigned int& physvolId,
-                                                 const std::string volType,
+                                                 const std::string& volType,
                                                  const unsigned int& copies) {
     std::vector<std::vector<std::string>>* container = &m_serialTransformers;
     const unsigned int volTypeID = getIdFromNodeType(volType);
@@ -1713,278 +2134,89 @@ unsigned int WriteGeoModel::addShape(const std::string& type,
     return addRecord(container, values);
 }
 
-unsigned int WriteGeoModel::addPhysVol(const unsigned int& logVolId,
-                                       const unsigned int& //parentPhysVolId
-                                       ,
-                                       const bool& isRootVolume) {
-    std::vector<std::vector<std::string>>* container = &m_physVols;
-    std::vector<std::string> values;
-    values.push_back(std::to_string(logVolId));  // INT
-    unsigned int idx = addRecord(container, values);
-
-    if (isRootVolume) {
-        std::vector<std::string> rootValues;
-        rootValues.insert(rootValues.begin(),
-                          {std::to_string(idx), "GeoPhysVol"});  // INT
-        m_rootVolume = rootValues;
+unsigned int WriteGeoModel::addShape(const std::string &type,
+                                     const DBRowEntry &parameters)
+{
+    DBRowsList *container = nullptr;
+    if ("Box" == type)
+    {
+        container = &m_shapes_Box;
     }
-
-    return idx;
-}
-
-unsigned int WriteGeoModel::addFullPhysVol(
-    const unsigned int& logVolId, const unsigned int& //parentPhysVolId//
-,
-    const bool& isRootVolume) {
-    std::vector<std::vector<std::string>>* container = &m_fullPhysVols;
-    std::vector<std::string> values;
-    values.push_back(std::to_string(logVolId));  // INT
-    unsigned int idx = addRecord(container, values);
-
-    if (isRootVolume) {
-        std::vector<std::string> rootValues;
-        rootValues.insert(rootValues.begin(),
-                          {std::to_string(idx), "GeoFullPhysVol"});  // INT
-        m_rootVolume = rootValues;
+    else if ("Tube" == type)
+    {
+        container = &m_shapes_Tube;
     }
-
-    return idx;
-}
-
-unsigned int WriteGeoModel::addLogVol(const std::string& name,
-                                      const unsigned int& shapeId,
-                                      const unsigned int& materialId) {
-    std::vector<std::vector<std::string>>* container = &m_logVols;
-    std::vector<std::string> values;
-    values.insert(values.begin(), {name, std::to_string(shapeId),
-                                   std::to_string(materialId)});  // INT
-    return addRecord(container, values);
-}
-
-void WriteGeoModel::addChildPosition(const unsigned int& parentId,
-                                     const std::string& parentType,
-                                     const unsigned int& childId,
-                                     const unsigned int& parentCopyN,
-                                     const unsigned int& childPos,
-                                     const std::string& childType,
-                                     const unsigned int& childCopyN) {
-    std::vector<std::vector<std::string>>* container = &m_childrenPositions;
-    const unsigned int parentTableID = getIdFromNodeType(parentType);
-    const unsigned int childTableID = getIdFromNodeType(childType);
-
-    std::vector<std::string> values;
-    //  values << parentId.toString() << parentTableID <<
-    //  QString::number(parentCopyN) << QString::number(childPos) <<
-    //  childTableID << childId.toString() << QString::number(childCopyN);
-    values.insert(values.begin(),
-                  {std::to_string(parentId), std::to_string(parentTableID),
-                   std::to_string(parentCopyN), std::to_string(childPos),
-                   std::to_string(childTableID), std::to_string(childId),
-                   std::to_string(childCopyN)});  // INT
-    addRecord(container, values);
-    return;
-}
-
-//
-// The 'publisher' parameter is optional, by default it is set to 'nullptr' in
-// the header.
-void WriteGeoModel::saveToDB(GeoPublisher* publisher) {
-    if (!m_inspect) {
-        std::vector<GeoPublisher*> vec;
-        if (publisher) vec.push_back(publisher);
-        saveToDB(vec);
-    } else {
-        std::cerr
-            << "\n\nWARNING! You called the 'saveToDB' method, but "
-               "WriteGeoModel has been constructed by calling the 'inspect' "
-               "contructor! Use the 'db' constructor, instead.\n\n"
-            << std::endl;
-        exit(EXIT_FAILURE);
+    else if ("Cons" == type)
+    {
+        container = &m_shapes_Cons;
     }
-}
-//
-// Note: The vector of GeoPublishers is completely optional, it is empty by
-// default and not handled.
-void WriteGeoModel::saveToDB(std::vector<GeoPublisher*>& publishers) {
-    if (!m_inspect) {
-        std::cout << "Saving the GeoModel tree to file: '" << m_dbpath << "'"
-                  << std::endl;
-
-        m_dbManager->addListOfRecords("GeoMaterial", m_materials);
-        m_dbManager->addListOfRecords("GeoElement", m_elements);
-        m_dbManager->addListOfRecords("GeoNameTag", m_nameTags);
-        m_dbManager->addListOfRecords("GeoAlignableTransform",
-                                      m_alignableTransforms);
-        m_dbManager->addListOfRecords("GeoTransform", m_transforms);
-        m_dbManager->addListOfRecords("Function", m_functions);
-        m_dbManager->addListOfRecords("GeoSerialTransformer",
-                                      m_serialTransformers);
-        m_dbManager->addListOfRecords("GeoShape", m_shapes);
-        m_dbManager->addListOfRecords("GeoSerialDenominator",
-                                      m_serialDenominators);
-        m_dbManager->addListOfRecords("GeoSerialIdentifier",
-                                      m_serialIdentifiers);
-        m_dbManager->addListOfRecords("GeoIdentifierTag", m_identifierTags);
-        m_dbManager->addListOfRecords("GeoPhysVol", m_physVols);
-        m_dbManager->addListOfRecords("GeoFullPhysVol", m_fullPhysVols);
-        m_dbManager->addListOfRecords("GeoLogVol", m_logVols);
-
-        m_dbManager->addListOfChildrenPositions(m_childrenPositions);
-        m_dbManager->addRootVolume(m_rootVolume);
-
-        // save data stored in instances of GeoPublisher
-        if (publishers.size()) {
-            std::cout
-                << "\nINFO: A pointer to a GeoPublisher instance has been "
-                   "provided, "
-                << "so we dump the published list of FullPhysVol and "
-                   "AlignableTransforms nodes and auxiliary data, if any.\n"
-                << std::endl;
-            for (GeoPublisher* publisher : publishers) {
-                storePublishedNodes(publisher);
-                storePublishedAuxiliaryData(publisher);
-            }
-        }
-
-        // save auxiliary data stored through WriteGeoModel directly
-        //if ( m_auxiliaryTablesStr.size() ) {
-        //         std::cout << "\nINFO: Custom tables to store auxiliary data
-        //have been added, "
-        //            << "so we create these custom tables in the DB:"
-        //            << std::endl;
-        //   for ( auto& tableData : m_auxiliaryTablesStr ) {
-        //        std::cout << "\tsaving table: " << tableData.first << std::endl;
-        //        m_dbManager->createCustomTable( tableData.first,
-        //(tableData.second).first, (tableData.second).second,
-        //m_auxiliaryTablesStrData[ tableData.first ] );
-        //   }
-        //}
-        if (m_auxiliaryTablesVar.size()) {
-            if (m_loglevel > 0) {
-                std::cout
-                    << "\nINFO: Custom tables to store auxiliary data have "
-                       "been added, "
-                    << "so we create these custom tables in the DB:"
-                    << std::endl;
-            }
-            for (auto& tableData : m_auxiliaryTablesVar) {
-                if (m_loglevel > 0) {
-                    std::cout << "\nsaving table: " << tableData.first
-                              << std::endl;
-                }
-                m_dbManager->createCustomTable(
-                    tableData.first, (tableData.second).first,
-                    (tableData.second).second,
-                    m_auxiliaryTablesVarData[tableData.first]);
-            }
-        }
-
-        if (!m_objectsNotPersistified.empty()) {
-            std::cout
-                << "\n\tGeoModelWrite -- WARNING!! There are shapes/nodes "
-                   "which need to be persistified! --> ";
-            printStdVectorStrings(m_objectsNotPersistified);
-            std::cout << "\n\n";
-        }
-
-        return;
-
-    } else {
-        std::cerr
-            << "\n\nWARNING! You called the 'saveToDB' method, but "
-               "WriteGeoModel has been constructed by calling the 'inspect' "
-               "contructor! Use the 'db' constructor, instead.\n\n"
-            << std::endl;
-        exit(EXIT_FAILURE);
+    else if ("Para" == type)
+    {
+        container = &m_shapes_Para;
     }
-}
-
-void WriteGeoModel::storePublishedAuxiliaryData(GeoPublisher* publisher) {
-    AuxTableDefs tableDefs = publisher->getPublishedAuxData().first;
-    AuxTableData tableAuxData = publisher->getPublishedAuxData().second;
-    if (tableDefs.size()) {
-        std::cout << "\nINFO: Custom tables to store auxiliary data have been "
-                     "added to an instance of GeoPublisher, "
-                  << "so we create these custom tables in the DB:" << std::endl;
-        for (auto& tableData : tableDefs) {
-            if (m_loglevel > 0) {
-                std::cout << "\nsaving table: " << tableData.first << std::endl;
-            }
-            m_dbManager->createCustomTable(
-                tableData.first, (tableData.second).first,
-                (tableData.second).second, tableAuxData[tableData.first]);
-        }
+    else if ("Trap" == type)
+    {
+        container = &m_shapes_Trap;
     }
-}
-
-=======
-*/
-}
-
-unsigned int WriteGeoModel::addIdentifierTag(const int& identifier) {
-    std::vector<std::vector<std::string>>* container = &m_identifierTags;
-    std::vector<std::string> values;
-    values.push_back(std::to_string(identifier));
-    return addRecord(container, values);
-}
-
-unsigned int WriteGeoModel::addFunction(const std::string& expression) {
-    std::vector<std::vector<std::string>>* container = &m_functions;
-    std::vector<std::string> values;
-    values.push_back(expression);
-    return addRecord(container, values);
-}
-
-unsigned int WriteGeoModel::addAlignableTransform(
-    const std::vector<double>& params) {
-    std::vector<std::vector<std::string>>* container = &m_alignableTransforms;
-    std::vector<std::string> values;
-    for (const double& par : params) {
-        values.push_back(to_string_with_precision(par));
+    else if ("Trd" == type)
+    {
+        container = &m_shapes_Trd;
     }
-    return addRecord(container, values);
-}
-
-unsigned int WriteGeoModel::addTransform(const std::vector<double>& params) {
-    std::vector<std::vector<std::string>>* container = &m_transforms;
-    std::vector<std::string> values;
-    for (const double& par : params) {
-        values.push_back(to_string_with_precision(par));
+    else if ("Tubs" == type)
+    {
+        container = &m_shapes_Tubs;
     }
-    return addRecord(container, values);
-}
-
-unsigned int WriteGeoModel::getIdFromNodeType(const std::string& nodeType) {
-    std::unordered_map<std::string, unsigned int>::iterator it =
-        m_memMap_Tables.find(nodeType);
-    if (it != m_memMap_Tables.end()) {  // item found
-        return m_memMap_Tables.at(nodeType);
+    else if ("Torus" == type)
+    {
+        container = &m_shapes_Torus;
     }
-    return 0;  // item not found
-}
-
-unsigned int WriteGeoModel::addSerialTransformer(const unsigned int& funcId,
-                                                 const unsigned int& physvolId,
-                                                 const std::string volType,
-                                                 const unsigned int& copies) {
-    std::vector<std::vector<std::string>>* container = &m_serialTransformers;
-    const unsigned int volTypeID = getIdFromNodeType(volType);
-
-    std::vector<std::string> values;
-    values.insert(values.begin(),
-                  {std::to_string(funcId), std::to_string(physvolId),
-                   std::to_string(volTypeID), std::to_string(copies)});  // INT
-
-    return addRecord(container, values);
-}
-
-unsigned int WriteGeoModel::addShape(const std::string& type,
-                                     const std::string& parameters) {
-    std::vector<std::vector<std::string>>* container = &m_shapes;
-    std::vector<std::string> values;
-    values.push_back(type);
-    values.push_back(parameters);
-    return addRecord(container, values);
+    else if ("TwistedTrap" == type)
+    {
+        container = &m_shapes_TwistedTrap;
+    }
+    else if ("Pcon" == type)
+    {
+        container = &m_shapes_Pcon;
+    }
+    else if ("Pgon" == type)
+    {
+        container = &m_shapes_Pgon;
+    }
+    else if ("SimplePolygonBrep" == type)
+    {
+        container = &m_shapes_SimplePolygonBrep;
+    }
+    else if ("GenericTrap" == type)
+    {
+        container = &m_shapes_GenericTrap;
+    }
+    else if ("Intersection" == type)
+    {
+        container = &m_shapes_Intersection;
+    }
+    else if ("Subtraction" == type)
+    {
+        container = &m_shapes_Subtraction;
+    }
+    else if ("Union" == type)
+    {
+        container = &m_shapes_Union;
+    }
+    else if ("Shift" == type)
+    {
+        container = &m_shapes_Shift;
+    }
+    else if ("UnidentifiedShape" == type)
+    {
+        container = &m_shapes_UnidentifiedShape;
+    }
+    else
+    {
+        const std::string errMsg = "ERROR!!! Shape type '" + type
+                  + "' still needs to be ported to the new DB schema. Ask to 'geomodel-developers@cern.ch.";
+        THROW_EXCEPTION(errMsg);
+    }
+    return addRecord(container, parameters);
 }
 
 unsigned int WriteGeoModel::addPhysVol(const unsigned int& logVolId,
@@ -1995,9 +2227,10 @@ unsigned int WriteGeoModel::addPhysVol(const unsigned int& logVolId,
     values.push_back(std::to_string(logVolId));  // INT
     unsigned int idx = addRecord(container, values);
     if (isRootVolume) {
-        std::vector<std::string> rootValues;
-        rootValues.insert(rootValues.begin(),
-                          {std::to_string(idx), "GeoPhysVol"});  // INT
+        // std::vector<std::string> rootValues;
+        // rootValues.insert(rootValues.begin(),
+        //                   {std::to_string(idx), "GeoPhysVol"});  // INT
+        std::pair<std::string, unsigned> rootValues{"GeoPhysVol", idx};
         m_rootVolume = rootValues;
     }
     return idx;
@@ -2011,21 +2244,63 @@ unsigned int WriteGeoModel::addFullPhysVol(
     values.push_back(std::to_string(logVolId));  // INT
     unsigned int idx = addRecord(container, values);
     if (isRootVolume) {
-        std::vector<std::string> rootValues;
-        rootValues.insert(rootValues.begin(),
-                          {std::to_string(idx), "GeoFullPhysVol"});  // INT
+        // std::vector<std::string> rootValues;
+        // rootValues.insert(rootValues.begin(),
+        //                   {std::to_string(idx), "GeoFullPhysVol"});  // INT
+        std::pair<std::string, unsigned> rootValues{"GeoFullPhysVol", idx};
         m_rootVolume = rootValues;
     }
     return idx;
 }
 
+//------------------------------------------------------------------------
+unsigned int WriteGeoModel::addVSurface(const std::string &type, const unsigned int& surfShapeId) {
+    DBRowsList* container = &m_VSurface;
+    DBRowEntry values;
+    values.push_back(type);
+    values.push_back(surfShapeId);  // INT
+    unsigned int idx = addRecord(container, values);
+    return idx;
+}
+
+unsigned int WriteGeoModel::addSurfaceShape(const std::string &type,
+                                            const DBRowEntry &parameters)
+{
+    DBRowsList *container = nullptr;
+    if ("RectangleSurface" == type)
+    {
+        container = &m_rectangle_surface;
+    }
+    else if ("TrapezoidSurface" == type)
+    {
+        container = &m_trapezoid_surface;
+    }
+    else if ("AnnulusSurface" == type)
+    {
+        container = &m_annulus_surface;
+    }
+    else if ("DiamondSurface" == type)
+    {
+        container = &m_diamond_surface;
+    }    
+    else{
+        THROW_EXCEPTION("ERROR!!! Cannot recognize '" << type << "' while adding the surface shape!");
+    }
+    unsigned int idx = addRecord(container, parameters);
+    return idx;
+}
+//------------------------------------------------------------------------
+
 unsigned int WriteGeoModel::addLogVol(const std::string& name,
                                       const unsigned int& shapeId,
+                                      std::string_view shapeType,
                                       const unsigned int& materialId) {
-    std::vector<std::vector<std::string>>* container = &m_logVols;
-    std::vector<std::string> values;
-    values.insert(values.begin(), {name, std::to_string(shapeId),
-                                   std::to_string(materialId)});  // INT
+    DBRowsList* container = &m_logVols;
+    DBRowEntry values;
+    values.push_back(name);
+    values.push_back(shapeId);
+    values.push_back(std::string(shapeType));
+    values.push_back(materialId);
     return addRecord(container, values);
 }
 
@@ -2035,20 +2310,25 @@ void WriteGeoModel::addChildPosition(const unsigned int& parentId,
                                      const unsigned int& parentCopyN,
                                      const unsigned int& childPos,
                                      const std::string& childType,
-                                     const unsigned int& childCopyN) {
-    std::vector<std::vector<std::string>>* container = &m_childrenPositions;
+                                     const unsigned int& childCopyN)
+{
+    // std::vector<std::vector<std::string>>* container = &m_childrenPositions;
+    DBRowsList* container = &m_childrenPositions;
+
     const unsigned int parentTableID = getIdFromNodeType(parentType);
     const unsigned int childTableID = getIdFromNodeType(childType);
 
-    std::vector<std::string> values;
+    // std::vector<std::string> values;
+    DBRowEntry values;
+
     //  values << parentId.toString() << parentTableID <<
     //  QString::number(parentCopyN) << QString::number(childPos) <<
     //  childTableID << childId.toString() << QString::number(childCopyN);
     values.insert(values.begin(),
-                  {std::to_string(parentId), std::to_string(parentTableID),
-                   std::to_string(parentCopyN), std::to_string(childPos),
-                   std::to_string(childTableID), std::to_string(childId),
-                   std::to_string(childCopyN)});  // INT
+                  {parentId, parentTableID,
+                   parentCopyN, childPos,
+                   childTableID, childId,
+                   childCopyN});
     addRecord(container, values);
     return;
 }
@@ -2070,22 +2350,60 @@ void WriteGeoModel::saveToDB(std::vector<GeoPublisher*>& publishers) {
     std::cout << "Saving the GeoModel tree to file: '" << m_dbpath << "'"
               << std::endl;
 
-    m_dbManager->addListOfRecords("GeoMaterial", m_materials);
     m_dbManager->addListOfRecords("GeoElement", m_elements);
+    m_dbManager->addListOfRecords("GeoMaterial", m_materials);
+    m_dbManager->addListOfRecordsToTable("Materials_Data", m_materials_Data); // new version, with list of (element,fraction) stored separately
+    
     m_dbManager->addListOfRecords("GeoNameTag", m_nameTags);
     m_dbManager->addListOfRecords("GeoAlignableTransform",
                                   m_alignableTransforms);
     m_dbManager->addListOfRecords("GeoTransform", m_transforms);
     m_dbManager->addListOfRecords("Function", m_functions);
     m_dbManager->addListOfRecords("GeoSerialTransformer", m_serialTransformers);
-    m_dbManager->addListOfRecords("GeoShape", m_shapes);
     m_dbManager->addListOfRecords("GeoSerialDenominator", m_serialDenominators);
     m_dbManager->addListOfRecords("GeoSerialIdentifier", m_serialIdentifiers);
     m_dbManager->addListOfRecords("GeoIdentifierTag", m_identifierTags);
     m_dbManager->addListOfRecords("GeoPhysVol", m_physVols);
     m_dbManager->addListOfRecords("GeoFullPhysVol", m_fullPhysVols);
+    m_dbManager->addListOfRecords("GeoVSurface", m_VSurface);
     m_dbManager->addListOfRecords("GeoLogVol", m_logVols);
+    
+    m_dbManager->addRecordsToTable("FuncExprData", m_exprData);
 
+    m_dbManager->addListOfRecords("GeoShape", m_shapes); // OLD version, with shape's parameters as strings
+    m_dbManager->addListOfRecords("GeoBox", m_shapes_Box); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoTube", m_shapes_Tube); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoCons", m_shapes_Cons); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoPara", m_shapes_Para); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoTrap", m_shapes_Trap); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoTrd", m_shapes_Trd); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoTubs", m_shapes_Tubs); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoTorus", m_shapes_Torus); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoTwistedTrap", m_shapes_TwistedTrap); // new version, with shape's parameters as numbers
+    
+    // store shapes' data // TODO: maybe this should be encapsulated with shapes? 
+    // FIXME: To do this, I moved addListOfRecordsToTable() from private to public, maybe I could add a method to store shapes with data and put back that into private
+    m_dbManager->addListOfRecords("GeoPcon", m_shapes_Pcon); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoPgon", m_shapes_Pgon); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoSimplePolygonBrep", m_shapes_SimplePolygonBrep); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoGenericTrap", m_shapes_GenericTrap); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecordsToTable("Shapes_Pcon_Data", m_shapes_Pcon_Data); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecordsToTable("Shapes_Pgon_Data", m_shapes_Pgon_Data); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecordsToTable("Shapes_SimplePolygonBrep_Data", m_shapes_SimplePolygonBrep_Data); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecordsToTable("Shapes_GenericTrap_Data", m_shapes_GenericTrap_Data); // new version, with shape's parameters as numbers
+
+    m_dbManager->addListOfRecords("GeoShapeShift", m_shapes_Shift); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoShapeIntersection", m_shapes_Intersection); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoShapeSubtraction", m_shapes_Subtraction); // new version, with shape's parameters as numbers
+    m_dbManager->addListOfRecords("GeoShapeUnion", m_shapes_Union); // new version, with shape's parameters as numbers
+
+    m_dbManager->addListOfRecords("GeoUnidentifiedShape", m_shapes_UnidentifiedShape); // new version, with shape's parameters as numbers
+
+    m_dbManager->addListOfRecords("RectangleSurface", m_rectangle_surface); 
+    m_dbManager->addListOfRecords("TrapezoidSurface", m_trapezoid_surface);
+    m_dbManager->addListOfRecords("AnnulusSurface", m_annulus_surface);
+    m_dbManager->addListOfRecords("DiamondSurface", m_diamond_surface);
+    
     m_dbManager->addListOfChildrenPositions(m_childrenPositions);
     m_dbManager->addRootVolume(m_rootVolume);
 
@@ -2137,7 +2455,7 @@ void WriteGeoModel::saveToDB(std::vector<GeoPublisher*>& publishers) {
     if (!m_objectsNotPersistified.empty()) {
         std::cout << "\n\tGeoModelWrite -- WARNING!! There are shapes/nodes "
                      "which need to be persistified! --> ";
-        printStdVectorStrings(m_objectsNotPersistified);
+        GeoStrUtils::printStdVectorStrings(m_objectsNotPersistified);
         std::cout << "\n\n";
     }
 
@@ -2162,7 +2480,6 @@ void WriteGeoModel::storePublishedAuxiliaryData(GeoPublisher* publisher) {
     }
 }
 
-//>>>>>>> origin
 
 
 void WriteGeoModel::storePublishedNodes(GeoPublisher* store) {
@@ -2226,10 +2543,10 @@ void WriteGeoModel::storeRecordPublishedNodes(
             keyStr = std::any_cast<std::string>(key);
         } else if (typeid(int) == keyType) {
             keyTypeStr = "int";
-            keyStr = std::to_string(std::any_cast<int>(key));
+            keyStr = std::to_string(std::any_cast<int>(key)); // INT
         } else if (typeid(unsigned) == keyType) {
             keyTypeStr = "uint";
-            keyStr = std::to_string(std::any_cast<unsigned>(key));
+            keyStr = std::to_string(std::any_cast<unsigned>(key)); // INT
         } else {
             std::cout
                 << "ERROR! The type of the key used to publish FPV and AXF "
@@ -2265,7 +2582,7 @@ void WriteGeoModel::storeRecordPublishedNodes(
         // in the DB table
         std::vector<std::string> values;
         values.push_back(keyStr);
-        values.push_back(std::to_string(volID));
+        values.push_back(std::to_string(volID)); // INT
         values.push_back(keyTypeStr);  // TODO: store the key type in a metadata
                                        // table, not in the records' table; so
                                        // it can be stored once only.
@@ -2276,24 +2593,12 @@ void WriteGeoModel::storeRecordPublishedNodes(
     }
 }
 
-/*
-void WriteGeoModel::storeDataTable( std::string tableName,
-std::vector<std::string> colNames, std::vector<std::string> colTypes,
-std::vector<std::vector<std::string>> tableData )
-{
-    m_auxiliaryTablesStr[ tableName ] = std::make_pair(colNames, colTypes);
-    m_auxiliaryTablesStrData[ tableName ] = tableData;
-}
-*/
-
 void WriteGeoModel::storeDataTable(
-    std::string tableName, std::vector<std::string> colNames,
-    std::vector<std::string> colTypes,
-    std::vector<
-        std::vector<std::variant<int, long, float, double, std::string>>>
-        tableData) {
+    const std::string& tableName, const std::vector<std::string>& colNames,
+    const std::vector<std::string>& colTypes,
+    DBRowsList tableData) {
     m_auxiliaryTablesVar[tableName] = std::make_pair(colNames, colTypes);
-    m_auxiliaryTablesVarData[tableName] = tableData;
+    m_auxiliaryTablesVarData[tableName] = std::move(tableData);
 }
 
 void WriteGeoModel::storeAddress(const std::string& address,
@@ -2303,12 +2608,14 @@ void WriteGeoModel::storeAddress(const std::string& address,
 
 bool WriteGeoModel::isAddressStored(const std::string& address) {
     // showMemoryMap(); // only for Debug
+    // std::cout << "DEBUG: calling isAddressStored()..." << std::endl;
     std::unordered_map<std::string, unsigned int>::iterator it =
         m_memMap.find(address);
     return (it != m_memMap.end());
 }
 
 unsigned int WriteGeoModel::getStoredIdFromAddress(const std::string& address) {
+    // std::cout << "DEBUG: calling getStoredIdFromAddress()..." << std::endl;
     return m_memMap.at(address);
 }
 
@@ -2349,6 +2656,18 @@ std::string WriteGeoModel::getAddressStringFromPointer(
 }
 std::string WriteGeoModel::getAddressStringFromPointer(
     const GeoVPhysVol* pointer) {
+    std::ostringstream oss;
+    oss << pointer;
+    return getQStringFromOss(oss);
+}
+std::string WriteGeoModel::getAddressStringFromPointer(
+    const GeoVSurface* pointer) {
+    std::ostringstream oss;
+    oss << pointer;
+    return getQStringFromOss(oss);
+}
+std::string WriteGeoModel::getAddressStringFromPointer(
+    const GeoVSurfaceShape* pointer) {
     std::ostringstream oss;
     oss << pointer;
     return getQStringFromOss(oss);

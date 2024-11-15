@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModelKernel/GeoTube.h"
@@ -14,14 +14,9 @@ GeoTube::GeoTube (double RMin, double RMax, double ZHalfLength)
   : m_rMin (RMin)
   , m_rMax (RMax)
   , m_zHalfLength (ZHalfLength)
-{
-}
+{}
 
-GeoTube::~GeoTube()
-{
-}
-
-double GeoTube::volume () const
+double GeoTube::volume (int) const
 {
 #ifndef M_PI
   constexpr double M_PI = 3.14159265358979323846;

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2023 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 /*
@@ -14,9 +14,20 @@
  * - Jul 2023 - Riccardo Maria Bianchi, <riccardo.maria.bianchi@cern.ch>,
  *              Populate the caches in the constructor, so all print methods are
  *              available as soon as the input file is opened by the GMDBManager
+ * - Apr 2024 - Riccardo Maria Bianchi, <riccardo.maria.bianchi@cern.ch>,
+ *              New DB format to extend the storage of numbers as REAL instead of TEXT,
+ *              New methods to handle vector<variants> as input of records,
+ *              Set precision to all conversions Double --> String
+ * - Jul 2024 - Rui Xue, <r.xue@cern.ch><rux23@pitt.edu>,
+ *              Added support for virtual surfaces, including:
+ *              GeoRectSurface, GeoTrapezoidSurface, GeoAnnulusSurface, GeoDiamondSurface
  */
 
 #include <GeoModelDBManager/GMDBManager.h>
+
+#include "GeoModelKernel/throwExcept.h"
+#include "GeoModelHelpers/StringUtils.h"
+
 
 // include the 'fmt' library, which is hosted locally as header-only
 #define FMT_HEADER_ONLY 1  // to use 'fmt' header-only
@@ -26,51 +37,20 @@
 #include <sqlite3.h>
 
 // C++ includes
-#include <stdlib.h> /* exit, EXIT_FAILURE */
+#include <cstdlib> /* exit, EXIT_FAILURE */
 
 #include <mutex>
 #include <sstream>
+#include <utility>
 
 static std::string dbversion =
-    "0.6.0";  // Added new tables to store lists of published FullPhysVols and
-              // AlignableTransforms
+    "1.0.0";  // New format with REAL columns for numeric values
 
-//// FIXME: move this to utility class/file
-// std::vector<std::string> toStdVectorStrings(QStringList qlist)
-//{
-//   std::vector<std::string> vec;
-//   foreach(QString qstr, qlist) {
-//     vec.push_back(qstr.toStdString());
-//   }
-//   return vec;
-// }
-
-// FIXME: TODO: move to an utility class
-std::string getEnvVar(std::string const& key) {
-    char* val = std::getenv(key.c_str());
-    return val == NULL ? std::string("") : std::string(val);
-}
-
-// FIXME: should go to an utility class
-std::string joinVectorStrings(std::vector<std::string> vec,
-                              std::string sep = "") {
-    std::string s;
-    unsigned int ii = 0;
-    for (const auto& piece : vec) {
-        ++ii;
-        if (ii == vec.size()) {
-            s += (piece);
-        } else {
-            s += (piece + sep);
-        }
-    }
-    return s;
-}
 
 class GMDBManager::Imp {
    public:
     // constructor
-    Imp(GMDBManager* dbm)
+    explicit Imp(GMDBManager* dbm)
         : theManager(dbm), m_dbSqlite(nullptr), m_SQLiteErrMsg(0) {}
 
     // The class
@@ -82,24 +62,23 @@ class GMDBManager::Imp {
     /// Variable to store error messages from SQLite
     char* m_SQLiteErrMsg;
 
-    sqlite3_stmt* selectAllFromTable(std::string tableName) const;
-    sqlite3_stmt* selectAllFromTableSortBy(std::string tableName,
-                                           std::string sortColumn = "") const;
+    sqlite3_stmt* selectAllFromTable(const std::string_view tableName) const;
+    sqlite3_stmt* selectAllFromTableSortBy(const std::string_view tableName,
+                                           const std::string_view sortColumn = "") const;
     sqlite3_stmt* selectAllFromTableChildrenPositions() const;
-    bool checkTable_imp(std::string tableName) const;
+    bool checkTableFromDB_imp(const std::string& tableName) const;
 };
 
 GMDBManager::GMDBManager(const std::string& path)
-    : m_dbpath(path), m_dbIsOK(false), m_debug(false), m_d(new Imp(this)) {
+    : m_dbpath(path), m_debug(false), m_d(new Imp(this)) {
     // Check if the user asked for running in serial or multi-threading mode
-    if ("" != getEnvVar("GEOMODEL_ENV_IO_DBMANAGER_DEBUG")) {
+    if ("" != GeoStrUtils::getEnvVar("GEOMODEL_ENV_IO_DBMANAGER_DEBUG")) {
         m_debug = true;
-        std::cout << "You defined the GEOMODEL_IO_DEBUG variable, so you will "
+        std::cout << "*** NOTE: You defined the GEOMODEL_IO_DEBUG variable, so you will "
                      "see a verbose output."
                   << std::endl;
     }
 
-    m_dbIsOK = false;
 
     // FIXME: TODO: we should check the existence of the file, otherwise SQLite
     // will create a new file from scratch
@@ -111,11 +90,9 @@ GMDBManager::GMDBManager(const std::string& path)
     if (exit == SQLITE_OK) {
         std::cout << "The Geometry Database '" << path
                   << "' has been opened successfully!" << std::endl;
-        m_dbIsOK = true;
     } else {
         std::cout << "DB Open Error: " << sqlite3_errmsg(m_d->m_dbSqlite)
                   << std::endl;
-        m_dbIsOK = false;
     }
 
     // set verbosity level
@@ -144,7 +121,29 @@ GMDBManager::~GMDBManager() {
 void GMDBManager::printAllMaterials() const { printAllRecords("Materials"); }
 void GMDBManager::printAllElements() const { printAllRecords("Elements"); }
 
-void GMDBManager::printAllShapes() const { printAllRecords("Shapes"); }
+void GMDBManager::printAllShapes() const { 
+    printAllRecords("Shapes_Box"); 
+    printAllRecords("Shapes_Tube"); 
+    printAllRecords("Shapes_Cons"); 
+    printAllRecords("Shapes_Para");
+    printAllRecords("Shapes_Trap"); 
+    printAllRecords("Shapes_Trd"); 
+    printAllRecords("Shapes_Tubs"); 
+    printAllRecords("Shapes_TwistedTrap"); 
+    printAllRecords("Shapes_Pcon"); 
+    printAllRecords("Shapes_Pgon"); 
+    printAllRecords("Shapes_SimplePolygonBrep"); 
+    printAllRecords("Shapes_Intersection"); 
+    printAllRecords("Shapes_Shift"); 
+    printAllRecords("Shapes_Subtraction"); 
+    printAllRecords("Shapes_Union"); 
+}
+
+void GMDBManager::printAllShapesData() const { 
+    printAllRecords("Shapes_Pcon_Data");
+    printAllRecords("Shapes_Pgon_Data");
+    printAllRecords("Shapes_SimplePolygonBrep_Data");
+}
 
 void GMDBManager::printAllSerialDenominators() const {
     printAllRecords("SerialDenominators");
@@ -173,7 +172,7 @@ void GMDBManager::printAllAlignableTransforms() const {
 }
 void GMDBManager::printAllNameTags() const { printAllRecords("NameTags"); }
 void GMDBManager::printAllPublishedFullPhysVols(
-    const std::string suffix) const {
+    const std::string& suffix) const {
     if ("" == suffix)
         printAllRecords("PublishedFullPhysVols");
     else {
@@ -183,7 +182,7 @@ void GMDBManager::printAllPublishedFullPhysVols(
     }
 }
 void GMDBManager::printAllPublishedAlignableTransforms(
-    const std::string suffix) const {
+    const std::string& suffix) const {
     if ("" == suffix)
         printAllRecords("PublishedAlignableTransforms");
     else {
@@ -217,12 +216,12 @@ void GMDBManager::printAllRecords(const std::string& tableName) const {
         return;
     }
     // --- print table column names
-    std::cout << "- " << joinVectorStrings(m_tableNames.at(tableName), ", ")
+    std::cout << "- " << GeoStrUtils::chainUp(m_tableNames.at(tableName), ", ")
               << std::endl;
     // --- print records
     std::vector<std::vector<std::string>> records;
     //  std::vector<std::string> nodeParams;
-    records = getTableRecords(tableName);
+    records = getTableRecords_String(tableName);
     if (records.size()) {
         for (auto& row : records) {
             std::cout << "* ";
@@ -237,12 +236,9 @@ void GMDBManager::printAllRecords(const std::string& tableName) const {
     // query gives 0 results.
 }
 
-// FIXME: TODO: we now return all records as text, but should we get
-// double/int instead when appropriate? In that case, we should create
-// dedicated methods for all tables, I guess.
-// TODO: fill a cache and returns that if asked a second time
-std::vector<std::vector<std::string>> GMDBManager::getTableRecords(
-    std::string tableName) const {
+std::vector<std::vector<std::string>> GMDBManager::getTableRecords_String(
+    const std::string_view tableName) const {
+
     // container to be returned
     std::vector<std::vector<std::string>> records;
     // get the query statetement ready to be executed
@@ -286,7 +282,7 @@ std::vector<std::vector<std::string>> GMDBManager::getTableRecords(
                 if (res == SQLITE_ERROR) {
                     std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
                     sqlite3_finalize(stmt);
-                    throw errmsg;
+                    THROW_EXCEPTION(errmsg);
                 }
                 break;
             }
@@ -297,27 +293,364 @@ std::vector<std::vector<std::string>> GMDBManager::getTableRecords(
     return records;
 }
 
-std::vector<std::vector<std::string>> GMDBManager::getTableFromNodeType(
-    std::string nodeType) {
+// New version with variant
+DBRowsList GMDBManager::getTableRecords_VecVecData(
+    const std::string_view tableName) const
+{
+    
+    // container to be returned
+    DBRowsList records;
+    // get the query statetement ready to be executed
+    sqlite3_stmt *stmt = nullptr;
+
+    if ("ChildrenPositions" == tableName)
+    {
+        stmt = m_d->selectAllFromTableChildrenPositions();
+    }
+    else
+    {
+        stmt = m_d->selectAllFromTable(tableName);
+    }
+    // execute the query and loop over all rows and all columuns
+    if (stmt)
+    {
+        int ctotal = sqlite3_column_count(
+            stmt); // Count the Number of Columns in the Table
+        int res = 0;
+        unsigned nRows{0};
+        while (1)
+        {
+            res = sqlite3_step(stmt); // Execute SQL Statement.
+            if (res == SQLITE_ROW)
+            {
+                DBRowEntry
+                    nodeParams; // stores the data items contained in a
+                                // single row
+                // Loop times the number of columns in the table
+                for (int i = 0; i < ctotal;
+                     i++)
+                {
+                    int datacode = sqlite3_column_type(stmt, i);
+                    // debug msg
+                    // if (0==nRows) std::cout << "table: " << tableName << ", col " << i << "/" << ctotal << " -- typecode: " << datacode << std::endl;
+
+                    int valI{0};
+                    double valD{0.};
+                    std::string valS;
+
+                    // ** INT **
+                    if (SQLiteColumnTypes::INT_TYPE == datacode)
+                    {
+                        valI = sqlite3_column_int(stmt, i);
+                        // if (0==nRows) std::cout << "valI: " << valI << std::endl;// debug msg
+                        nodeParams.push_back(valI);
+                    }
+                    // ** FLOAT **
+                    else if (SQLiteColumnTypes::FLOAT_TYPE == datacode)
+                    {
+                        valD = sqlite3_column_double(stmt, i);
+                        // if (0==nRows) std::cout << "valD: " << valD << std::endl;// debug msg
+                        nodeParams.push_back(valD);
+                    }
+                    // ** TEXT **
+                    else if (SQLiteColumnTypes::TEXT_TYPE == datacode)
+                    {
+                        const char *cc = (char *)sqlite3_column_text(stmt, i);
+                        if (cc == NULL)
+                        {
+                            valS = "NULL";
+                        }
+                        else
+                        {
+                            valS = cc;
+                        }
+                        nodeParams.push_back(valS);
+                    }
+                    // ** BLOB **
+                    else if (SQLiteColumnTypes::BLOB_TYPE == datacode)
+                    {
+                        THROW_EXCEPTION("ERROR!!! The 'BLOB' data format is not supported yet!!");
+                    }
+                    // ** NULL **
+                    else if (SQLiteColumnTypes::NULL_TYPE == datacode)
+                    {
+                        THROW_EXCEPTION("ERROR!!! 'NULL' format detected. Check that!");
+                    }
+                    else
+                    {
+                        THROW_EXCEPTION("ERROR!!! You should NOT get here!! Unsupported SQLite data typecode: " << datacode << " -- Check this!!");
+                    }
+                }
+                records.push_back(nodeParams);
+                ++nRows;
+            }
+
+            if (res == SQLITE_DONE || res == SQLITE_ERROR)
+            {
+                if (res == SQLITE_ERROR)
+                {
+                    std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
+                    sqlite3_finalize(stmt);
+                    THROW_EXCEPTION(errmsg);
+                }
+                break;
+            }
+        }
+    }
+    // finalize
+    sqlite3_finalize(stmt);
+    return records;
+}
+// New version with variant
+DBRowEntry GMDBManager::getTableRecords_VecData(
+    const std::string_view tableName) const
+{
+    if (!checkTableFromCache(tableName)) {
+        THROW_EXCEPTION("ERROR!!! Table name '" + std::string(tableName) + "' does not exist in cache! (It has not been loaded from the DB)");
+    }
+    // container to be returned
+    DBRowEntry records;
+    // get the query statetement ready to be executed
+    sqlite3_stmt *stmt = nullptr;
+
+    if ("ChildrenPositions" == tableName)
+    {
+        stmt = m_d->selectAllFromTableChildrenPositions();
+    }
+    else
+    {
+        stmt = m_d->selectAllFromTable(tableName);
+    }
+    // execute the query and loop over all rows and all columuns
+    if (stmt)
+    {
+        // Count the Number of Columns in the Table
+        int ctotal = sqlite3_column_count(stmt);
+        // Note: for this case, we should have only one column of data;
+        // so, we throw an error if we get more than two columns in total
+        if (ctotal > 2)
+        {
+            THROW_EXCEPTION("ERROR! Table '" << tableName << "' is supposed to have two columns only, one for the ID and one for actual data; but it has '"
+                      << ctotal << "' columns! Check that!!");
+        }
+        int res = 0;
+        while (1)
+        {
+            res = sqlite3_step(stmt); // Execute SQL Statement.
+            if (res == SQLITE_ROW)
+            {
+                // NOTE: 
+                // we are only interested in returning 
+                // the 'data' column, that is column '1'
+                // (while column '0' contains the ID)
+                int colData = 1;
+                    int datacode = sqlite3_column_type(stmt, 1);
+                    // debug msg
+                    // std::cout << "table: " << tableName << ", col " << colData << "/" << ctotal << " -- typecode: " << datacode << std::endl;
+
+                    int valI{0};
+                    double valD{0.};
+                    std::string valS;
+                    if (SQLiteColumnTypes::INT_TYPE == datacode)
+                    {
+                        valI = sqlite3_column_int(stmt, colData);
+                        records.push_back(valI);
+                    }
+                    else if (SQLiteColumnTypes::FLOAT_TYPE == datacode)
+                    {
+                        valD = sqlite3_column_double(stmt, colData);
+                        records.push_back(valD);
+                    }
+                    else if (SQLiteColumnTypes::TEXT_TYPE == datacode)
+                    {
+                        const char *cc = (char *)sqlite3_column_text(stmt, colData);
+                        if (cc == NULL)
+                        {
+                            valS = "NULL";
+                        }
+                        else
+                        {
+                            valS = cc;
+                        }
+                        records.push_back(valS);
+                    }
+                    else if (SQLiteColumnTypes::BLOB_TYPE == datacode)
+                    {
+                        THROW_EXCEPTION("ERROR!!! The 'BLOB' data format is not supported yet!!");
+                    }
+                    else if (SQLiteColumnTypes::NULL_TYPE == datacode)
+                    {
+                        std::cout << "ERROR!!! 'NULL' format detected. Check that!" << std::endl;
+                    }
+                    else
+                    {
+                        THROW_EXCEPTION("ERROR!!! You should NOT get here!! Unsupported SQLite data typecode: " << datacode << " -- Check this!!");
+                    }
+            }
+
+            if (res == SQLITE_DONE || res == SQLITE_ERROR)
+            {
+                if (res == SQLITE_ERROR)
+                {
+                    std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
+                    sqlite3_finalize(stmt);
+                    THROW_EXCEPTION(errmsg);
+                }
+                break;
+            }
+        }
+    }
+    // finalize
+    sqlite3_finalize(stmt);
+    return records;
+}
+
+std::vector<std::vector<std::string>> GMDBManager::getTableFromNodeType_String(
+    const std::string& nodeType)
+{
     std::vector<std::vector<std::string>> out;
     std::string tableName = getTableNameFromNodeType(nodeType);
-    if (tableName.empty()) {
+    if (tableName.empty())
+    {
         std::mutex coutMutex;
         coutMutex.lock();
-        printf(
-            "\t ===> WARNING! The geometry input file does not contain a "
-            "table "
-            "for the %s nodes. That means that you are probably using an "
-            "old "
-            "geometry file. Unless you know exactly what you are doing, "
-            "please "
-            "expect to see incomplete geometries or crashes.\n",
-            nodeType.c_str());
+        std::string errMsg = "\t ===> WARNING! The geometry input file does not contain a "
+                             "table for the " 
+                             + nodeType 
+                             + " nodes. That means that you are probably using an "
+                             + "old geometry file."
+                             + "Unless you know exactly what you are doing, "
+                             + "please expect to see incomplete geometries or crashes.\n";
+        std::cout << errMsg << std::endl;
         coutMutex.unlock();
-    } else {
-        out = getTableRecords(tableName);
+    }
+    else
+    {
+        // if (!checkTable(tableName))
+        if (!checkTableFromDB(tableName))
+        {
+            THROW_EXCEPTION("ERROR!!! Table name '" << tableName << "' does not exist in the DB!");
+        }
+        out = getTableRecords_String(tableName);
     }
     return out;
+}
+
+DBRowsList GMDBManager::getTableFromNodeType_VecVecData(
+    const std::string& nodeType)
+{
+    DBRowsList out;
+    std::string tableName = getTableNameFromNodeType(nodeType);
+    
+    if (tableName.empty())
+    {
+        std::mutex coutMutex;
+        coutMutex.lock();
+        std::cout << 
+            "\t ===> WARNING! The geometry input file does not contain a table for the" 
+            << nodeType 
+            << "nodes. That means that you are probably using an "
+            << "old geometry file. Unless you know exactly what you are doing, "
+            << "please expect to see incomplete geometries or crashes.\n" 
+            << std::endl;
+        coutMutex.unlock();
+    }
+    else
+    {
+        if (!checkTableFromDB(tableName))
+        {
+            THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
+        }
+        out = getTableRecords_VecVecData(tableName);
+    }
+    return out;
+}
+DBRowsList GMDBManager::getTableFromTableName_VecVecData(
+    const std::string& tableName)
+{
+    DBRowsList out;
+    if (tableName.empty())
+    {
+        std::mutex coutMutex;
+        coutMutex.lock();
+        std::cout << 
+            "\t ===> WARNING! The geometry input file does not contain a "
+            "table for the " 
+            << tableName 
+            << "nodes. That means that you are probably using an "
+            << "old "
+            << "geometry file. Unless you know exactly what you are doing, "
+            << "please "
+            << "expect to see incomplete geometries or crashes.\n"
+            << std::endl;
+        coutMutex.unlock();
+    }
+    else
+    {
+        if (!checkTableFromDB(tableName))
+        {
+            THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
+        }
+        out = getTableRecords_VecVecData(tableName);
+    }
+    return out;
+}
+DBRowEntry GMDBManager::getTableFromTableName_VecData(
+    const std::string& tableName)
+{
+    DBRowEntry out;
+    if (tableName.empty())
+    {
+        std::mutex coutMutex;
+        coutMutex.lock();
+        std::cout << "\t ===> WARNING! The geometry input file does not contain a "
+            << "table "
+            << "for the "
+            << tableName 
+            << "nodes. That means that you are probably using an "
+            << "old geometry file. Unless you know exactly what you are doing, "
+            << "please expect to see incomplete geometries or crashes.\n" 
+            << std::endl;
+        coutMutex.unlock();
+    }
+    else
+    {
+        if (!checkTableFromDB(tableName))
+        {
+            THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
+        }
+        out = getTableRecords_VecData(tableName);
+    }
+    return out;
+}
+
+std::vector<double> GMDBManager::getTableFromTableName_VectorDouble(const std::string& tableName)
+{
+    DBRowEntry inputRecords = getTableFromTableName_VecData(tableName);
+    std::vector<double> outRecords;
+    for (const auto &rec : inputRecords)
+    {
+        try
+        {
+            // std::cout << "variant data: " << GeoStrUtils::to_string_with_precision(std::get<double>(rec)) << '\n';
+            outRecords.push_back(std::get<double>(rec));
+        }
+        catch (std::bad_variant_access const &ex)
+        {
+            std::cout << ex.what() << ": w contained int/text, not double\n";
+        }
+    }
+    return outRecords;
+}
+
+// TODO: make template
+// from Johannes: Couldn't you declare this method as a general template method to downcast the variant?
+std::deque<double> GMDBManager::getTableFromTableName_DequeDouble(std::string tableName)
+{
+    std::vector<double> inputRecords = getTableFromTableName_VectorDouble(std::move(tableName));
+    // Initialize a deque from vector using range constructor
+    std::deque<double> outRecords(inputRecords.begin(), inputRecords.end());
+    return outRecords;
 }
 
 // TODO: simplify error reporting for SQLite
@@ -328,102 +661,103 @@ std::vector<std::vector<std::string>> GMDBManager::getTableFromNodeType(
 //}
 
 bool GMDBManager::addListOfChildrenPositions(
-    const std::vector<std::vector<std::string>>& records) {
+    const DBRowsList& records) {
     if (records.size() > 0) {
         // NOTE: Choose the right function for your version of SQLite!!
         return addListOfRecordsToTable("ChildrenPositions",
                                        records);  // needs SQLite >= 3.7.11
-        // return addListOfRecordsToTableOld("ChildrenPositions", records);
-        // // old SQLite versions
     }
     return false;
 }
 
 bool GMDBManager::addListOfPublishedAlignableTransforms(
     const std::vector<std::vector<std::string>>& records,
-    std::string suffix /* optional parameter */) {
+    const std::string& suffix /* optional parameter */) {
     std::string tableName =
         "PublishedAlignableTransforms";  // default table name
     std::string nodeType = "GeoAlignableTransform";
     const std::type_info& keyType(
         typeid(std::string));  // TODO: type should be custom too!!
-    if ("" != suffix) {
+    if ("" != suffix)
+    {
         tableName += "_";
         tableName += suffix;
-        // debug msg
-        // std::cout << "\nSaving the published '"<< nodeType << "' nodes to
-        // the custom table: '"
-        //          << tableName << "'." << std::endl;
+        if (m_debug)
+        {
+            std::cout << "\nSaving the published '" << nodeType
+                      << "' nodes to the custom table : '" << tableName
+                      << "'." << std::endl;
+        }
     }
     // create custom table first then add to it
     createTableCustomPublishedNodes(tableName, nodeType, &keyType);
     return addListOfRecordsToTable(tableName,
                                    records);  // needs SQLite >= 3.7.11
-    // return addListOfRecordsToTableOld( tableName, records ); // old
-    // SQLite versions
 }
 
 bool GMDBManager::addListOfPublishedFullPhysVols(
     const std::vector<std::vector<std::string>>& records,
-    std::string suffix /* optional parameter */) {
+    const std::string& suffix /* optional parameter */) {
     std::string tableName = "PublishedFullPhysVols";  // default table name
     std::string nodeType = "GeoFullPhysVol";
     const std::type_info& keyType(
         typeid(std::string));  // TODO: type should be custom too!!
-    if ("" != suffix) {
+    if ("" != suffix)
+    {
         tableName += "_";
         tableName += suffix;
-        // std::cout << "\nSaving the published '"<< nodeType << "' nodes to
-        // the custom table: '"
-        //           << tableName << "'." << std::endl;
+        if (m_debug)
+        {
+            std::cout << "\nSaving the published '" << nodeType
+                      << "' nodes to the custom table : '"
+                      << tableName << "'." << std::endl;
+        }
     }
     // create custom table first then add to it
     createTableCustomPublishedNodes(tableName, nodeType, &keyType);
     return addListOfRecordsToTable(tableName,
                                    records);  // needs SQLite >= 3.7.11
-    // return addListOfRecordsToTableOld( tableName, records ); // old
-    // SQLite versions
 }
 
-/*
-bool GMDBManager::addListOfRecordsToCustomTable(const
-std::vector<std::vector<std::string>> &records, std::string tableName )
-{
-    std::string nodeType = "GeoFullPhysVol";
-    const std::type_info &keyType(typeid(std::string));//TODO: type should
-be custom too!!
-    // create custom table first
-    createTableCustomPublishedNodes( tableName, nodeType, &keyType );
-    // add records to the newly-created table
-    return addListOfRecordsToTable( tableName, records ); // needs SQLite
->= 3.7.11
-    //return addListOfRecordsToTableOld( tableName, records ); // old SQLite
-versions
-}
-*/
 
 bool GMDBManager::addListOfRecords(
-    const std::string geoType,
-    const std::vector<std::vector<std::string>> records) {
+    const std::string& geoType,
+    const std::vector<std::vector<std::string>>& records) {
     //  if (m_debug) qDebug() << "GMDBManager::addListOfRecords():" <<
     //  geoType;
 
     std::string tableName = m_childType_tableName[geoType];
 
     if (tableName.size() == 0) {
-        // qWarning() << "m_childType_tableName:" << m_childType_tableName;
-        std::cout << "ERROR!! could not retrieve tableName for node type '"
-                  << geoType << "'!! Aborting..." << std::endl;
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("ERROR!! could not retrieve tableName for node type '" + geoType + "'!! Aborting...\n");
     }
 
     if (records.size() > 0) {
-        // NOTE: Choose the right function!!
         return addListOfRecordsToTable(
-            tableName, records);  // better, but needs SQLite >= 3.7.11
-        // return addListOfRecordsToTableOld(tableName, records); // old
-        // SQLite versions
+            tableName, records);  // needs SQLite >= 3.7.11
     } else {
+        if (m_debug)
+            std::cout << "Info: no records to save for geoType '" << geoType
+                      << "'. Skipping..." << std::endl;
+    }
+    return true;
+}
+
+bool GMDBManager::addListOfRecords(
+    const std::string& geoType,
+    const DBRowsList& records) {
+    //  if (m_debug) qDebug() << "GMDBManager::addListOfRecords():" <<
+    //  geoType;
+    std::string tableName = m_childType_tableName[geoType];
+
+    if (tableName.size() == 0) {
+        THROW_EXCEPTION("ERROR!! could not retrieve tableName for node type '" + geoType + "'!! Aborting...\n");
+    }
+
+    if (records.size() > 0) {
+        return addListOfRecordsToTable(
+            tableName, records);  // needs SQLite >= 3.7.11
+    } else {  
         if (m_debug)
             std::cout << "Info: no records to save for geoType '" << geoType
                       << "'. Skipping..." << std::endl;
@@ -434,18 +768,22 @@ bool GMDBManager::addListOfRecords(
 // ***Note***
 // The syntax built here below is more convenient
 // but it is supported only in SQLite >= 3.7.11
-// (Note: old SLC6-based Athena releases uses SQLite 3.7.9 from LCG)
 //
 // Here we build a query like this:
 // queryStr = QString("INSERT INTO Materials (id, name) VALUES  (1,'Air'),
 // (2,'Silicon'), (368,'ShieldSteel');");
 //
 bool GMDBManager::addListOfRecordsToTable(
-    const std::string tableName,
-    const std::vector<std::vector<std::string>> records) {
+    const std::string& tableName,
+    const std::vector<std::vector<std::string>>& records) {
+    
+    if ( !(hasTableBeenCreatedInDB(tableName)) ) {
+        THROW_EXCEPTION("ERROR!!! The DB has no '" << tableName << "' table; probably, the table has not been created in the DB.");
+    }
+
     // get table columns and format them for query
     std::string tableColString =
-        "(" + joinVectorStrings(m_tableNames.at(tableName), ", ") + ")";
+        "(" + GeoStrUtils::chainUp(m_tableNames.at(tableName), ", ") + ")";
     if (m_debug) std::cout << "tableColString:" << tableColString << std::endl;
 
     unsigned int nRecords = records.size();
@@ -459,15 +797,16 @@ bool GMDBManager::addListOfRecordsToTable(
     for (const std::vector<std::string>& rec : records) {
         ++id;
         std::vector<std::string> items;
-        for (const std::string& item : rec) {
+        items.reserve(rec.size());
+for (const std::string& item : rec) {
             items.push_back(
                 "'" + item +
                 "'");  // TODO: we should differentiate strings from other
                        // values when inserting them in the table, as we now
                        // do for the std::variant version!
         }
-        std::string values = joinVectorStrings(items, ",");
-        sql += " (" + std::to_string(id) + "," + values + ")";
+        std::string values = GeoStrUtils::chainUp(items, ",");
+        sql += " (" + std::to_string(id) + "," + values + ")"; // INT
         if (id != nRecords) {
             sql += ",";
         } else {
@@ -483,28 +822,30 @@ bool GMDBManager::addListOfRecordsToTable(
     return true;
 }
 
-// TODO: use this with std::variant to replace the version with std::string
-// only, here above, for all tables; so we can store nativel values (int,
-// double, etc...) -- R.M.B.
 bool GMDBManager::addListOfRecordsToTable(
-    const std::string tableName,
-    const std::vector<
-        std::vector<std::variant<int, long, float, double, std::string>>>
-        records) {
+    const std::string& tableName,
+    const DBRowsList& records) {
+
+    if ( !(hasTableBeenCreatedInDB(tableName)) ) {
+        THROW_EXCEPTION("ERROR!!! The DB has no '" << tableName << "' table; probably, the table has not been created in the DB.");
+    }
+
+    if (records.size() > 0) {
     // get table columns and format them for query
     std::string tableColString =
-        "(" + joinVectorStrings(m_tableNames.at(tableName), ", ") + ")";
+        "(" + GeoStrUtils::chainUp(m_tableNames.at(tableName), ", ") + ")";
     if (m_debug) std::cout << "tableColString:" << tableColString << std::endl;
 
     unsigned int nRecords = records.size();
     std::cout << "Info: number of " << tableName
-              << " records to dump into the DB:" << nRecords << std::endl;
+              << " records to dump into the DB: " << nRecords << std::endl;
+
 
     // preparing the SQL query
     std::string sql =
         fmt::format("INSERT INTO {0} {1} VALUES ", tableName, tableColString);
     unsigned int id = 0;
-    for (const std::vector<std::variant<int, long, float, double, std::string>>&
+    for (const DBRowEntry&
              rec : records) {
         ++id;
         // a vector to store string-conversions of values, to build the SQL
@@ -514,15 +855,13 @@ bool GMDBManager::addListOfRecordsToTable(
         for (const std::variant<int, long, float, double, std::string>& item :
              rec) {
             if (std::holds_alternative<int>(item))
-                items.push_back(std::to_string(std::get<int>(
-                    item)));  // we need to encapsulate records' values into
-                              // quotes for the SQL query string
+                items.push_back(std::to_string(std::get<int>(item))); // INT
             else if (std::holds_alternative<long>(item))
-                items.push_back(std::to_string(std::get<long>(item)));
+                items.push_back(std::to_string(std::get<long>(item))); // INT
             else if (std::holds_alternative<float>(item))
-                items.push_back(std::to_string(std::get<float>(item)));
+                items.push_back(GeoStrUtils::to_string_with_precision(std::get<float>(item)));
             else if (std::holds_alternative<double>(item))
-                items.push_back(std::to_string(std::get<double>(item)));
+                items.push_back(GeoStrUtils::to_string_with_precision(std::get<double>(item)));
             else if (std::holds_alternative<std::string>(item)) {
                 std::string str = std::get<std::string>(item);
                 // NOTE: if item is a "NULL" string, we don't encapsulate it
@@ -534,12 +873,11 @@ bool GMDBManager::addListOfRecordsToTable(
                 else
                     items.push_back("'" + str + "'");
             } else
-                throw std::runtime_error(
-                    "No std::variant alternative found!\n");
+                THROW_EXCEPTION("No std::variant alternative found!");
         }
         // we build the long string containing all values
-        std::string values = joinVectorStrings(items, ",");
-        sql += " (" + std::to_string(id) + "," + values + ")";
+        std::string values = GeoStrUtils::chainUp(items, ",");
+        sql += " (" + std::to_string(id) + "," + values + ")"; // INT
         if (id != nRecords) {
             sql += ",";
         } else {
@@ -553,242 +891,129 @@ bool GMDBManager::addListOfRecordsToTable(
         return false;
     }
     return true;
+    } 
+    return false;
 }
 
-// TODO: this is for the old SQLite. Not needed anymore, I guess. ==> Just
-// put a requirement on the newer version of SQLite3 in CMakeLists.txt.
-// Perhaps, also check that GeoModelIO can run smoothly on older ATLAS
-// releases, like 21.9 by taking a newer SQLite3 from LCG.
-// ***Note***
-// old syntax, for SQLite in SLC6
-// here below we build the syntax for multiple INSERT
-// compatible with old SQLite versions
-// see: stackoverflow.com/questions/1609637
-//
-// we want to build a query like this:
-//  queryStr = QString("INSERT INTO Materials (id, name) SELECT 1 as id,
-//  'Air' as name UNION ALL SELECT 2,'Silicon' UNION ALL SELECT
-//  368,'ShieldSteel' ")
-//
-/*
-bool GMDBManager::addListOfRecordsToTableOld(const QString tableName, const
-std::vector<QStringList> records)
+bool GMDBManager::addRecordsToTable(
+    const std::string& tableName,
+    const DBRowEntry& records)
 {
-        // get table columns and format them for query
-  std::string tabColNames =
-joinVectorStrings(m_tableNames.at(tableName.toStdString()), ", "); QString
-tableColString = "(" + QString::fromStdString(tabColNames) + ")";
+    if (records.size() > 0) {
+    // get table columns and format them for query
+    std::string tableColString =
+        "(" + GeoStrUtils::chainUp(m_tableNames.at(tableName), ", ") + ")";
+    if (m_debug) std::cout << "tableColString:" << tableColString << std::endl;
 
-
-
-    QStringList colNames = m_tableNames.at(tableName);
     unsigned int nRecords = records.size();
-    qInfo() << "number of " << tableName << "records to insert into the DB:"
-<< nRecords;
 
+    std::cout << "Info: number of " << tableName
+              << " records to dump into the DB: " << nRecords << std::endl;
 
-     // SQLite has a limit on 'union' items, set at 500. So we have to split
-the items if we have more.
-     // See: stackoverflow.com/questions/9527851/
-
-    unsigned int bunchSize = 500;
-    if ( nRecords > bunchSize ) {
-        qWarning() << "WARNING! " << nRecords << " records of type " <<
-tableName << "to store in the DB in one call! Call limit is " << bunchSize
-<< "
---> We split them in bunches...";
-
-        std::vector<QStringList> recordsCopy( records ); // TODO: maybe we
-should use a deque or queue, which have fast pop of first element?
-
-        std::vector<QStringList>::const_iterator first;
-        std::vector<QStringList>::const_iterator last;
-
-        unsigned int start = 0;
-
-        while ( recordsCopy.size() > 0 ) {
-
-        // preparing the SQL query
-        QString queryStr("INSERT INTO %1 %2 SELECT ");
-            queryStr = queryStr.arg(tableName); // insert table name
-            queryStr = queryStr.arg(tableColString); // insert table columns
-
-        first = recordsCopy.begin();
-        last  = recordsCopy.size() > bunchSize ? recordsCopy.begin() +
-bunchSize : recordsCopy.end();
-
-        std::vector<QStringList> recordsBunch( first, last ); // we take the
-first 500 records recordsCopy.erase( first, last ); // we delete the first
-500 records if (m_debug) qDebug() << "start:" << start << "recordsBunch
-size:" << recordsBunch.size() << "- recordsCopy size after removal:" <<
-recordsCopy.size();
-
-            // --- first record
-        // outcome should be like: " 1 as id, 'Air' as name "
-        unsigned int id = start+1; // set the first ID as 'start'
-        QStringList recFirst = recordsBunch.front(); // access first record
-from vector recordsBunch.erase( recordsBunch.begin() ); // delete first
-record if (m_debug) qDebug() << "after taking first record - recordsBunch
-size:" << recordsBunch.size();
-
-        // first item in the first record (it is the ID)
-        QString firstCol = colNames[0];
-        queryStr += QString::number(id) + " as " + firstCol + ", ";
-
-        // the other items in the first record
-        unsigned int ii = 1;
-        unsigned int nRecs = recFirst.size();
-        foreach (QString rec, recFirst) {
-            queryStr += "'" + rec + "'" + " as " + colNames[ii];
-            if (ii != nRecs)
-                queryStr += ","; // add coma, but not on latest
-            queryStr += " "; // add space
-            //qDebug() << "first element:" << ii << nRecs << queryStr;
-            ++ii;
-        }
-        if (m_debug) qDebug() << "first element query:" << queryStr;
-        // --- other records
-        // outcome should be: " UNION ALL SELECT 2,'Silicon' "
-
-
-            foreach(QStringList recs, recordsBunch) {
-
-                                                        // DEBUG
-                                                        if (tableName ==
-"Functions") { if (recs[1].length() > 65000) { std::cout << "LONG STRING!
-size: " << recs[1].length() << std::endl; std::cout << "LONG STRING! string:
-" << recs[1].toStdString() << std::endl << std::endl;
-                                                                }
-                                                        }
-                                                        //------
-
-                                                                ++id;
-                // put single quotes around items
-                QStringList items;
-                foreach (QString item, recs) {
-                                                items << "'" + item + "'";
-                                        }
-                // join items into a string and add the SQL commands
-                QString itemsStr = items.join(", ");
-                queryStr += " UNION ALL SELECT " + QString::number(id) + ",
-" + itemsStr;
-            }
-
-        //qDebug() << "queryStr:" << queryStr;
-
-            // executing the SQL query
-            QSqlQuery q;
-            if (!q.exec(queryStr)) {
-            qWarning() << "ERROR!!! SQL error:";
-                    showError(q.lastError());
-                    return false;
-            }
-        // JFB commented: qDebug() << bunchSize << "elements have been saved
-into the DB, starting at:" << start;
-
-        start += bunchSize; // for the next iteration
-
-      } // end of while
-
-    } // end of if(>500)
-    else {
     // preparing the SQL query
-    QString queryStr("INSERT INTO %1 %2 SELECT ");
-        queryStr = queryStr.arg(tableName); // insert table name
-        queryStr = queryStr.arg(tableColString); // insert table columns
-
+    std::string sql =
+        fmt::format("INSERT INTO {0} {1} VALUES ", tableName, tableColString);
     unsigned int id = 0;
-    // loop on all records
-        foreach(QStringList recs, records) {
+    // a vector to store string-conversions of values, to build the SQL
+    // query
+    // TODO: we should remove this TEXT-conversion 
+    // and we should use prepared statements instead!
+    std::vector<std::string> items;
+    // loop over all entries in a row/record
+    for (const std::variant<int, long, float, double, std::string> &item :
+         records)
+    {
+        ++id;
 
-                ++id;
+        std::string startRow = "(" + std::to_string(id) + ", "; // INT
+        items.push_back(startRow);
 
-        // first record
-        // outcome should be like: " 1 as id, 'Air' as name "
-        if (id == 1) {
-
-            // first item if the record (it is the ID)
-            QString firstCol = colNames.takeFirst();
-            queryStr += QString::number(id) + " as " + firstCol + ", ";
-
-            // the other items in the record
-            unsigned int ii = 0;
-            unsigned int nRecs = recs.size();
-            foreach (QString rec, recs) {
-                queryStr += "'" + rec + "'" + " as " + colNames[ii];
-                if (ii != nRecs-1)
-                    queryStr += ","; // add coma, but not on latest
-                queryStr += " "; // add space
-                //qDebug() << ii << nRecs << queryStr;
-                ++ii;
+        if (std::holds_alternative<int>(item))
+            items.push_back(std::to_string(std::get<int>(item))); // INT
+        else if (std::holds_alternative<long>(item))
+            items.push_back(std::to_string(std::get<long>(item))); // INT
+        else if (std::holds_alternative<float>(item))
+            items.push_back(GeoStrUtils::to_string_with_precision(std::get<float>(item)));
+        else if (std::holds_alternative<double>(item))
+            items.push_back(GeoStrUtils::to_string_with_precision(std::get<double>(item)));
+        else if (std::holds_alternative<std::string>(item))
+        {
+            std::string str = std::get<std::string>(item);
+            // NOTE: if item is a "NULL" string, we don't encapsulate it
+            // into quotes, so it is taken as the SQL's NULL value in
+            // the SQL string, and inserted as a NULL value in the
+            // table, instead of as a "NULL" text string
+            if (str == "NULL")
+            {
+                items.push_back(str);
             }
-
-         }
-        // other records
-        // outcome should be: " UNION ALL SELECT 2,'Silicon' "
-        else {
-
-            // put single quotes around items
-            QStringList items;
-            foreach (QString item, recs) {
-                            items << "'" + item + "'";
-                    }
-            // join items into a string and add the SQL commands
-            QString itemsStr = items.join(", ");
-            queryStr += " UNION ALL SELECT " + QString::number(id) + ", " +
-itemsStr;
+            else
+            {
+                items.push_back("'" + str + "'");
+            }
+        }
+        else
+        {
+            THROW_EXCEPTION("No std::variant alternative found!");
         }
 
-        } // end of: foreach(QStringList recs, records)
-
-    //qDebug() << "queryStr:" << queryStr;
-
-        // executing the SQL query
-        QSqlQuery q;
-        if (!q.exec(queryStr)) {
-        qWarning() << "ERROR!!! SQL error:";
-                showError(q.lastError());
-                return false;
+        std::string endRow = ")";
+        if (id != nRecords)
+        {
+            endRow += ", ";
         }
-} // end of (else > 500)
-
-        // JFB commented: qDebug() << "DONE. The list of " << nRecords <<
-"records have been inserted into the DB."; return true;
-
-}
-*/
-
-bool GMDBManager::addRootVolume(const std::vector<std::string>& values) {
-    if (values.size() > 0) {
-        const unsigned int volId = std::stoi(values[0]);
-        const std::string nodeType = values[1];
-        return storeRootVolume(volId, nodeType);
-    } else {
-        std::cout << "ERROR! No records to save for RootVolume! All GeoModel "
-                     "trees must have a 'World'/'Root' volume! Exiting..."
-                  << std::endl;
-        exit(EXIT_FAILURE);
+        else
+        {
+            endRow += ";";
+        }
+        items.push_back(endRow);
     }
+    // we build the long SQL string containing all values
+    std::string values = GeoStrUtils::chainUp<std::string>(items, "");
+
+    sql += " " + values + ";";
+    if (m_debug)
+        std::cout << "Query string:" << sql << std::endl; // debug
+
+    // executing the SQL query
+    if (!(execQuery(sql)))
+    {
+        return false;
+    }
+    return true;
+    } 
+    return false;
 }
 
-void GMDBManager::addDBversion(std::string version) {
+
+// bool GMDBManager::addRootVolume(const std::vector<std::string>& values) {
+bool GMDBManager::addRootVolume(const std::string_view type, const unsigned id)
+{
+    const std::string nodeType{type};
+    const unsigned int volId{id};
+    return storeRootVolume(volId, nodeType);
+}
+bool GMDBManager::addRootVolume(const std::pair<std::string, unsigned>& rootValues)
+{
+    const std::string nodeType{rootValues.first};
+    const unsigned int volId{rootValues.second};
+    return storeRootVolume(volId, nodeType);
+}
+
+void GMDBManager::addDBversion(const std::string& version) {
     checkIsDBOpen();
     sqlite3_stmt* st = nullptr;
     int rc = -1;
     std::string sql = "INSERT INTO dbversion(version) VALUES(?)";
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     rc = sqlite3_bind_text(st, 1, version.c_str(), version.length(),
                            SQLITE_TRANSIENT);
     rc = sqlite3_step(st);
     if (rc != SQLITE_DONE) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // finalize
     sqlite3_finalize(st);
@@ -799,9 +1024,7 @@ bool GMDBManager::checkIsDBOpen() const {
     if (m_d->m_dbSqlite != nullptr) {
         return true;
     } else {
-        std::cout << "ERROR! The SQLite DB is not accessible! Exiting..."
-                  << std::endl;
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("ERROR! The SQLite DB is not accessible! Exiting...");
     }
 }
 
@@ -819,7 +1042,7 @@ std::vector<std::string> GMDBManager::getItemAndType(unsigned int tableId,
 }
 
 std::vector<std::string> GMDBManager::getItemFromTableName(
-    std::string tableName, unsigned int id) {
+    const std::string& tableName, unsigned int id) {
     // FIXME: when you create caches for all tables, replace this method
     // with a lookup action in the cache.
     /*
@@ -834,9 +1057,7 @@ std::vector<std::string> GMDBManager::getItemFromTableName(
     int rc = -1;
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &stmt, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] 'prepare' (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] 'prepare' (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // bind the parameters
     rc = sqlite3_bind_int(stmt, 1, id);
@@ -863,7 +1084,7 @@ std::vector<std::string> GMDBManager::getItemFromTableName(
                 if (res == SQLITE_ERROR) {
                     std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
                     sqlite3_finalize(stmt);
-                    throw errmsg;
+                    THROW_EXCEPTION(errmsg);
                 }
                 break;
             }
@@ -879,22 +1100,21 @@ std::vector<std::string> GMDBManager::getItemFromTableName(
     sqlite3_finalize(stmt);
 
     if (item.size() == 0) {
-        std::cout << "ERROR!!"
-                  << "Item with ID:'" << id << "' does not exist in table"
-                  << tableName << "! Exiting...";
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("ERROR!! Item with ID:'" << id << "' does not exist in table"
+                  << tableName << "! Exiting...");
     }
 
     return item;
 }
 
 // Get all parent-children data from the database in one go
-std::vector<std::vector<std::string>> GMDBManager::getChildrenTable() {
-    return getTableRecords("ChildrenPositions");
+DBRowsList GMDBManager::getChildrenTable() {
+    return getTableRecords_VecVecData("ChildrenPositions");
 }
 
-unsigned int GMDBManager::getTableIdFromNodeType(const std::string& nodeType) {
-    return m_cache_nodeType_tableID[nodeType];
+unsigned int GMDBManager::getTableIdFromNodeType(const std::string_view nodeType) {
+    if (m_cache_nodeType_tableID.empty()) THROW_EXCEPTION("ERROR! Cache is empty!");
+    return m_cache_nodeType_tableID[std::string(nodeType)];
 }
 
 std::string GMDBManager::getTableNameFromNodeType(const std::string& nodeType) {
@@ -927,9 +1147,7 @@ int GMDBManager::loadGeoNodeTypesAndBuildCache() {
     // prepare the query
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // execute the statement until all selected records are processed
     while ((rc = sqlite3_step(st)) == SQLITE_ROW) {
@@ -955,21 +1173,20 @@ int GMDBManager::loadGeoNodeTypesAndBuildCache() {
     if (rc != SQLITE_DONE) {
         std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
         sqlite3_finalize(st);
-        throw errmsg;
+        THROW_EXCEPTION(errmsg);
     }
     // finalize
     sqlite3_finalize(st);
     return rc;
 }
 
-// FIXME: should throw an error if the method
-// `loadGeoNodeTypesAndBuildCache()` was not called before calling this
-// method
 std::string GMDBManager::getTableNameFromTableId(unsigned int tabId) {
+    if (m_cache_tableId_tableName.empty()) THROW_EXCEPTION("ERROR! Cache is empty!");
     return m_cache_tableId_tableName[tabId];
 }
 
 std::string GMDBManager::getNodeTypeFromTableId(unsigned int tabId) {
+    if (m_cache_tableId_nodeType.empty()) THROW_EXCEPTION("ERROR! Cache is empty!");
     return m_cache_tableId_nodeType[tabId];
 }
 
@@ -984,12 +1201,13 @@ GMDBManager::getAll_NodeTypesTableIDs() {
 }
 
 sqlite3_stmt* GMDBManager::Imp::selectAllFromTable(
-    std::string tableName) const {
+    const std::string_view tableName) const {
     return selectAllFromTableSortBy(tableName, "id");
 }
 
 sqlite3_stmt* GMDBManager::Imp::selectAllFromTableSortBy(
-    std::string tableName, std::string sortColumn) const {
+    const std::string_view tableName, const std::string_view sortCol) const {
+    std::string sortColumn{sortCol};
     theManager->checkIsDBOpen();
     if ("" == sortColumn || 0 == sortColumn.size()) {
         sortColumn = "id";
@@ -1002,14 +1220,12 @@ sqlite3_stmt* GMDBManager::Imp::selectAllFromTableSortBy(
     // prepare the query
     rc = sqlite3_prepare_v2(m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_dbSqlite));
     }
     return st;
 }
 
-bool GMDBManager::Imp::checkTable_imp(std::string tableName) const {
+bool GMDBManager::Imp::checkTableFromDB_imp(const std::string& tableName) const {
     theManager->checkIsDBOpen();
     sqlite3_stmt* st = nullptr;  // SQLite statement to be returned
     int rc = -1;                 // SQLite return code
@@ -1032,9 +1248,7 @@ sqlite3_stmt* GMDBManager::Imp::selectAllFromTableChildrenPositions() const {
     // prepare the query
     rc = sqlite3_prepare_v2(m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_dbSqlite));
     }
     return st;
 }
@@ -1047,16 +1261,31 @@ bool GMDBManager::initDB() {
     return tablesOK;
 }
 
+
+bool GMDBManager::checkTableFromCache(const std::string_view tableName) const
+{
+    std::string tableNameStr{tableName};
+    if (m_cache_tables.size() == 0)
+    {
+        return false;
+    }
+    else if (m_cache_tables.find(tableNameStr) != m_cache_tables.end())
+    {
+        return true;
+    }
+    return false;
+}
+
 void GMDBManager::printAllDBTables() {
     if (m_cache_tables.size() == 0) {
         getAllDBTables();  // load tables and build the cache
     }
-    for (auto& str : m_cache_tables) std::cout << str << std::endl;
+    for (const auto& str : m_cache_tables) std::cout << str << std::endl;
 }
 
 void GMDBManager::getAllDBTables() {
     std::string tableName;
-    std::vector<std::string> tables;
+    std::set<std::string> tables;
     // define a query string containing the necessary SQL instructions
     std::string queryStr =
         "SELECT name FROM sqlite_master WHERE type ='table' AND name NOT "
@@ -1067,19 +1296,19 @@ void GMDBManager::getAllDBTables() {
     int rc =
         sqlite3_prepare_v2(m_d->m_dbSqlite, queryStr.c_str(), -1, &stmt, NULL);
     if (rc != SQLITE_OK) {
-        throw std::string(sqlite3_errmsg(m_d->m_dbSqlite));
+        THROW_EXCEPTION(std::string(sqlite3_errmsg(m_d->m_dbSqlite)));
     }
     // execute the statement until all selected records are processed
     while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
         tableName = std::string(
             reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0)));
         // std::cout << "tableName: " << tableName << std::endl; // debug
-        tables.push_back(tableName);
+        tables.insert(tableName);
     }
     if (rc != SQLITE_DONE) {
         std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
         sqlite3_finalize(stmt);
-        throw errmsg;
+        THROW_EXCEPTION(errmsg);
     }
     // finalize
     sqlite3_finalize(stmt);
@@ -1099,7 +1328,7 @@ void GMDBManager::getAllDBTableColumns() {
         return;
     }
 
-    for (auto& tableName : m_cache_tables) {
+    for (const auto& tableName : m_cache_tables) {
         sqlite3_stmt* stmt;
         // get the 'name' column from the PRAGMA's table's definition
         // see: https://stackoverflow.com/a/54962853/320369
@@ -1126,48 +1355,54 @@ void GMDBManager::getAllDBTableColumns() {
 
 // TODO: currently, we retrieve published data as strings, but we want to
 // retrieve that according to the original data type
-std::vector<std::vector<std::string>> GMDBManager::getPublishedFPVTable(
-    std::string suffix) {
+// std::vector<std::vector<std::string>> GMDBManager::getPublishedFPVTable(
+DBRowsList GMDBManager::getPublishedFPVTable(
+    const std::string_view suffix) {
     std::string tableName = "PublishedFullPhysVols";  // default table name
-    if ("" != suffix) {
+    if ( !suffix.empty() ) {
         tableName += "_";
         tableName += suffix;
     }
-
-    return getTableRecords(tableName);
+    if (!checkTableFromCache(tableName))
+    {
+        THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in the DB!");
+    }
+    return getTableRecords_VecVecData(tableName);
 }
 // TODO: currently, we retrieve published data as strings, but we want to
 // retrieve that according to the original data type
-std::vector<std::vector<std::string>> GMDBManager::getPublishedAXFTable(
-    std::string suffix) {
+// std::vector<std::vector<std::string>> GMDBManager::getPublishedAXFTable(
+DBRowsList GMDBManager::getPublishedAXFTable(
+    const std::string_view suffix) {
     std::string tableName =
         "PublishedAlignableTransforms";  // default table name
-    if ("" != suffix) {
+    if ( !suffix.empty() ) {
         tableName += "_";
         tableName += suffix;
     }
-
-    return getTableRecords(tableName);
+    if (!checkTableFromCache(tableName))
+    {
+        THROW_EXCEPTION("ERROR!!! Table name '" + tableName + "' does not exist in cache! (It has not been loaded from the DB)");
+    }
+    return getTableRecords_VecVecData(tableName);
 }
 
-bool GMDBManager::checkTable(std::string tableName) const {
-    return m_d->checkTable_imp(tableName);
+bool GMDBManager::checkTableFromDB(const std::string& tableName) const {
+    return m_d->checkTableFromDB_imp(tableName);
 }
 
 // create a user-defined custom table to store the published nodes
 // (usually GeoFullPhysVol and AlignableTransform nodes) and their keys.
 bool GMDBManager::createTableCustomPublishedNodes(
-    const std::string tableName, const std::string nodeType,
+    const std::string& tableName, const std::string& nodeType,
     const std::type_info* keyType) {
     // get the right node type and referenced table
     if (nodeType != "GeoFullPhysVol" && nodeType != "GeoVFullPhysVol" &&
         nodeType != "GeoAlignableTransform") {
-        std::cout << "ERROR!! GeoModel node type '" << nodeType
+        THROW_EXCEPTION("ERROR!! GeoModel node type '" << nodeType
                   << "' is not currently supported in "
                      "GMDBManager::createTableCustomPublishedNodes()"
-                  << " Please, ask to geomodel-developers@cern.ch. Exiting..."
-                  << std::endl;
-        exit(EXIT_FAILURE);
+                  << " Please, ask to geomodel-developers@cern.ch. Exiting...");
     }
     std::string referencedTable = "";
     if ("GeoFullPhysVol" == nodeType || "GeoVFullPhysVol" == nodeType)
@@ -1183,12 +1418,10 @@ bool GMDBManager::createTableCustomPublishedNodes(
     else if (typeid(int) == *keyType || typeid(unsigned) == *keyType)
         keyTypeDB = "integer";
     else {
-        std::cout << "ERROR!!! The key type '" << typeid(keyType).name()
+        THROW_EXCEPTION("ERROR!!! The key type '" << typeid(keyType).name()
                   << "' is not currently supported in "
                      "GMDBManager::createTableCustomPublishedNodes()."
-                  << " Please, ask to 'geomodel-developers@cern.ch'. Exiting..."
-                  << std::endl;
-        exit(EXIT_FAILURE);
+                  << " Please, ask to 'geomodel-developers@cern.ch'. Exiting...");                  
     }
 
     int rc = -1;  // sqlite's return code
@@ -1212,65 +1445,23 @@ bool GMDBManager::createTableCustomPublishedNodes(
     return rc;
 }
 
-/* --- not used anymore, we now have std::variant, below ---
-// create a user-defined custom table to store auxiliary data, from
-vector<vector<string>> bool GMDBManager::createCustomTable(const std::string
-tableName, const std::vector<std::string> tableColNames, const
-std::vector<std::string> tableColTypes, const
-std::vector<std::vector<std::string>> &records )
-{
-    if( tableColNames.size() == 0 ) throw
-std::runtime_error("GMDBManager::createCustomTable -- The list of columns'
-names is empty!!"); if( tableColTypes.size() == 0 ) throw
-std::runtime_error("GMDBManager::createCustomTable -- The list of columns'
-types is empty!!");
-
-  int rc = -1; // sqlite's return code
-  std::string queryStr;
-
-  std::vector<std::string> tab;
-
-  tab.push_back(tableName);
-  tab.push_back( "id" ); // this is the column to store the records' IDs
-  for( auto& colName : tableColNames )
-    tab.push_back( colName );
-
-  storeTableColumnNames(tab);
-
-  // prepare the dynamic query to create the custom table
-  queryStr = fmt::format( "create table {0} ( id integer primary key ",
-tab[0]
-); for( int ii=0; ii<tableColNames.size(); ++ii) { std::string colStr =
-fmt::format( ", {0} {1} ", tableColNames[ii], tableColTypes[ii] ); queryStr
-+= colStr;
-  }
-  queryStr += ")";
-
-  rc = execQuery(queryStr);
-  tab.clear();
-  return addListOfRecordsToTable( tableName, records ); // needs SQLite
->= 3.7.11
-}
-*/
 
 // create a user-defined custom table to store auxiliary data, from
 // vector<vector<variant>>
 bool GMDBManager::createCustomTable(
-    const std::string tableName, const std::vector<std::string> tableColNames,
-    const std::vector<std::string> tableColTypes,
+    const std::string& tableName, const std::vector<std::string>& tableColNames,
+    const std::vector<std::string>& tableColTypes,
     const std::vector<
-        std::vector<std::variant<int, long, float, double, std::string>>>&
+        DBRowEntry>&
         records) {
-    if (tableColNames.size() == 0)
-        throw std::runtime_error(
-            "GMDBManager::createCustomTable -- The list of columns' names "
-            "is "
-            "empty!!");
-    if (tableColTypes.size() == 0)
-        throw std::runtime_error(
-            "GMDBManager::createCustomTable -- The list of columns' types "
-            "is "
-            "empty!!");
+    if (tableColNames.size() == 0) {
+        THROW_EXCEPTION("GMDBManager::createCustomTable -- The list of columns' names "
+            "is empty!!");
+    }
+    if (tableColTypes.size() == 0) {
+        THROW_EXCEPTION("GMDBManager::createCustomTable -- The list of columns' types "
+            "is empty!!");
+    }
 
     std::string queryStr;
 
@@ -1278,7 +1469,7 @@ bool GMDBManager::createCustomTable(
 
     tab.push_back(tableName);
     tab.push_back("id");  // this is the column to store the records' IDs
-    for (auto& colName : tableColNames) tab.push_back(colName);
+    for (const auto& colName : tableColNames) tab.push_back(colName);
 
     storeTableColumnNames(tab);
 
@@ -1288,6 +1479,7 @@ bool GMDBManager::createCustomTable(
     for (size_t ii = 0; ii < tableColNames.size(); ++ii) {
         std::string colType = "";
 
+        // *** NOTE: ***
         // -- Here we check the datum's type, which is more universal than
         // using string-encoded types
         // -- but this does not work if the first entry of a given column is
@@ -1318,9 +1510,8 @@ bool GMDBManager::createCustomTable(
         else if (tableColTypes[ii] == "STRING")
             colType = "TEXT";
         else
-            throw std::runtime_error(
-                "No suitable column type has been found ==> " +
-                tableColTypes[ii] + "\n");
+             THROW_EXCEPTION("No suitable column type has been found ==> " +
+                tableColTypes[ii]);
 
         std::string colStr =
             fmt::format(", {0} {1} ", tableColNames[ii], colType);
@@ -1384,17 +1575,29 @@ bool GMDBManager::createTables() {
     tab.push_back("childCopyNumber");
     storeTableColumnNames(tab);
     queryStr = fmt::format(
-        "create table {0}({1} integer primary key, {2} integer, {3} "
-        "integer "
-        "not null REFERENCES GeoNodesTypes(id), {4} integer, {5} integer, "
-        "{6} "
-        "integer not null REFERENCES GeoNodesTypes(id), {7} integer not "
-        "null, "
+        "create table {0}({1} integer primary key, {2} integer, "
+        "{3} integer not null REFERENCES GeoNodesTypes(id), "
+        "{4} integer, {5} integer, "
+        "{6} integer not null REFERENCES GeoNodesTypes(id), "
+        "{7} integer not null, "
         "{8} integer not null)",
         tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7], tab[8]);
     rc = execQuery(queryStr);
     tab.clear();
 
+
+    // create a table to store the numeric data used in Functions
+    tableName = "FuncExprData";
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("data");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real not null)",
+        tab[0], tab[1], tab[2]);
+    rc = execQuery(queryStr);
+    tab.clear();
+    
     // create a table to store information about the 'root' volume (also
     // known as the 'world' volume)
     tableName = "RootVolume";
@@ -1451,13 +1654,14 @@ bool GMDBManager::createTables() {
     tab.push_back("id");
     tab.push_back("name");
     tab.push_back("shape");
+    tab.push_back("shapeType");
     tab.push_back("material");
     storeTableColumnNames(tab);
     queryStr = fmt::format(
         "create table {0}({1} integer primary key, {2} varchar, {3} "
         "integer "
-        "not null, {4} integer not null)",
-        tab[0], tab[1], tab[2], tab[3], tab[4]);
+        "not null, {4} varchar not null, {5} integer not null)",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5]);
     if (0 == (rc = execQuery(queryStr))) {
         storeNodeType(geoNode, tableName);
     }
@@ -1471,16 +1675,31 @@ bool GMDBManager::createTables() {
     tab.push_back("id");
     tab.push_back("name");
     tab.push_back("density");
-    tab.push_back("elements");
+    tab.push_back("dataStart");
+    tab.push_back("dataEnd");
     storeTableColumnNames(tab);
     queryStr = fmt::format(
-        "create table {0}({1} integer primary key, {2} varchar, {3} "
-        "varchar, "
-        "{4} varchar)",
-        tab[0], tab[1], tab[2], tab[3], tab[4]);
+        "create table {0}({1} integer primary key, {2} varchar, "
+        "{3} real, {4} integer, {5} integer)",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5]);
     if (0 == (rc = execQuery(queryStr))) {
         storeNodeType(geoNode, tableName);
     }
+    tab.clear();
+
+    // create a table to store the numeric data used in GeoPcon shapes
+    tableName = "Materials_Data";
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("element");
+    tab.push_back("fraction");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, "
+        "{2} integer not null, "
+        "{3} real )",
+        tab[0], tab[1], tab[2], tab[3]);
+    rc = execQuery(queryStr);
     tab.clear();
 
     // Elements table
@@ -1495,15 +1714,16 @@ bool GMDBManager::createTables() {
     tab.push_back("A");
     storeTableColumnNames(tab);
     queryStr = fmt::format(
-        "create table {0}({1} integer primary key, {2} varchar, {3} "
-        "varchar, "
-        "{4} varchar, {5} varchar)",
+        "create table {0}({1} integer primary key, {2} varchar, "
+        "{3} varchar, "
+        "{4} real, {5} real)",
         tab[0], tab[1], tab[2], tab[3], tab[4], tab[5]);
     if (0 == (rc = execQuery(queryStr))) {
         storeNodeType(geoNode, tableName);
     }
     tab.clear();
 
+    // TODO: to be removed as soson as all shapes are migrated to the new DB schema
     // Shapes table
     geoNode = "GeoShape";
     tableName = "Shapes";
@@ -1520,6 +1740,442 @@ bool GMDBManager::createTables() {
     if (0 == (rc = execQuery(queryStr))) {
         storeNodeType(geoNode, tableName);
     }
+    tab.clear();
+
+    // Shapes-Box table
+    // ID, XHalfLength, YHalfLength, ZHalfLength
+    geoNode = "GeoBox";
+    tableName = "Shapes_Box";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("XHalfLength");
+    tab.push_back("YHalfLength");
+    tab.push_back("ZHalfLength");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-Tube table
+    geoNode = "GeoTube";
+    tableName = "Shapes_Tube";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("RMin");
+    tab.push_back("RMax");
+    tab.push_back("ZHalfLength");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-Cons table
+    geoNode = "GeoCons";
+    tableName = "Shapes_Cons";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("RMin1");
+    tab.push_back("RMin2");
+    tab.push_back("RMax1");
+    tab.push_back("RMax2");
+    tab.push_back("DZ");
+    tab.push_back("SPhi");
+    tab.push_back("DPhi");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real, {8} real, {9} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7], tab[8], tab[9]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-Para table
+    geoNode = "GeoPara";
+    tableName = "Shapes_Para";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("XHalfLength");
+    tab.push_back("YHalfLength");
+    tab.push_back("ZHalfLength");
+    tab.push_back("Alpha");
+    tab.push_back("Theta");
+    tab.push_back("Phi");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real, {8} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7], tab[8] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-Trap table
+    geoNode = "GeoTrap";
+    tableName = "Shapes_Trap";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("ZHalfLength");
+    tab.push_back("Theta");
+    tab.push_back("Phi");
+    tab.push_back("Dydzn");
+    tab.push_back("Dxdyndzn");
+    tab.push_back("Dxdypdzn");
+    tab.push_back("Angleydzn");
+    tab.push_back("Dydzp");
+    tab.push_back("Dxdyndzp");
+    tab.push_back("Dxdypdzp");
+    tab.push_back("Angleydzp");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real, {8} real, {9} real, {10} real, {11} real, {12} real, {13} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7], tab[8], tab[9], tab[10], tab[11], tab[12], tab[13] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+
+    // Shapes-Trd table
+    geoNode = "GeoTrd";
+    tableName = "Shapes_Trd";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("XHalfLength1");
+    tab.push_back("XHalfLength2");
+    tab.push_back("YHalfLength1");
+    tab.push_back("YHalfLength2");
+    tab.push_back("ZHalfLength");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-Tubs table
+    geoNode = "GeoTubs";
+    tableName = "Shapes_Tubs";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("RMin");
+    tab.push_back("RMax");
+    tab.push_back("ZHalfLength");
+    tab.push_back("SPhi");
+    tab.push_back("DPhi");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-Tubs table
+    geoNode = "GeoTorus";
+    tableName = "Shapes_Torus";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("RMin");
+    tab.push_back("RMax");
+    tab.push_back("RTor");
+    tab.push_back("SPhi");
+    tab.push_back("DPhi");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-TwistedTrap table
+    geoNode = "GeoTwistedTrap";
+    tableName = "Shapes_TwistedTrap";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("PhiTwist");
+    tab.push_back("ZHalfLength");
+    tab.push_back("Theta");
+    tab.push_back("Phi");
+    tab.push_back("Y1HalfLength");
+    tab.push_back("X1HalfLength");
+    tab.push_back("X2HalfLength");
+    tab.push_back("Y2HalfLength");
+    tab.push_back("X3HalfLength");
+    tab.push_back("X4HalfLength");
+    tab.push_back("TiltAngleAlpha");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+         "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real, {8} real, {9} real, {10} real, {11} real, {12} real, {13} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7], tab[8], tab[9], tab[10], tab[11], tab[12], tab[13] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-Pcon table
+    geoNode = "GeoPcon";
+    tableName = "Shapes_Pcon";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("SPhi");
+    tab.push_back("DPhi");
+    tab.push_back("NZPlanes");
+    tab.push_back("dataStart");
+    tab.push_back("dataEnd");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} integer, {6} integer, {7} integer )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-Pgon table
+    geoNode = "GeoPgon";
+    tableName = "Shapes_Pgon";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("SPhi");
+    tab.push_back("DPhi");
+    tab.push_back("NSides");
+    tab.push_back("NZPlanes");
+    tab.push_back("dataStart");
+    tab.push_back("dataEnd");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} integer, {6} integer, {7} integer, {8} integer )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7], tab[8]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+
+    // Shapes-SimplePolygonBrep table
+    geoNode = "GeoSimplePolygonBrep";
+    tableName = "Shapes_SimplePolygonBrep";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("DZ");
+    tab.push_back("NVertices");
+    tab.push_back("dataStart");
+    tab.push_back("dataEnd");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} integer, {5} integer, {6} integer )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-SimplePolygonBrep table
+    geoNode = "GeoGenericTrap";
+    tableName = "Shapes_GenericTrap";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("ZHalfLength");
+    tab.push_back("NVertices");
+    tab.push_back("dataStart");
+    tab.push_back("dataEnd");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} integer, {5} integer, {6} integer )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+
+    // Shapes-Intersection table
+    geoNode = "GeoShapeIntersection";
+    tableName = "Shapes_Intersection";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("shapeAType");
+    tab.push_back("shapeAId");
+    tab.push_back("shapeBType");
+    tab.push_back("shapeBId");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} varchar, {4} integer, {5} varchar, {6} integer )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+
+    // Shapes-Shift table
+    geoNode = "GeoShapeShift";
+    tableName = "Shapes_Shift";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("shapeType");
+    tab.push_back("shapeId");
+    tab.push_back("transformId");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} varchar, {4} integer, {5} integer )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+
+    // Shapes-Subtraction table
+    geoNode = "GeoShapeSubtraction";
+    tableName = "Shapes_Subtraction";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("shapeAType");
+    tab.push_back("shapeAId");
+    tab.push_back("shapeBType");
+    tab.push_back("shapeBId");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} varchar, {4} integer, {5} varchar, {6} integer )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-Union table
+    geoNode = "GeoShapeUnion";
+    tableName = "Shapes_Union";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("shapeAType");
+    tab.push_back("shapeAId");
+    tab.push_back("shapeBType");
+    tab.push_back("shapeBId");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} varchar, {4} integer, {5} varchar, {6} integer )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+
+    // Shapes-Box table
+    // ID, XHalfLength, YHalfLength, ZHalfLength
+    geoNode = "GeoUnidentifiedShape";
+    tableName = "Shapes_UnidentifiedShape";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("name");
+    tab.push_back("asciiData");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} varchar, {4} varchar )",
+        tab[0], tab[1], tab[2], tab[3], tab[4]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+
+    // create a table to store the numeric data used in GeoPcon shapes
+    tableName = "Shapes_Pcon_Data";
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("ZPlane");
+    tab.push_back("RMinPlane");
+    tab.push_back("RMaxPlane");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4]);
+    rc = execQuery(queryStr);
+    tab.clear();
+    
+    // create a table to store the numeric data used in GeoPcon shapes
+    tableName = "Shapes_Pgon_Data";
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("ZPlane");
+    tab.push_back("RMinPlane");
+    tab.push_back("RMaxPlane");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4]);
+    rc = execQuery(queryStr);
+    tab.clear();
+    
+    // create a table to store the numeric data used in GeoPcon shapes
+    tableName = "Shapes_SimplePolygonBrep_Data";
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("XVertex");
+    tab.push_back("YVertex");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real )",
+        tab[0], tab[1], tab[2], tab[3]);
+    rc = execQuery(queryStr);
+    tab.clear();
+    
+    // create a table to store the numeric data used in GeoPcon shapes
+    tableName = "Shapes_GenericTrap_Data";
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("XVertex");
+    tab.push_back("YVertex");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real )",
+        tab[0], tab[1], tab[2], tab[3]);
+    rc = execQuery(queryStr);
     tab.clear();
 
     // SerialDenominators table
@@ -1577,10 +2233,12 @@ bool GMDBManager::createTables() {
     tab.push_back(tableName);
     tab.push_back("id");
     tab.push_back("expression");
+    tab.push_back("dataStart");
+    tab.push_back("dataEnd");
     storeTableColumnNames(tab);
     queryStr =
-        fmt::format("create table {0}({1} integer primary key, {2} varchar)",
-                    tab[0], tab[1], tab[2]);
+        fmt::format("create table {0}({1} integer primary key, {2} varchar, {3} integer, {4} integer)",
+                    tab[0], tab[1], tab[2], tab[3], tab[4]);
     if (0 == (rc = execQuery(queryStr))) {
         storeNodeType(geoNode, tableName);
     }
@@ -1685,7 +2343,113 @@ bool GMDBManager::createTables() {
         storeNodeType(geoNode, tableName);
     }
     tab.clear();
+//----------------------------------------------------------------------------
+    // VSurface table
+    // ID = 33 in GeoNodesTypes, so that .db files introduced before Virtual Surface won't crush
+    geoNode = "GeoVSurface";
+    tableName = "VirtualSurface";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("shapeType");
+    tab.push_back("shapeId");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} varchar not null, {3} integer not null)",
+        tab[0], tab[1], tab[2], tab[3]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
 
+    // Surface-Rectangle table
+    // ID = 34 in GeoNodesTypes
+    // ID, XHalfLength, YHalfLength
+    geoNode = "RectangleSurface";
+    tableName = "Surface_Rectangle";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedArea");
+    tab.push_back("XHalfLength");
+    tab.push_back("YHalfLength");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real)",
+        tab[0], tab[1], tab[2], tab[3], tab[4]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Surface-Trapezoid table
+    // ID = 35 in GeoNodesTypes
+    // ID, XHalfLengthMin, XHalfLengthMax, YHalfLength
+    geoNode = "TrapezoidSurface";
+    tableName = "Surface_Trapezoid";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedArea");
+    tab.push_back("XHalfLengthMin");
+    tab.push_back("XHalfLengthMax");
+    tab.push_back("YHalfLength");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real)",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+
+    // Surface-Annulus table
+    // ID = 36 in GeoNodesTypes
+    // ID, Ox, Oy, radius_in, radius_out, phi
+    geoNode = "AnnulusSurface";
+    tableName = "Surface_Annulus";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedArea");
+    tab.push_back("Ox");
+    tab.push_back("Oy");
+    tab.push_back("radius_in");
+    tab.push_back("radius_out");
+    tab.push_back("phi");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real)",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+
+    // Surface-Diamond table
+    // ID = 37 in GeoNodesTypes
+    // ID, X_bottom_half, X_mid_half, X_top_half, Y_bottom_half, Y_top_half
+    geoNode = "DiamondSurface";
+    tableName = "Surface_Diamond";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedArea");
+    tab.push_back("X_bottom_half");
+    tab.push_back("X_mid_half");
+    tab.push_back("X_top_half");
+    tab.push_back("Y_bottom_half");
+    tab.push_back("Y_top_half");
+    storeTableColumnNames(tab);
+    queryStr = fmt::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real)",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7]);
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();     
+
+//----------------------------------------------------------------------------
     if (m_debug) {
         std::cout << "All these tables have been successfully created:"
                   << std::endl;  // debug
@@ -1698,7 +2462,7 @@ bool GMDBManager::createTables() {
     return false;
 }
 
-int GMDBManager::execQuery(std::string queryStr) {
+int GMDBManager::execQuery(const std::string& queryStr) {
     if (m_debug)
         std::cout << "queryStr to execute: " << queryStr << std::endl;  // debug
     checkIsDBOpen();
@@ -1729,7 +2493,13 @@ std::vector<std::string> GMDBManager::getTableColumnNames(
     return m_tableNames.at(tableName);
 }
 
-void GMDBManager::storeNodeType(std::string nodeType, std::string tableName) {
+bool GMDBManager::hasTableBeenCreatedInDB(const std::string_view tableName) {
+    if (m_tableNames.count(std::string(tableName)) == 0) return false;
+    return true;
+}
+
+
+void GMDBManager::storeNodeType(const std::string& nodeType, const std::string& tableName) {
     checkIsDBOpen();
     std::string queryStr;
     sqlite3_stmt* st = nullptr;
@@ -1739,9 +2509,7 @@ void GMDBManager::storeNodeType(std::string nodeType, std::string tableName) {
         "INSERT INTO GeoNodesTypes(nodeType, tableName) VALUES(?, ?)";
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     if (m_debug)
         std::cout << "storeNodeType - Query string:" << sql
@@ -1754,14 +2522,16 @@ void GMDBManager::storeNodeType(std::string nodeType, std::string tableName) {
     // execute the query
     rc = sqlite3_step(st);
     if (rc != SQLITE_DONE) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // finalize
     sqlite3_finalize(st);
     return;
 }
+
+
+
+
 
 // TODO: move to sqlite3 library
 // void GMDBManager::loadTestData()
@@ -1796,8 +2566,8 @@ void GMDBManager::storeNodeType(std::string nodeType, std::string tableName) {
 //  QVariant childPhysId = addPhysVol(toyLogId, rootPhysId);
 //}
 
-bool GMDBManager::storeRootVolume(const unsigned int& id,
-                                  const std::string& nodeType) {
+bool GMDBManager::storeRootVolume(const unsigned &id,
+                                  const std::string_view nodeType) {
     checkIsDBOpen();
 
     std::string tableName = "RootVolume";
@@ -1813,11 +2583,7 @@ bool GMDBManager::storeRootVolume(const unsigned int& id,
     int rc = -1;
     rc = sqlite3_prepare_v2(m_d->m_dbSqlite, sql.c_str(), -1, &st, NULL);
     if (rc != SQLITE_OK) {
-        printf(
-            "[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-            sqlite3_errmsg(m_d->m_dbSqlite));  // TODO: add __func__ to all
-                                               // error messages, as I did here
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     if (m_debug) std::cout << "Query string:" << sql << std::endl;  // debug
     // bind the parameters
@@ -1826,9 +2592,7 @@ bool GMDBManager::storeRootVolume(const unsigned int& id,
     // execute the query
     rc = sqlite3_step(st);
     if (rc != SQLITE_DONE) {
-        printf("[SQLite ERR] (%s) : Error msg: %s\n", __func__,
-               sqlite3_errmsg(m_d->m_dbSqlite));
-        exit(EXIT_FAILURE);
+        THROW_EXCEPTION("[SQLite ERR] (" << __func__ << ") : Error msg: " << sqlite3_errmsg(m_d->m_dbSqlite));
     }
     // finalize
     sqlite3_finalize(st);
@@ -1839,8 +2603,9 @@ bool GMDBManager::storeRootVolume(const unsigned int& id,
     return true;
 }
 
-std::vector<std::string> GMDBManager::getRootPhysVol() {
-    // get the ID of the ROOT vol from the table "RootVolume"
+// std::vector<std::string> GMDBManager::getRootPhysVol() {
+std::pair<unsigned, unsigned> GMDBManager::getRootPhysVol() {
+    // get the type and ID of the ROOT vol from the table "RootVolume"
     sqlite3_stmt* stmt = m_d->selectAllFromTable("RootVolume");
     // declare the data we want to fetch
     unsigned int id = 0;
@@ -1848,7 +2613,9 @@ std::vector<std::string> GMDBManager::getRootPhysVol() {
     // execute the statement on all rows
     int rc = -1;
     while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
-        // get the data
+        // get the data;
+        // we skip the SQLite record ID stored in column 0, 
+        // because we only have one Root volume
         id = sqlite3_column_int(stmt, 1);
         typeId = sqlite3_column_int(stmt, 2);
         // TODO: fill a cache
@@ -1856,20 +2623,20 @@ std::vector<std::string> GMDBManager::getRootPhysVol() {
     if (rc != SQLITE_DONE) {
         std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
         sqlite3_finalize(stmt);
-        throw errmsg;
+        THROW_EXCEPTION(errmsg);
     }
     // finalize
     sqlite3_finalize(stmt);
     
-    std::vector<std::string> results = getItemAndType(typeId, id);
-    return results;
+    // std::vector<std::string> results = getItemAndType(typeId, id);
+    return std::pair<unsigned, unsigned>{typeId, id};
     
 }
 
 std::string GMDBManager::getDBFilePath() { return m_dbpath; }
 
 // FIXME: TODO: move to an utility class
-int lastIndexOf(std::vector<std::string> v, std::string str, int pos = 0) {
+int lastIndexOf(std::vector<std::string> v, const std::string& str, int pos = 0) {
     auto it = std::find(std::next(v.rbegin(), v.size() - pos), v.rend(), str);
     if (it != v.rend()) {
         auto idx = std::distance(v.begin(), it.base() - 1);

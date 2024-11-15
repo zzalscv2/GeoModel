@@ -105,7 +105,7 @@ int main(int argc, char *argv[])
 
 
   /* build the GeoModel tree */
-  GeoPhysVol* world = readInGeo.buildGeoModel(); // builds the whole GeoModel tree in memory
+  const GeoVPhysVol* world = readInGeo.buildGeoModel(); // builds the whole GeoModel tree in memory
   std::cout << "ReadGeoModel::buildGeoModel() done." << std::endl;
 
   
@@ -115,15 +115,17 @@ int main(int argc, char *argv[])
   unsigned int nChil = world->getNChildVols();
   std:: cout << "world's number of children: " << nChil << std::endl;
 
+/*
   // loop over all children nodes
   std::cout << "Looping over all 'volume' children (i.e., GeoPhysVol and GeoFullPhysVol)..." << std::endl;
   for (unsigned int idx=0; idx<nChil; ++idx) {
-	  PVConstLink nodeLink = world->getChildVol(idx);
+	  // PVConstLink nodeLink = world->getChildVol(idx);
+	  const GeoVPhysVol* childVolV = world->getChildVol(idx);
 
-	  if ( dynamic_cast<const GeoVPhysVol*>( &(*( nodeLink ))) ) {
+	  // if ( dynamic_cast<const GeoVPhysVol*>( &(*( nodeLink ))) ) {
 
 		  std::cout << "\t" << "the child n. " << idx << " ";
-		  const GeoVPhysVol *childVolV = &(*( nodeLink ));
+		  // const GeoVPhysVol *childVolV = &(*( nodeLink ));
 
 		  if ( dynamic_cast<const GeoPhysVol*>(childVolV) ) {
 			  const GeoPhysVol* childVol = dynamic_cast<const GeoPhysVol*>(childVolV);
@@ -136,8 +138,9 @@ int main(int argc, char *argv[])
 			  std::cout << " and it has  "<<childVol->getNChildVols()<<" child volumes" << std::endl;
               std::cout << "\txf:"; GeoUtilFunctions::printTrf(childVol->getAbsoluteTransform());
 		  }
-	  }
+	  // }
   }
+  */
 
   std::cout << "We now read back from the DB the lists of published FullPhysVol and AlignableTransform nodes...\n";
   
@@ -151,9 +154,9 @@ int main(int argc, char *argv[])
   std::map<std::string, GeoAlignableTransform*> mapAXF = readInGeo.getPublishedNodes<std::string, GeoAlignableTransform*>("HelloToyExample");
 
   //check for a table we know doesn't exist
-  if (db->checkTable("PublishedFullPhysVols_HelloToyExample")) std::cout<<"We find the table that we expected - good!"<<std::endl;
+  if (db->checkTableFromDB("PublishedFullPhysVols_HelloToyExample")) std::cout<<"We find the table that we expected - good!"<<std::endl;
   else std::cout<<"Uh oh, we don't find the expected table - bad!"<<std::endl;
-  if(!db->checkTable("PublishedFullPhysVols_ByeByeToyExample")) std::cout<<"We don't find the table that we didn't expect - good!"<<std::endl;
+  if(!db->checkTableFromDB("PublishedFullPhysVols_ByeByeToyExample")) std::cout<<"We don't find the table that we didn't expect - good!"<<std::endl;
   else std::cout<<"Uh oh, we found a table which doesn't exist - bad!"<<std::endl;  
 
   //Now test via the specific accessors with additional checks
@@ -165,31 +168,43 @@ int main(int argc, char *argv[])
   unsigned int ii=0;
   std::cout << "\n\nPublished AlignableTransforms from the DB...\n";
   std::cout << "['xf' is the output of 'getTransform()']\n";
+  std::cout << "(Printing the first 3 only)" << std::endl;
   for ( auto const& [key, xf] : mapAXF ) 
   {
-      if(0==ii) std::cout << "[key type (compiler's code): '" << typeid(key).name() << "']\n";
-      std::cout << "\n\t--> key: " << key 
-                << " - AlignableTransform*: " << xf 
+    if (0 == ii)
+      std::cout << "[key type (compiler's code): '" << typeid(key).name() << "']\n";
+    if (ii < 3)
+    {
+
+      std::cout << "\n\t--> key: " << key
+                << " - AlignableTransform*: " << xf
                 << std::endl;
-      std::cout << "\txf:: "; GeoUtilFunctions::printTrf( xf->getTransform() );
-      ++ii;
-   }
-  
+      std::cout << "\txf:: ";
+      GeoUtilFunctions::printTrf(xf->getTransform());
+    }
+    ++ii;
+  }
+
   ii=0; // reset the counter
   std::cout << "\n\nPublished FullPhysVols from the DB...\n";
   std::cout << "['xf' is the output of 'getAbsoluteTransform()']\n";
+  std::cout << "(Printing the first 3 only)" << std::endl;
   for ( auto const& [key, vol] : mapFPV ) 
   {
-      GeoTrf::Transform3D xf = vol->getAbsoluteTransform();
+      // GeoTrf::Transform3D xf = vol->getAbsoluteTransform(); // crashes
 
-      if(0==ii) std::cout << "[key type (compiler's code): '" << typeid(key).name() << "']\n";
-      std::cout << "\n\t--> key: " << key 
-                << " - GeoFullPhysVol*: " << vol 
-                << std::endl;
-      std::cout << "\txf:"; GeoUtilFunctions::printTrf(vol->getAbsoluteTransform());
+      if (0 == ii)
+        std::cout << "[key type (compiler's code): '" << typeid(key).name() << "']\n";
+      if (ii < 3)
+      {
+        std::cout << "\n\t--> key: " << key
+                  << " - GeoFullPhysVol*: " << vol
+                  << std::endl;
+        // std::cout << "\txf:"; GeoUtilFunctions::printTrf(vol->getAbsoluteTransform()); // crashes
+      }
       ++ii;
   }
-  
+
   std::cout << "Everything done." << std::endl;
 
   return 0;

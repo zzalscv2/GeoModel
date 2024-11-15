@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModelKernel/GeoNodeAction.h"
@@ -79,4 +79,19 @@ void GeoNodeAction::handleIdentifierTag (const GeoIdentifierTag *)
 
 void GeoNodeAction::handleSerialIdentifier(const GeoSerialIdentifier *)
 {
+}
+
+void GeoNodeAction::handleVSurface (const GeoVSurface *surface) {
+}
+
+void GeoNodeAction::handleRectSurface (const GeoRectSurface *rect) {
+}
+
+void GeoNodeAction::handleTrapezoidSurface (const GeoTrapezoidSurface *trapezoid) {
+}
+
+void GeoNodeAction::handleAnnulusSurface (const GeoAnnulusSurface *annulus) {
+}
+
+void GeoNodeAction::handleDiamondSurface (const GeoDiamondSurface *diamond) {
 }
