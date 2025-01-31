@@ -44,7 +44,8 @@ build_geomodel_athena:
     - git config --global user.name gitlab
     - git config --global user.email cijob@example.com
 
-    - git clone https://gitlab.cern.ch/acts/acts-athena-ci.git -b 8cca49cd acts-athena-ci
+    # @TODO: Change to tag or something
+    - git clone https://gitlab.cern.ch/acts/acts-athena-ci.git -b new-outer-script acts-athena-ci
 
     # @TODO: Add custom patches folder to be applied
     - >-
