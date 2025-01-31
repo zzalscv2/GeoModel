@@ -49,16 +49,16 @@ build_geomodel_athena:
 
     # @TODO: Add custom patches folder to be applied
     - >-
-        acts-athena-ci/build.py
-          --directory build
-          --athena-ref ${ATHENA_REF}
-          --athena-repo ${ATHENA_GIT_REPO}
-          --athena-release ${ATHENA_RELEASE}
-          --acts-repo https://github.com/acts-project/acts.git
-          --acts-ref auto
-          --build-geomodel
-          --geomodel-source $PWD
-          --add-package-filters athena_ci/package_filters.txt
+         acts-athena-ci/build.py
+           --directory build
+           --athena-ref ${ATHENA_REF}
+           --athena-repo ${ATHENA_GIT_REPO}
+           --athena-release ${ATHENA_RELEASE}
+           --acts-repo https://github.com/acts-project/acts.git
+           --acts-ref auto
+           --build-geomodel
+           --geomodel-source $PWD
+           --add-package-filters athena_ci/package_filters.txt
 
     - rm -rf build/acts-build build/athena-build build/geomodel-build
       
