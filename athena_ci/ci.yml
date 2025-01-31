@@ -43,6 +43,7 @@ build_geomodel_athena:
   script:
     - git config --global user.name gitlab
     - git config --global user.email cijob@example.com
+    - git config --global --add safe.directory /builds/GeoModelDev/GeoModel
 
     # @TODO: Change to tag or something
     - git clone https://gitlab.cern.ch/acts/acts-athena-ci.git -b new-outer-script acts-athena-ci
