@@ -55,6 +55,9 @@ build_geomodel_athena:
           --athena-release ${ATHENA_RELEASE}
           --acts-repo https://github.com/acts-project/acts.git
           --acts-ref auto
+          --build-geomodel
+          --geomodel-source $PWD
+          --add-package-filters athena_ci/package_filters.txt
 
     - rm -rf build/acts-build build/athena-build build/geomodel-build
       
