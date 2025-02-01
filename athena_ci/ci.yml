@@ -60,6 +60,8 @@ build_geomodel_athena:
          --build-geomodel
          --geomodel-source $PWD
          --add-package-filters athena_ci/package_filters.txt
+         --jobs 8
+         --jobs-athena 4
 
     - rm -rf build/acts-build build/athena-build build/geomodel-build
       
