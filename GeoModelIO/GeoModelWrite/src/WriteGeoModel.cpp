@@ -33,7 +33,6 @@
 //              Support for the EllipticalTube shape was added.
 //
 
-
 // local includes
 #include "GeoModelWrite/WriteGeoModel.h"
 // TFPersistification includes
