@@ -54,7 +54,7 @@ option(GEOMODEL_BUILD_FULLSIMLIGHT_PROFILING "Enable FullSimLight profiling targ
 option(GEOMODEL_BUILD_FSL "Enable the build of FSL and FullSimLight" OFF)
 option(GEOMODEL_BUILD_ATLASEXTENSIONS "Build the Custom ATLAS Extensions" OFF)
 option(GEOMODEL_BUILD_TESTING "Build the unit tests of GeoModel" OFF )
-option(GEOMODEL_USE_QT6 "Use QT6 for Visualization and FSL" OFF)
+option(GEOMODEL_USE_QT6 "Use QT6 for Visualization and FSL" ON)
 
 include(CTest) # needs to be included at the top level
 if( BUILD_TESTING AND GEOMODEL_BUILD_TESTING )
