@@ -27,11 +27,10 @@ class GeoCountVolAndSTAction : public GeoNodeAction
   unsigned int getCount() const;
 
  private:
-  unsigned int m_count{0};
+  unsigned int m_count{};
 };
 
-inline unsigned int GeoCountVolAndSTAction::getCount() const
-{
+inline unsigned int GeoCountVolAndSTAction::getCount() const{
   return m_count;
 }
 

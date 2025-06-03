@@ -11,10 +11,12 @@
 #include <vector>
 
 class GeoVAlignmentStore;
+class GeoVolumeCursorTest;
 
 class GeoVolumeCursor final : public GeoNodeAction
 {
  public:
+  friend GeoVolumeCursorTest;
   using VSConstLink = GeoVSurface::VSConstLink;
   GeoVolumeCursor (PVConstLink parent, GeoVAlignmentStore* store=nullptr);
   virtual ~GeoVolumeCursor() = default;
@@ -76,28 +78,29 @@ class GeoVolumeCursor final : public GeoNodeAction
   /// Ressucitate (undo terminate)
   void resuscitate();
 
-  PVConstLink                           m_parent{nullptr};
-  PVConstLink                           m_volume{nullptr};
-  VSConstLink                           m_surface{nullptr};
+
+  PVConstLink                           m_parent{};
+  PVConstLink                           m_volume{};
+  VSConstLink                           m_surface{};
   GeoTrf::Transform3D                   m_transform{GeoTrf::Transform3D::Identity()};
   GeoTrf::Transform3D                   m_defTransform{GeoTrf::Transform3D::Identity()};
   
-  unsigned int                          m_majorIndex{0};
-  unsigned int                          m_minorIndex{0};
-  unsigned int                          m_minorLimit{0};
-  const GeoSerialTransformer*           m_serialTransformer{nullptr};
+  unsigned int                          m_majorIndex{};
+  unsigned int                          m_minorIndex{};
+  unsigned int                          m_minorLimit{};
+  const GeoSerialTransformer           *m_serialTransformer{};
   
-  const GeoNameTag*                     m_nameTag{nullptr};
-  const GeoSerialDenominator*           m_serialDenominator{nullptr};
-  const GeoIdentifierTag*               m_idTag{nullptr};
-  std::vector<const GeoTransform *>     m_pendingTransformList{};
-  unsigned int                          m_serialDenomPosition{0};
-  const GeoSerialIdentifier*            m_serialIdentifier{nullptr};
-  unsigned int                          m_serialIdentPosition{0};
-  unsigned int                          m_volCount{0};
-  bool                                  m_hasAlignTrans{false};
+  const GeoNameTag                     *m_nameTag{};
+  const GeoSerialDenominator           *m_serialDenominator{};
+  const GeoIdentifierTag               *m_idTag{};
+  std::vector<const GeoTransform *>     m_pendingTransformList;
+  unsigned int                          m_serialDenomPosition{};
+  const GeoSerialIdentifier            *m_serialIdentifier{};
+  unsigned int                          m_serialIdentPosition{};
+  unsigned int                          m_volCount{};
+  bool                                  m_hasAlignTrans{};
 
-  GeoVAlignmentStore*                   m_alignStore{};
+  GeoVAlignmentStore                   *m_alignStore{};
 };
 
 #endif

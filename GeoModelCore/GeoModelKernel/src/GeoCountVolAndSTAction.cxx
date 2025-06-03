@@ -4,13 +4,11 @@
 
 #include "GeoModelKernel/GeoCountVolAndSTAction.h"
 
-GeoCountVolAndSTAction::GeoCountVolAndSTAction() {
+GeoCountVolAndSTAction::GeoCountVolAndSTAction(){
   setDepthLimit (1);
 }
 
-
-void GeoCountVolAndSTAction::handlePhysVol(const GeoPhysVol*)
-{
+void GeoCountVolAndSTAction::handlePhysVol(const GeoPhysVol*){
   //    
   // Do not count the top volume, this action counts only children!   
   //   
@@ -18,8 +16,7 @@ void GeoCountVolAndSTAction::handlePhysVol(const GeoPhysVol*)
     ++m_count;
 }
 
-void GeoCountVolAndSTAction::handleFullPhysVol(const GeoFullPhysVol*)
-{
+void GeoCountVolAndSTAction::handleFullPhysVol(const GeoFullPhysVol*){
   //   
   // Do not count the top volume, this action counts only children!   
   //   
@@ -27,8 +24,8 @@ void GeoCountVolAndSTAction::handleFullPhysVol(const GeoFullPhysVol*)
     ++m_count;
 }
 
-void GeoCountVolAndSTAction::handleSerialTransformer(const GeoSerialTransformer *)
-{
+void GeoCountVolAndSTAction::handleSerialTransformer(const GeoSerialTransformer *){
+  ++m_count;
 }
 
 

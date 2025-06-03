@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration 
 */
 
 /**
@@ -25,17 +25,20 @@ class RCBase {
  public:
   RCBase() = default;
 
-  //  Increase the reference count
+  //Increase the reference count
   void ref() const noexcept {
      ++m_count; 
   }
 
-  //  Decreases the reference count.  When the reference count
-  //  falls to zero, the object deletes itself.
-  void unref () const noexcept{
-     if (--m_count == 0) {
-       delete this;
-     }
+  //Decreases the reference count.  When the reference count
+  //falls to zero, the object deletes itself.
+  void unref () const noexcept {
+    if (m_count == 0) {
+      delete this; //...but do not touch m_count
+    }
+    if (--m_count == 0) {
+      delete this;
+    }
   }
 
   //  Return the reference count.
@@ -50,10 +53,7 @@ class RCBase {
     RCBase(const RCBase &right) = delete;
     RCBase & operator=(const RCBase &right) = delete;
     
-
     //  The reference count
     mutable std::atomic<unsigned> m_count{0};
-
 };
-
 #endif

@@ -30,7 +30,7 @@ class GeoCountVolAction : public GeoNodeAction
 
  private:
 
-  unsigned int m_count{0};
+  unsigned int m_count{};
 };
 
 inline unsigned int GeoCountVolAction::getCount () const

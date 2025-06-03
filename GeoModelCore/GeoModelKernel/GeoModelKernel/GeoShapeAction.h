@@ -146,7 +146,7 @@ class GeoShapeAction
   std::optional<unsigned int> m_depth{std::nullopt};
   
   //	Termination flag; causes an abortion of action execution.
-  bool m_terminate{false};
+  bool m_terminate{};
   GeoShapePath m_path{};
 
 };
