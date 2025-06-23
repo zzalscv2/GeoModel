@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2024 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
 */
 
 #ifndef GEOMODELKERNEL_GEOPOLYHEDRONGENERIC_H
@@ -14,6 +14,32 @@
 
 #include <vector>
 #include "GeoModelKernel/GeoShape.h"
+
+typedef std::vector<size_t> vtx_loop;
+typedef std::pair<int,int> vtx_pair;
+typedef std::pair<int,int> face_pair;
+
+struct GPG_edge{
+  vtx_pair  endpoints{std::make_pair<int>(-1,-1)};
+  int       face_index{-1};   // adjacent face where vertex ordering respected : access to the other face through edge_inverse
+  int       edge_inverse{-1};   // mirrored
+  int       loop_index{0};      // loop info
+  // constructor 
+  GPG_edge(vtx_pair ep, int plane_index, int loop_id = 0){ endpoints = ep; face_index = plane_index; loop_index = loop_id; } 
+};
+
+struct GPG_loop{
+  vtx_loop vertices;
+  int     inverted{-1};   // inverted orientation ( positive value indicates index of outer loop )
+  std::pair<int,int> edge_loop;  // stores the index range of (ordered) associated edges in edge vector
+  GPG_loop( vtx_loop vtx, int inner = -1 ){ vertices = vtx; inverted = inner; } 
+};
+
+struct GPG_face{
+  std::vector<GPG_loop> loops;
+  GPG_face(){}
+  GPG_face(std::vector<GPG_loop> ll) { loops = ll; }
+};
 
 class GeoPolyhedronGeneric : public GeoShape {
  public:
@@ -38,6 +64,8 @@ class GeoPolyhedronGeneric : public GeoShape {
 
   //    Returns true if the shape contains the point, false otherwise.
   virtual bool contains (GeoTrf::Vector3D point, double precision = 1.e-6, bool debugMode = false) const;
+
+  //std::vector<std::pair<int,double> > intersectionWithLine( GeoTrf::Vector3D point, GeoTrf::Vector3D probe, double precision = 1.e-6,  bool debugMode = false ) const;
 
   //    Returns the shape type, as a string
   virtual const std::string& type() const {
@@ -67,8 +95,13 @@ class GeoPolyhedronGeneric : public GeoShape {
 
   //    Add another facet to the polyhedron. A minimum of four
   //    faces are required to create a valid solid.
-  void addFace(std::vector<size_t> face);
+  void addFace(std::vector<size_t> face, int inner = -1);   // to be converted into single-loop new face
+  void addFace(unsigned int index, std::vector<size_t> face, int inner = -1);   // adding a loop to existing face
+  void addFace(GPG_face);     // new multi-loop face  
 
+  // operation needed for dummy intersections  
+  void removeFace(unsigned int i); 
+    
   // normals can be uploaded or calculated 
   void addNormal(GeoTrf::Vector3D n);
 
@@ -93,18 +126,26 @@ class GeoPolyhedronGeneric : public GeoShape {
   }
 
   //    Returns definition of the specified face
-  std::vector<size_t> getFace(unsigned int i) const {
+  GPG_face getFace(unsigned int i) const {
     return m_Faces.at(i);
   }
+
+  //    Returns all edges with information about associated faces
+  std::vector<GPG_edge> getEdges() const {
+    return m_edges;
+  }
+
+  //    Returns set of edges belonging to face ( may contain multiple loops ) 
+  std::vector<int> getEdges(unsigned int ip) const;
+  
+  // for debugging
+  std::vector<GPG_edge> getMissingEdges() const;
 
   //  return normal ( pointing outwards )
   GeoTrf::Vector3D faceNormal(unsigned int i) const;
 
   //  true for point laying on the face
   bool insideFace(unsigned int i, GeoTrf::Vector3D point, double precision = 1.e-6, bool debugMode = false) const;
-
-  // method to intersect ( extra-polyhedron) edge with face
-  std::vector< std::pair< double, std::pair<size_t,size_t> > > edgeFaceIntersect( int i, GeoTrf::Vector3D eInit, GeoTrf::Vector3D edge ) const;
 
   GeoTrf::Vector3D getRefPoint(int face = -1) const;
 
@@ -113,10 +154,7 @@ class GeoPolyhedronGeneric : public GeoShape {
 
   void cleanAfterBooleanOperation();
 
-  //    Returns true 
-  virtual bool isPolyhedron () const {
-    return true;
-  }
+  void debugPH() const;
   
   virtual ~GeoPolyhedronGeneric() = default;
 protected:
@@ -125,16 +163,23 @@ protected:
   static const std::string s_classType;
   static const ShapeType s_classTypeID;
   GeoTrf::Transform3D m_transform{GeoTrf::Transform3D::Identity()};
-
+  // mandatory inputs
   std::vector<GeoTrf::Vector3D> m_Vertices{};
-  std::vector< std::vector<size_t> > m_Faces{};
+  std::vector<GPG_face> m_Faces{};
+  // derived information
+  std::vector<GPG_edge> m_edges{};
   GeoTrf::Vector3D m_cog{GeoTrf::Vector3D(0.,0.,0.)};
   double m_span{0.};
   std::vector<GeoTrf::Vector3D> m_face_cog;
   std::vector<double> m_face_span;
   mutable std::vector<GeoTrf::Vector3D> m_Normals{};
+  // for debugging
+  std::vector<int> m_missing_inverted_edges{};
 
   bool intersectLines(GeoTrf::Vector3D A, GeoTrf::Vector3D a, GeoTrf::Vector3D B, GeoTrf::Vector3D b, double& da, double& db, double& dx) const;
+
+  // fill edges and check validity
+  void fillEdges();
 
   // fill reference span for volume and face : run automatically for transcript from GeoShape
   void fillSpans();
@@ -142,10 +187,14 @@ protected:
   // retrieve cached span value
   double getRefSpan(int face = -1) const;
 
+  // for validation purpose
+  GeoTrf::Vector3D areaLoop(vtx_loop loop) const;
+
   // for debugging purposes
   int m_origin{-1};
+  bool m_allowInnerLoops{false};
 
-  // status : -1 unchecked, 0 valid (may be empty), 1 non-polyhedrizable component, 2 failure to construct
+  // status : -1 unchecked, 0 valid (may be empty), 1 non-polyhedrized component, 2 failure to construct
   int m_status{-1};
   
 };
