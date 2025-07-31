@@ -111,6 +111,8 @@ GPGManipulator::GPGManipulator(const GeoPolyhedronGeneric* phA, const GeoPolyhed
   }
     
   if (debugMode) std::cout << "GPGManipulator::input edges collected" << std::endl;
+  std::cout << "number of input vertices, edges:" << m_vertices.size() << ":" << m_edges.size()
+	    << ":origins:" << phA->getOrigin() <<":" << phB->getOrigin() << std::endl;
   
   // collect planes
   for (unsigned int ip=0; ip < phA->getNFaces(); ip++) {
@@ -178,18 +180,34 @@ GPGManipulator::GPGManipulator(const GeoPolyhedronGeneric* phA, const GeoPolyhed
     }
   }
 
+  std::cout << "enter collectFootprints" << std::endl;
   // this step resolves all intersections and new edges(lines); orientation partially resolved ( open for inner loops ) 
   collectFootprints(debugMode);
-
-  // resolve shared intervals for all edges    
-  mergeSharedIntervals();
-
-  // split edges into pieces assigned to planes
-  collectEdgesInPlane(debugMode);
-
-  // loop over planes to resolve loops
-  processPlanes(debugMode);
   
+  std::cout << "enter mergeShared" << std::endl;
+  // resolve shared intervals for all edges    
+  mergeSharedIntervals(debugMode);
+  std::cout << "exit mergeShared" << std::endl;
+  
+  // sanity check
+  for ( auto vx : m_vertices ) for (auto vl : vx.vlog ) {
+      if ( vl.hit_plane>=0 && insideFace(vl.hit_plane, vx.pos) && !(vl.shared_category==0 || vl.shared_category==2))
+							  std::cout << "PROBLEM in shared category:" << vx.index <<":" << vl.edge_index << std::endl;
+      if (vx.shared && vl.dist>-m_tolerance && vl.dist<1.+m_tolerance && m_edges[vl.edge_index].index_ph>=0 && !insideFace(m_edges[vl.edge_index].faces.second,vx.pos,1.e-5)) {
+	std::cout << "PROBLEM in insideFace:"<<m_edges[vl.edge_index].faces.second<<":" << vx.index << std::endl;
+	std::cout << "debug:" << insideFace(m_edges[vl.edge_index].faces.second,vx.pos,1.e-5,true) << std::endl;
+      }
+    }
+
+  std::cout << "enter collectEdges" << std::endl;
+  // split edges into pieces assigned to planes
+  collectEdgesInPlane(false);
+
+  std::cout << "enter processPlanes" << std::endl;
+  // loop over planes to resolve loops
+  processPlanes(true);
+  
+  std::cout << "enter processBooleans" << std::endl;
   // construct booleans
   processBooleans(debugMode);
 
@@ -248,12 +266,23 @@ void GPGManipulator::processBooleans(bool debugMode) {
       nloops.push_back(GPG_loop(loop.vtx) );
     }
     if (nloops.size()) {
-      intersection.addFace(GPG_face(nloops));
+      size_t nf = 0;
+      if ( ip < nPA && m_phA->getFace(ip).gsg>0 ) {
+	nf = m_phA->getFace(ip).gsg;
+      }
+      if (ip >= nPA && m_phB->getFace(ip-nPA).gsg>0 ) {
+	nf = m_phB->getFace(ip-nPA).gsg+nPA;
+      }
+      intersection.addFace(GPG_face(nloops),nf);
       intersection.addNormal(m_planes[ip].normal);
       if ( debugMode ) { std::cout << "Intersection collects loops:"; for (auto  nl : nloops) std::cout << nl.vertices.size()<<"("<<nl.inverted<<")" << std::endl; }
     }
 
   }
+
+  intersection.construct();
+
+  bool isValidX = intersection.isValid();
 
   if (debugMode) {
     std::cout << "overview intersection:" << std::endl;
@@ -263,15 +292,19 @@ void GPGManipulator::processBooleans(bool debugMode) {
     }
   }
 
-  bool iValid = intersection.construct();
-  std::cout <<"intersection:isValid:" << iValid <<":ph ori:"<<m_phA->getOrigin()<<"," << m_phB->getOrigin()  << std::endl;
+  std::cout <<"intersection:isValid:" << isValidX <<":ph ori:"<<m_phA->getOrigin()<<"," << m_phB->getOrigin()  << std::endl;
   intersection.setOrigin(11);
+  std::cout << ":intersection before cleanup:" << intersection.volume() <<":number of vtx:" << intersection.getNVertices() << std::endl;
+  intersection.cleanAfterBooleanOperation();
+  bool isValidClean = intersection.isValid();
+  std::cout << ":intersection after cleanup:" << intersection.volume() <<":number of vtx:" << intersection.getNVertices() << ":validClean:" << isValidClean << std::endl;
   m_booleans.push_back(intersection);
 
   // construct subtraction
+  std::cout << "starting subtraction" << std::endl;
   GeoPolyhedronGeneric subtraction;
   subtraction.addVertices(vtxPos);
-  int nOuter = 0;   
+  int nOuter = 0;  
   for ( unsigned int ip=0; ip<m_planes.size(); ip++ ) { PH_plane plane = m_planes[ip];
 
     std::vector<GPG_loop> nloops;
@@ -287,7 +320,14 @@ void GPGManipulator::processBooleans(bool debugMode) {
       }
       if (nloops.size()) {
 	nOuter++;
-        subtraction.addFace(GPG_face(nloops));
+	size_t nf = 0;
+	if ( ip < nPA && m_phA->getFace(ip).gsg>0 ) {
+	  nf = m_phA->getFace(ip).gsg;
+	}
+	if ( ip >= nPA && m_phB->getFace(ip-nPA).gsg>0 ) {
+	  nf = m_phB->getFace(ip-nPA).gsg+nPA;
+	}
+        subtraction.addFace(GPG_face(nloops),nf);
         subtraction.addNormal(m_planes[ip].normal);
         if ( debugMode ) { std::cout << "Subtraction collects loops:"; for (auto  nl : nloops) std::cout << nl.vertices.size()<<"("<<nl.inverted<<")" << std::endl; }
       }
@@ -303,25 +343,38 @@ void GPGManipulator::processBooleans(bool debugMode) {
 	std::vector<size_t> vx_loop;
 	for (auto edge : loop.edges) vx_loop.push_back(m_planes[ip].plane_edges[edge].endpoints.first);
 	std::vector<size_t> lvtx; for (auto iv : vx_loop) lvtx.insert(lvtx.begin(),iv);   // inverting
-	nloops.push_back(GPG_loop(lvtx) );
-	
+	if (!loop.inverted) nloops.push_back(GPG_loop(lvtx,0) );   // TODO resolve the mother (englobing) loop
+	else nloops.push_back(GPG_loop(lvtx) ); 
+ 
       }
       if (nloops.size()) {
-	subtraction.addFace(GPG_face(nloops));
+	size_t nf = 0;
+	if ( ip < nPA && m_phA->getFace(ip).gsg>0 ) {
+	  nf = m_phA->getFace(ip).gsg;
+	}
+	if ( ip >= nPA && m_phB->getFace(ip-nPA).gsg>0 ) {
+	  nf = m_phB->getFace(ip-nPA).gsg+nPA;
+	}
+	subtraction.addFace(GPG_face(nloops),nf);
 	subtraction.addNormal((-1.)*m_planes[ip].normal);
 	if ( debugMode ) { std::cout << "Subtraction collects inverted loops:"; for (auto  nl : nloops) std::cout << nl.vertices.size()<<"("<<nl.inverted<<")" << std::endl; }
       }
     }
     
   }
-
-  bool isValid = subtraction.construct();
-  std::cout << "subtraction:isValid:" << isValid <<":ph ori:"<<m_phA->getOrigin()<<"," << m_phB->getOrigin() << std::endl;
+  std::cout << "constructing subtraction:" << std::endl;
+  subtraction.construct();
+  bool isValidSub = subtraction.isValid();
+  std::cout << "subtraction:isValid:" << isValidSub <<":ph ori:"<<m_phA->getOrigin()<<"," << m_phB->getOrigin() << std::endl;
   subtraction.setOrigin(12);
+  std::cout << ":subtraction before cleanup:" << subtraction.volume() <<":number of vtx:" << subtraction.getNVertices() << std::endl;
+  subtraction.cleanAfterBooleanOperation();
+  bool isValidSubClean = subtraction.isValid();
+  std::cout << ":subtraction after cleanup:" << subtraction.volume() <<":number of vtx:" << subtraction.getNVertices() <<":isValidClean:" << isValidSubClean << std::endl;
   m_booleans.push_back(subtraction);
 
   //if ( debugMode ) {
-  if ( !isValid ) {
+  if ( !isValidSub ) {
     std::cout << "overview subtraction:" << std::endl;
     for (unsigned int i=0; i<subtraction.getNFaces(); i++) {
       GPG_face face = subtraction.getFace(i); std::cout << "face:" << i << std::endl;
@@ -356,16 +409,28 @@ void GPGManipulator::processBooleans(bool debugMode) {
       }
     }
     if (nloops.size()) {
-      uni.addFace(GPG_face(nloops));
+      size_t nf = 0;
+      if ( ip < nPA && m_phA->getFace(ip).gsg>0 ) {
+	nf = m_phA->getFace(ip).gsg;
+      }
+      if ( ip >= nPA && m_phB->getFace(ip-nPA).gsg>0 ) {
+	nf = m_phB->getFace(ip-nPA).gsg+nPA;
+      }      
+      uni.addFace(GPG_face(nloops),nf);
       uni.addNormal(plane.normal);
       //std::cout << "Uni collects loops:"; for (auto  nl : nloops) std::cout << nl.vertices.size()<<"("<<nl.inverted<<")" << std::endl;
       //GPG_face nface = uni.getFace(uni.getNFaces()-1); std::cout <<"Uni reads back:"; for (auto ul : nface.loops) std::cout << ul.vertices.size() <<"("<<ul.inverted<<")" << std::endl;
     }
   }
 
-  bool uniValid = uni.construct();
+  uni.construct();
+  bool uniValid = uni.isValid();
   std::cout <<"union:isValid:" << uniValid <<":ph ori:"<<m_phA->getOrigin()<<"," << m_phB->getOrigin()  << std::endl;
   uni.setOrigin(13);
+  std::cout << ":union before cleanup:" << uni.volume() <<":number of vtx:" << uni.getNVertices() << std::endl;
+  uni.cleanAfterBooleanOperation();
+  bool uniValidClean = uni.isValid();
+  std::cout << ":union after cleanup:" << uni.volume() <<":number of vtx:" << uni.getNVertices() <<":isValidClean:" << uniValidClean << std::endl;
   m_booleans.push_back(uni);
   
 }
@@ -375,13 +440,13 @@ void GPGManipulator::processPlanes(bool debugMode) {
   for ( unsigned int ip = 0; ip < m_planes.size(); ip++) {
 
     // process loops associated with overlaps
-    for (auto ov : m_planes[ip].overlapping) processSharedOverlaps(ip,ov);
+    for (auto ov : m_planes[ip].overlapping) processSharedOverlaps(ip,ov,debugMode);
 
     // process shared loops
-    processShared(ip,true);
+    processShared(ip,true,debugMode);
 
     // collect non-shared loops
-    processShared(ip,false);
+    processShared(ip,false,debugMode);
     
   }
 
@@ -425,6 +490,13 @@ void GPGManipulator::processPlanes(bool debugMode) {
 
 void GPGManipulator::processSharedOverlaps(int ip, int ov, bool debugMode) {
 
+  // processing loops
+  if ( debugMode ) { 
+    std::cout << "processing overlap plane loop:" << ip << ":overlap:" << ov <<":self-overlaps:"; for (auto so : m_planes[ip].self_overlap) std::cout <<so<<",";
+    std::cout << "original vertices:"; for ( auto vx : m_planes[ip].vtx_origin ) std::cout << vx <<","; std::cout <<"" << std::endl;
+  }
+
+
   // select plane edges associated with overlap: treat edges in plane as lines (add symmetrized when used)
   // not all shared intervals translate into shared edges: do not accept those where endpoints native of the same input PH     
   std::vector<int> ples;
@@ -435,6 +507,22 @@ void GPGManipulator::processSharedOverlaps(int ip, int ov, bool debugMode) {
     bool found = false; for (auto oe : ples) if (m_planes[ip].plane_edges[oe].endpoints.first == ple.endpoints.first && m_planes[ip].plane_edges[oe].endpoints.second == ple.endpoints.second) found = true;
     if (!found) ples.push_back(ie);
   }
+
+  if ( debugMode ) {
+    std::cout << "input overlap edge set:" << ples.size()<< std::endl;
+    for (auto ple : ples) {
+      std::cout <<ple<< ":ep:" << m_planes[ip].plane_edges[ple].endpoints.first<<"("<<m_vertices[m_planes[ip].plane_edges[ple].endpoints.first].index_ph <<":shared:"<<
+	m_vertices[m_planes[ip].plane_edges[ple].endpoints.first].shared  <<"),"
+		<< m_planes[ip].plane_edges[ple].endpoints.second<<"("<<m_vertices[m_planes[ip].plane_edges[ple].endpoints.second].index_ph <<":shared:"<<
+	m_vertices[m_planes[ip].plane_edges[ple].endpoints.second].shared
+		<< "):adj:" << m_planes[ip].plane_edges[ple].adjacent_face <<":gen:" << m_planes[ip].plane_edges[ple].generating_edge <<":gen ori:" <<
+	m_edges[m_planes[ip].plane_edges[ple].generating_edge].index_ph<<":inPlane:";
+      for (auto pp : m_edges[m_planes[ip].plane_edges[ple].generating_edge].inPlane) std::cout << pp <<","; std::cout <<":sym:"<< m_planes[ip].plane_edges[ple].symmetrized << std::endl;
+    }
+  }
+
+
+  
  
   if (!ples.size() ) return;
 
@@ -598,7 +686,7 @@ void GPGManipulator::processShared(int ip, bool shared, bool debugMode) {
   for (unsigned int ie = 0; ie<m_planes[ip].plane_edges.size(); ie++) { PL_edge ple = m_planes[ip].plane_edges[ie];
     if ( debugMode )  std::cout << ie <<"ep:" << ple.endpoints.first <<"," << ple.endpoints.second << ":adj:" << ple.adjacent_face
 		      <<":gen:" << ple.generating_edge <<":gen ori:" << m_edges[ple.generating_edge].index_ph
-		      <<":shared:" << ple.shared <<":overlap:" << ple.overlap <<":sym:"<< m_planes[ip].plane_edges[ie].symmetrized << ":active:" <<  m_planes[ip].plane_edges[ie].active
+		      <<":shared:" << ple.shared <<":overlap:" << ple.overlap <<":sym:"<< m_planes[ip].plane_edges[ie].symmetrized <<	":active:" <<  m_planes[ip].plane_edges[ie].active
 		      <<":used:" << m_planes[ip].plane_edges[ie].used << std::endl;
     if (shared && !m_planes[ip].plane_edges[ie].shared) continue;
     if (m_planes[ip].plane_edges[ie].used || !m_planes[ip].plane_edges[ie].active) continue;
@@ -652,11 +740,16 @@ void GPGManipulator::processShared(int ip, bool shared, bool debugMode) {
     return;
   }
 
-  bool ambi = resolve_edge_flow(ip, ples, shared);
+  bool ambi = resolve_edge_flow(ip, ples, shared,true);
   if (ambi) std::cout << "AMBI RESOLVE EDGE PROBLEM"  << std::endl;
 	 
   if (ambi) {
+    printFace(ip);
     for (auto ple : ples ) {
+      if (debugMode) {
+	if (m_planes[ip].plane_edges[ple].prev_nple<0) printVLog(m_planes[ip].plane_edges[ple].endpoints.first);
+	if (m_planes[ip].plane_edges[ple].next_nple<0) printVLog(m_planes[ip].plane_edges[ple].endpoints.second);
+      }
       if (m_planes[ip].plane_edges[ple].prev_nple<0) m_planes[ip].plane_edges[ple].active = false;
       if (m_planes[ip].plane_edges[ple].next_nple<0) m_planes[ip].plane_edges[ple].active = false;
     }   
@@ -715,16 +808,18 @@ bool GPGManipulator::resolve_edge_flow( int ip, std::vector<int> ples, bool shar
     // no connection
     if (!match_prev.size()) {
       if ( debugMode ) {
-	std::cout << "RESOLVE EDGE FLOW: no prev match:" << ple <<":vtx:" <<  m_planes[ip].plane_edges[ple].endpoints.first <<":desactivating"<< std::endl;
-	printVLog(m_planes[ip].plane_edges[ple].endpoints.first );
+	std::cout << "RESOLVE EDGE FLOW: no prev match:" << ple <<":vtx:" <<  m_planes[ip].plane_edges[ple].endpoints.first <<":desactivating, sym:"<<  m_planes[ip].plane_edges[ple].symmetrized << std::endl;
+	std::cout << "check next connections:" << m_planes[ip].plane_edges[ple].next_nple <<":options?" << match_next.size() << std::endl;
+	//if (m_planes[ip].plane_edges[ple].symmetrized<0)  printVLog(m_planes[ip].plane_edges[ple].endpoints.first );
       }
 
       m_planes[ip].plane_edges[ple].active = false;
     }
     if (!match_next.size()) {
       if ( debugMode ) {
-	std::cout << "RESOLVE EDGE FLOW: no next match:" << ple <<":vtx:" <<  m_planes[ip].plane_edges[ple].endpoints.second <<":desactivating"<< std::endl;
-	printVLog(m_planes[ip].plane_edges[ple].endpoints.second );
+	std::cout << "RESOLVE EDGE FLOW: no next match:" << ple <<":vtx:" <<  m_planes[ip].plane_edges[ple].endpoints.second <<":desactivating, sym:"<<  m_planes[ip].plane_edges[ple].symmetrized << std::endl;
+	std::cout << "check previous connections:" << m_planes[ip].plane_edges[ple].prev_nple <<":options?" << match_prev.size() << std::endl;
+	//if (m_planes[ip].plane_edges[ple].symmetrized<0) printVLog(m_planes[ip].plane_edges[ple].endpoints.second );
       }
       m_planes[ip].plane_edges[ple].active = false;
     }
@@ -736,6 +831,8 @@ bool GPGManipulator::resolve_edge_flow( int ip, std::vector<int> ples, bool shar
       for (auto mp : match_prev) if ( m_planes[ip].plane_edges[mp].ple_overlap >= 0) plov = true;
            
       std::vector<int> mp_valid_ef;
+
+      std::cout <<"plov for ple:" << ple<<":" <<plov << std::endl;
 
       if (plov) {
 	for (auto mp : match_prev) {
@@ -786,41 +883,119 @@ bool GPGManipulator::resolve_edge_flow( int ip, std::vector<int> ples, bool shar
     std::cout << "resolve edge flow, initial:" << std::endl;
     for (auto ple : ples) {
       std::cout << m_planes[ip].plane_edges[ple].prev_nple <<"->" << ple << "->" << m_planes[ip].plane_edges[ple].next_nple<<":";
-      std::cout << "prev_ples:"; for (auto p : m_planes[ip].plane_edges[ple].prev_ples ) std::cout <<p<<","; 
-      std::cout << "next_ples:"; for (auto n : m_planes[ip].plane_edges[ple].next_ples ) std::cout <<n<<","; std::cout <<"" << std::endl; 
+      std::cout << "prev_ples:"; for (auto p : m_planes[ip].plane_edges[ple].prev_ples ) {
+	std::cout <<p<<"(next:"<< m_planes[ip].plane_edges[p].next_nple <<")";
+	if ( m_planes[ip].plane_edges[p].next_nple == ple ) m_planes[ip].plane_edges[ple].prev_nple = p;
+      }
+      std::cout << "next_ples:"; for (auto n : m_planes[ip].plane_edges[ple].next_ples ) {
+	std::cout <<n<<"(prev:"<< m_planes[ip].plane_edges[n].prev_nple  << ")";
+	if ( m_planes[ip].plane_edges[n].prev_nple == ple ) m_planes[ip].plane_edges[ple].next_nple = n;
+      }
+      std::cout <<""<< std::endl;
     }
   }
 
   // combine information
-  for (auto ple : ples ) {
-    int nple = m_planes[ip].plane_edges[ple].next_nple;
-    if ( nple >= 0 && m_planes[ip].plane_edges[nple].prev_nple<0 ) m_planes[ip].plane_edges[nple].prev_nple = ple;
-    if ( nple >= 0 && m_planes[ip].plane_edges[nple].prev_nple>=0 && m_planes[ip].plane_edges[nple].prev_nple != ple ) {
-      std::cout << shared << " :RESOLVE EDGE FLOW multiple mismatch next:"<< ple <<"->" << nple << std::endl;
-      ambiguity = true;
-    }
-    for (auto plj : ples) { if (plj==ple) continue;
-      if ( m_planes[ip].plane_edges[plj].next_nple<0 && m_planes[ip].plane_edges[plj].next_ples.size()==2 ) {
-	if ( m_planes[ip].plane_edges[plj].next_ples[0] == nple )  m_planes[ip].plane_edges[plj].next_nple = m_planes[ip].plane_edges[plj].next_ples[1];
-	if ( m_planes[ip].plane_edges[plj].next_ples[1] == nple )  m_planes[ip].plane_edges[plj].next_nple = m_planes[ip].plane_edges[plj].next_ples[0];
-      }
-    }
-    int pple = m_planes[ip].plane_edges[ple].prev_nple;
-    if ( pple >= 0 && m_planes[ip].plane_edges[pple].next_nple<0 ) m_planes[ip].plane_edges[pple].next_nple = ple;
-    if ( pple >= 0 && m_planes[ip].plane_edges[pple].next_nple>=0 && m_planes[ip].plane_edges[pple].next_nple != ple ) {
-      std::cout << shared << " :RESOLVE EDGE FLOW multiple mismatch prev:"<< pple <<"->" << ple << std::endl;
-      ambiguity = true;
-    }
-    for (auto plj : ples) { if (plj==ple) continue;
-      if ( m_planes[ip].plane_edges[plj].prev_nple<0 && m_planes[ip].plane_edges[plj].prev_ples.size()==2 ) {
-	if ( m_planes[ip].plane_edges[plj].prev_ples[0] == pple )  m_planes[ip].plane_edges[plj].prev_nple = m_planes[ip].plane_edges[plj].prev_ples[1];
-	if ( m_planes[ip].plane_edges[plj].prev_ples[1] == pple )  m_planes[ip].plane_edges[plj].prev_nple = m_planes[ip].plane_edges[plj].prev_ples[0];
-      }
-    }
-
-  }
+  ambiguity = combineEFinputs(ip, ples, debugMode);
 
   return ambiguity;    
+}
+
+bool GPGManipulator::combineEFinputs(int ip, std::vector<int> ples, bool debugMode) {
+
+  // keep trace of number of unresolved connections
+  int unresolved = 0; int unresUpd = 0;  int nIteration = 0; 
+  
+  for (auto ple : ples ) {
+    if ( m_planes[ip].plane_edges[ple].active && m_planes[ip].plane_edges[ple].prev_nple<0 ) unresolved++;
+    if ( m_planes[ip].plane_edges[ple].active && m_planes[ip].plane_edges[ple].next_nple<0 ) unresolved++;
+  }
+
+  int diffIteration = unresolved;
+
+  while ( unresolved>0 && diffIteration > 0 ) {     // break out when full connectivity reached or no improvement achieved
+
+    for (auto ple : ples ) {
+      int nple = m_planes[ip].plane_edges[ple].next_nple;
+      if ( nple >= 0 && m_planes[ip].plane_edges[nple].prev_nple<0 ) {
+	m_planes[ip].plane_edges[nple].prev_nple = ple;
+	std::cout << "a:setting prev:" << ple <<"->" << nple << std::endl;
+      }
+      if ( nple >= 0 && m_planes[ip].plane_edges[nple].prev_nple>=0 && m_planes[ip].plane_edges[nple].prev_nple != ple ) {
+        std::cout << " :RESOLVE EDGE FLOW multiple mismatch next:"<< ple <<"->" << nple <<":" << m_planes[ip].plane_edges[nple].prev_nple <<  std::endl;
+        return true;
+      }
+      if (nple<0 && m_planes[ip].plane_edges[ple].next_ples.size()>0) {     //  try symmetrized links first
+	//std::vector<int> options;
+	for (auto ne : m_planes[ip].plane_edges[ple].next_ples) {
+	  if (m_planes[ip].plane_edges[ple].symmetrized<0 && m_planes[ip].plane_edges[ne].symmetrized>=0) {
+	    //options.push_back(ne);
+	    m_planes[ip].plane_edges[ple].next_nple = ne;
+	    std::cout << "b: setting next:" << ple <<"->" << ne << std::endl;
+	  }
+	  if (m_planes[ip].plane_edges[ple].symmetrized>=0 && m_planes[ip].plane_edges[ne].symmetrized<0) {
+	    //options.push_back(ne);
+	    m_planes[ip].plane_edges[ple].next_nple = ne;
+	    std::cout << "c: setting next:" << ple <<"->" << ne << std::endl;
+	  }
+	}
+      }
+      //if (m_planes[ip].plane_edges[ple].next_nple>=0 &&  m_planes[ip].plane_edges[m_planes[ip].plane_edges[ple].next_nple].prev_nple<0 ) {
+      //	m_planes[ip].plane_edges[m_planes[ip].plane_edges[ple].next_nple].prev_nple = ple;
+      //	std::cout << "d: setting prev:" << ple <<"->" << m_planes[ip].plane_edges[ple].next_nple << std::endl;
+      //}
+      
+      if (nple<0 && m_planes[ip].plane_edges[ple].next_ples.size()>0 && m_planes[ip].plane_edges[ple].prev_nple >=0 ) {     //  probably just double loop
+	int prev = m_planes[ip].plane_edges[ple].prev_nple; int nc = 0;
+	while (m_planes[ip].plane_edges[prev].prev_nple>=0 && nc< ples.size() ) { prev = m_planes[ip].plane_edges[prev].prev_nple; nc++; }
+	if (m_planes[ip].plane_edges[prev].endpoints.first == m_planes[ip].plane_edges[ple].endpoints.second) {
+	  m_planes[ip].plane_edges[ple].next_nple = prev; m_planes[ip].plane_edges[prev].prev_nple = ple;
+	}
+      }
+      for (auto plj : ples) { if (plj==ple) continue;
+	if ( m_planes[ip].plane_edges[plj].next_nple<0 && m_planes[ip].plane_edges[plj].next_ples.size()==2 ) {
+	  if ( m_planes[ip].plane_edges[plj].next_ples[0] == nple )  m_planes[ip].plane_edges[plj].next_nple = m_planes[ip].plane_edges[plj].next_ples[1];
+	  if ( m_planes[ip].plane_edges[plj].next_ples[1] == nple )  m_planes[ip].plane_edges[plj].next_nple = m_planes[ip].plane_edges[plj].next_ples[0];
+	}
+      }
+      int pple = m_planes[ip].plane_edges[ple].prev_nple;
+      if ( pple >= 0 && m_planes[ip].plane_edges[pple].next_nple<0 ) {
+	m_planes[ip].plane_edges[pple].next_nple = ple;
+	std::cout << "e: setting next:" << pple <<"->" << ple << std::endl;
+      }
+      if ( pple >= 0 && m_planes[ip].plane_edges[pple].next_nple>=0 && m_planes[ip].plane_edges[pple].next_nple != ple ) {
+	std::cout << " :RESOLVE EDGE FLOW multiple mismatch prev:"<< pple <<"->" << ple <<"!=" << m_planes[ip].plane_edges[pple].next_nple << std::endl;
+	return true;
+      }
+      
+    }
+    unresUpd = 0;
+    for (auto ple : ples ) {
+      if ( m_planes[ip].plane_edges[ple].next_nple < 0 ) unresUpd++; 
+      if ( m_planes[ip].plane_edges[ple].prev_nple < 0 ) unresUpd++;
+    }
+    diffIteration = unresolved - unresUpd;
+    unresolved = unresUpd;
+    nIteration++;
+    std::cout << "combinedEF:iteration:" << nIteration << std::endl;
+  }  // end of conditional loop
+
+  std::cout << "post-iteration edge flow:" << unresolved << std::endl;
+  for (auto ple : ples ) {
+    std::cout << m_planes[ip].plane_edges[ple].prev_nple <<"->" << ple << "->" << m_planes[ip].plane_edges[ple].next_nple<<":";
+    std::cout << "prev_ples:"; for (auto p : m_planes[ip].plane_edges[ple].prev_ples ) {
+      std::cout <<p<<"(next:"<< m_planes[ip].plane_edges[p].next_nple <<")";
+      if ( m_planes[ip].plane_edges[p].next_nple == ple ) m_planes[ip].plane_edges[ple].prev_nple = p;
+    }
+    std::cout << "next_ples:"; for (auto n : m_planes[ip].plane_edges[ple].next_ples ) {
+      std::cout <<n<<"(prev:"<< m_planes[ip].plane_edges[n].prev_nple  << ")";
+      if ( m_planes[ip].plane_edges[n].prev_nple == ple ) m_planes[ip].plane_edges[ple].next_nple = n;
+    }
+    std::cout <<""<< std::endl;
+  }
+
+  return ( ( unresolved > 0 ) ? true : false ) ;
+
 }
 
 bool GPGManipulator::faceFlowCheck( int ivx, int iplane, int adj, int next, int overlap, bool shared ) {
@@ -884,10 +1059,13 @@ void GPGManipulator::collectResolvedLoop(std::vector<int> ples, int iface, bool 
     loop.vtx.push_back(ple.endpoints.first);
     loop.edges.push_back(nextEdge);
     nextEdge = ple.next_nple;
+    std::cout << "loop status:vtx:";for (auto vv : loop.vtx) std::cout << vv <<","; std::cout << "" << std::endl; 
+    std::cout << "loop status:edg:";for (auto ee : loop.edges) std::cout << ee <<","; std::cout << ":next:"<< nextEdge << std::endl; 
     if (nextEdge<0 ) for (auto ne : ple.next_ples ) if ( !m_planes[iface].plane_edges[ne].used ) { nextEdge = ne; break; }
     if (ple.endpoints.second == loop.vtx.front() && nextEdge == loop.edges.front() ) {  // close loop
       loop.overlap = overlap; loop.shared = shared;
       m_planes[iface].loops_resolved.push_back(loop);
+      std::cout <<"collected:" << loop.vtx.size() << ":shared:" << shared <<":ov:" << overlap << std::endl;
       updateArrays(iface,loop);
       loop = PL_ordered();
       nextEdge = -1; for (auto le : ples) if (!m_planes[iface].plane_edges[le].used) nextEdge = le;
@@ -953,9 +1131,10 @@ void GPGManipulator::collectPlaneEdges(bool debugMode) {
 	}
 	
 	for (unsigned int iv = 0; iv < edge.evtx.size() ; iv++) {
+	  //std::cout << "looping over evtx:in plane:"<<ip <<":"<< edge.evtx[iv] <<":shared:" << m_vertices[edge.evtx[iv]].shared <<":shared category:" <<  m_vertices[edge.evtx[iv]].sharedCategory(ip) << std::endl;
 	  if (m_vertices[edge.evtx[iv]].index_ph<0 && !m_vertices[edge.evtx[iv]].shared) continue;        // dummy intersection ( footprint )
 	  if (m_vertices[edge.evtx[iv]].index_ph<0 && m_vertices[edge.evtx[iv]].sharedCategory(ip)<2) continue;        // dummy intersection ( navigation )
-	  double edist = distanceAlongEdge(m_vertices[edge.evtx[iv]], edge_inputs[ie]);
+	  double edist = distanceAlongEdge( m_vertices[edge.evtx[iv]],edge_inputs[ie]);
 	  if (edist < m_tolerance || edist > 1.-m_tolerance ) continue;
 	  int ivx_hit = -1;
 	  for (unsigned int ivl = 0; ivl < m_planes[ip].plane_vtx.size(); ivl++) {
@@ -969,6 +1148,18 @@ void GPGManipulator::collectPlaneEdges(bool debugMode) {
 	  if (m_vertices[ple.endpoints.first].shared && m_vertices[ple.endpoints.second].shared ) {
 	    ple.shared = false;
 	    if (edge.sharedInterval(ple.endpoints.first,ple.endpoints.second)) ple.shared = true;
+	    GeoTrf::Vector3D tp = 0.5*(m_vertices[ple.endpoints.first].pos + m_vertices[ple.endpoints.second].pos );
+	    if ( !ple.shared && m_phA->contains(tp) && m_phB->contains(tp) ) {
+	      std::cout << "MISSING SHARED INTERVAL:" << ple.endpoints.first <<":" << ple.endpoints.second << std::endl;
+	      std::cout << "edge shared overview:" << edge_inputs[ie] <<":" << edge.faces.first << ":" << edge.faces.second << std::endl;
+	      for (auto ix : edge.xx) std::cout << ix.index <<"(0:" <<ix.in[0]<<"," << ix.out[0]<<":1:" << ix.in[1]<<"," << ix.out[1]<<")"; std::cout <<""<<std::endl;
+	      std::cout << "int0"; for (auto so : edge.intervals_ph0) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
+	      std::cout << "int1"; for (auto so : edge.intervals_ph1) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
+	      std::cout << "shared"; for (auto so : edge.intervals_shared) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
+	      std::cout << "edge overlap:" << edge.edgeOverlap.size() << std::endl;
+	      printVLog(ple.endpoints.first);
+	      printVLog(ple.endpoints.second);
+	    }
 	  }
 	  if (ivx_hit>-1) ple.endpoint_hitvx.second = ivx_hit;
 	  ple.prev_nple = plane_edges.size()-1;
@@ -978,6 +1169,26 @@ void GPGManipulator::collectPlaneEdges(bool debugMode) {
 	  for (auto ov : m_planes[ip].overlapping) {
 	    if ( inFace(ov%overlap_offset,ple.endpoints.first) && inFace(ov%overlap_offset,ple.endpoints.second) ) {
 	      // find line with faces matching ov,ple.adj
+	      for (unsigned int j=0; j< m_edges.size(); j++ ) {
+		PH_edge el = m_edges[j];
+		if ( el.faces.first == ov%overlap_offset || el.faces.second == ov%overlap_offset ) {
+		  if ( m_planes[ov%overlap_offset].index_ph==0 && m_edges[j].sharedInterval( ple.endpoints.first, ple.endpoints.second, 0) ) {
+		    if (!ple.shared) {
+		      std::cout << "MISSING SHARED info!!!:" << ple.endpoints.first <<"," << ple.endpoints.second << std::endl;
+		      ple.shared = true;
+		    }
+		    ple.overlap = ov;
+		  }
+		  if ( m_planes[ov%overlap_offset].index_ph==1 && m_edges[j].sharedInterval( ple.endpoints.first, ple.endpoints.second, 1) ) {
+		    if (!ple.shared) {
+		      std::cout << "MISSING SHARED info!!!:" << ple.endpoints.first <<"," << ple.endpoints.second << std::endl;
+		      ple.shared = true;
+		    }
+		    ple.overlap = ov;
+		  }
+		}
+	      }
+	      /*
 	      int lineFound = -1;
 	      for (unsigned int j=0; j< m_edges.size(); j++ ) {
 		PH_edge el = m_edges[j];
@@ -987,6 +1198,10 @@ void GPGManipulator::collectPlaneEdges(bool debugMode) {
 		  if ( el.sharedInterval(ple.endpoints.first, ple.endpoints.second) ) {
 		    if (ple.overlap>=0 && ov!=ple.overlap ) std::cout << "ANOMALY: multiple PLE overlaps:overwriting:" << ple.overlap <<":" << ov << std::endl;
 		    ple.overlap = ov;
+		    if (!ple.shared) {
+		      std::cout << "MISSING SHARED info!!!:" << ple.endpoints.first <<"," << ple.endpoints.second << std::endl;
+		      ple.shared = true;
+		    }
 		  }
 		}
 	      }
@@ -996,6 +1211,7 @@ void GPGManipulator::collectPlaneEdges(bool debugMode) {
 		std::cout << "int1"; for (auto so : m_edges[lineFound].intervals_ph1) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
 		std::cout << "shared"; for (auto so : m_edges[lineFound].intervals_shared) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
 	      }
+	      */
 	    }
 	  }
 	  plane_edges.push_back(ple);
@@ -1009,8 +1225,8 @@ void GPGManipulator::collectPlaneEdges(bool debugMode) {
 	    ple.shared = false;
 	    if (edge.sharedInterval(ple.endpoints.first,ple.endpoints.second)) ple.shared = true;
 	  }
-	  if (ple.shared) m_edges[edge_inputs[ie]].shared_intervals.push_back(std::pair<double,double>(distanceAlongEdge(m_vertices[ple.endpoints.first], edge_inputs[ie]),
-												       distanceAlongEdge(m_vertices[ple.endpoints.second], edge_inputs[ie]) ) );	// duplicata, to be removed
+	  //if (ple.shared) m_edges[edge_inputs[ie]].shared_intervals.push_back(std::pair<double,double>(distanceAlongEdge(m_vertices[ple.endpoints.first], edge_inputs[ie]),
+	  //											       distanceAlongEdge(m_vertices[ple.endpoints.second], edge_inputs[ie]) ) );	// duplicata, to be removed
 	  int ivx_hit = -1;
 	  for (unsigned int ivl = 0; ivl < m_planes[ip].plane_vtx.size(); ivl++) {
 	    if ( edge.endpoints.second == m_planes[ip].plane_vtx[ivl].index ) {
@@ -1026,24 +1242,25 @@ void GPGManipulator::collectPlaneEdges(bool debugMode) {
 	  // resolve overlaps
 	  for (auto ov : m_planes[ip].overlapping) {
 	    if ( inFace(ov%overlap_offset,ple.endpoints.first) && inFace(ov%overlap_offset,ple.endpoints.second) ) {
-	      // find line with faces matching ov,ple.adj
-	      int lineFound = -1;
+	      // any line with ov attached will do here
 	      for (unsigned int j=0; j< m_edges.size(); j++ ) {
 		PH_edge el = m_edges[j];
-		if ( ( el.faces.first == ov%overlap_offset && el.faces.second == ple.adjacent_face )  ||
-		     ( el.faces.second == ov%overlap_offset && el.faces.first == ple.adjacent_face ) ) {
-		  lineFound = j;
-		  if ( el.sharedInterval(ple.endpoints.first, ple.endpoints.second) ) {
-		    if (ple.overlap>=0 && ov!=ple.overlap ) std::cout << "ANOMALY: multiple PLE overlaps:overwriting:" << ple.overlap <<":" << ov << std::endl;
+		if ( el.faces.first == ov%overlap_offset || el.faces.second == ov%overlap_offset ) {
+		  if ( m_planes[ov%overlap_offset].index_ph==0 && m_edges[j].sharedInterval( ple.endpoints.first, ple.endpoints.second, 0) ) {
+		    if (!ple.shared) {
+		      std::cout << "MISSING SHARED info!!!:" << ple.endpoints.first <<"," << ple.endpoints.second << std::endl;
+		      ple.shared = true;
+		    }
+		    ple.overlap = ov;
+		  }
+		  if ( m_planes[ov%overlap_offset].index_ph==1 && m_edges[j].sharedInterval( ple.endpoints.first, ple.endpoints.second, 1) ) {
+		    if (!ple.shared) {
+		      std::cout << "MISSING SHARED info!!!:" << ple.endpoints.first <<"," << ple.endpoints.second << std::endl;
+		      ple.shared = true;
+		    }
 		    ple.overlap = ov;
 		  }
 		}
-	      }
-	      if ( lineFound>=0 && ple.overlap!=ov) {
-		std::cout << "VERIFY overlap:" << ov <<":edge:" << lineFound << ":suspected shared interval:" << ple.endpoints.first << "," << ple.endpoints.second << std::endl;
-		std::cout << "int0"; for (auto so : m_edges[lineFound].intervals_ph0) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
-		std::cout << "int1"; for (auto so : m_edges[lineFound].intervals_ph1) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
-		std::cout << "shared"; for (auto so : m_edges[lineFound].intervals_shared) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
 	      }
 	    }
 	  }
@@ -1106,8 +1323,22 @@ void GPGManipulator::collectPlaneLines(bool debugMode) {
        if ( m_edges[l].index_ph>=0) continue;
        if ( m_edges[l].faces.first != ip ) continue;
        for (unsigned int ix=0; ix<m_edges[l].xx.size()-1; ix++) {
-	 if (!inFace(ip,m_edges[l].xx[ix].index) || !inFace(ip,m_edges[l].xx[ix+1].index) ) continue;
-	 if (!inFace(m_edges[l].faces.second,m_edges[l].xx[ix].index) || !inFace(m_edges[l].faces.second,m_edges[l].xx[ix+1].index) ) continue;
+	 if (!inFace(ip,m_edges[l].xx[ix].index) || !inFace(ip,m_edges[l].xx[ix+1].index) ) {
+           if (m_edges[l].sharedInterval(m_edges[l].xx[ix].index, m_edges[l].xx[ix+1].index)) {
+              std::cout << "SHARED LINE interval discarded:" << ":" << m_edges[l].xx[ix].index<<"," << m_edges[l].xx[ix+1].index << std::endl;
+              std::cout << "not in top face?:" << inFace(ip,m_edges[l].xx[ix].index) <<"," << inFace(ip,m_edges[l].xx[ix+1].index) <<"?" <<
+                      insideFace(ip,m_vertices[m_edges[l].xx[ix].index].pos) <<"," << insideFace(ip,m_vertices[m_edges[l].xx[ix+1].index].pos) << std::endl;
+	   }
+           continue;
+         }
+	 if (!inFace(m_edges[l].faces.second,m_edges[l].xx[ix].index) || !inFace(m_edges[l].faces.second,m_edges[l].xx[ix+1].index) ) {
+           if (m_edges[l].sharedInterval(m_edges[l].xx[ix].index, m_edges[l].xx[ix+1].index)) {
+              std::cout << "SHARED LINE interval discarded:" << ":" << m_edges[l].xx[ix].index<<"," << m_edges[l].xx[ix+1].index << std::endl;
+              std::cout << "not in adj face?:" << inFace(m_edges[l].faces.second,m_edges[l].xx[ix].index) <<"," << inFace(m_edges[l].faces.second,m_edges[l].xx[ix+1].index) <<"?" <<
+                      insideFace(m_edges[l].faces.second,m_vertices[m_edges[l].xx[ix].index].pos) <<"," << insideFace(m_edges[l].faces.second,m_vertices[m_edges[l].xx[ix+1].index].pos) << std::endl;
+	   }
+	   continue;
+	 }
 	 if ( m_edges[l].sharedInterval(m_edges[l].xx[ix].index, m_edges[l].xx[ix+1].index) ) {	   
 	   int sc1 = m_vertices[m_edges[l].xx[ix].index].sharedCategory(ip);
 	   if (sc1<0) for (auto ov: m_planes[ip].overlapping) {
@@ -1124,7 +1355,31 @@ void GPGManipulator::collectPlaneLines(bool debugMode) {
 	   PL_edge ple( std::pair<int,int>(m_edges[l].xx[ix].index, m_edges[l].xx[ix+1].index),m_edges[l].faces.second);
 	   ple.shared = true; ple.generating_edge = l;
 	   bool found = false; for (auto pp : m_planes[ip].plane_edges) if (pp.endpoints.first == ple.endpoints.first && pp.endpoints.second == ple.endpoints.second) found = true;
-	   if (!found) m_planes[ip].plane_edges.push_back(ple);
+	   if ( found ) continue;
+
+       	   // resolve overlaps
+           for (auto ov : m_planes[ip].overlapping) {
+	     if ( inFace(ov%overlap_offset,ple.endpoints.first) && inFace(ov%overlap_offset,ple.endpoints.second) ) {
+
+	       // any line with ov attached will do here
+	       int lFound = -1;
+	       for (unsigned int j=0; j< m_edges.size(); j++ ) {
+		 PH_edge el = m_edges[j];
+		 if ( el.faces.first == ov%overlap_offset || el.faces.second == ov%overlap_offset ) {
+		   if ( m_planes[ov%overlap_offset].index_ph==0 && m_edges[j].sharedInterval( ple.endpoints.first, ple.endpoints.second, 0) ) {
+		     ple.overlap = ov;
+		   }
+		   if ( m_planes[ov%overlap_offset].index_ph==1 && m_edges[j].sharedInterval( ple.endpoints.first, ple.endpoints.second, 1) ) {
+		     ple.overlap = ov;
+		   }
+		 }
+	       }
+	       
+	     }
+	   } 
+            
+	   m_planes[ip].plane_edges.push_back(ple);
+	   
 	 }
        }
      }
@@ -1152,32 +1407,6 @@ bool GPGManipulator::filterVLog( PH_vertex iv, int ip) const {
   }
   return false;
 }
-
-/*
-PL_vertex GPGManipulator::filterActive( PH_vertex iv, int ip) const {
-
-  PL_vertex plv(iv.index,iv.shared);
-
-  for (auto vl : m_vertices[iv.index].vlog) {
-    for ( auto inFace : m_edges[vl.edge_index].inPlane ) if (inFace==ip) plv.active_linedges.push_back(vl.edge_index);
-  }
-
-  for (unsigned int jp = 0; jp<m_planes.size(); jp++) {
-    if ( m_planes[jp].index_ph == m_planes[ip].index_ph ) continue;
-    if ( !filterVLog( iv, jp) ) continue;
-    for (auto ov : m_planes[ip].overlapping) if ( ov % overlap_offset == jp ) plv.overlapping.push_back(ov);
-    bool doubleEdge = false; for (auto le : plv.active_linedges) if (jp == m_edges[le].faces.first || jp == m_edges[le].faces.second) doubleEdge = true;
-    if (doubleEdge) continue;
-    plv.active_lines.push_back(jp);
-  }
-
-  std::cout <<"filterActive:" << iv.index <<":in plane:"<<ip << std::endl;
-  for (auto l : plv.active_linedges) std::cout <<"ledge:" << l << ":" << m_edges[l].faces.first <<"," << m_edges[l].faces.second << std::endl;
-  for (auto l : plv.active_lines) std::cout <<"line:" << l << std::endl ;
-
-  return plv;
-}
-*/
 
 void GPGManipulator::collectFootprints(bool debugMode) {
 
@@ -1277,12 +1506,16 @@ void GPGManipulator::collectFootprints(bool debugMode) {
     resolveSharedNative(ie,1-m_edges[ie].index_ph);
   }
 
+  std::cout << "enter processFootprint" << std::endl;
+
   for (unsigned int ip =0; ip<m_planes.size(); ip++) processFootprint(ip);            // creates new edges
+  std::cout << "exit processFootprint" << std::endl;
 
 }
 
 void GPGManipulator::mergeSharedIntervals( bool debugMode ) {
-  
+
+  std::cout << "check inverse:" << std::endl;
   // make sure the inverse line exists
   for (unsigned int ie=0; ie < m_edges.size(); ie++) {
     if (m_edges[ie].index_ph<0) {
@@ -1300,9 +1533,28 @@ void GPGManipulator::mergeSharedIntervals( bool debugMode ) {
     }
   }
 
+  std::cout << "sanity 0:" << std::endl;
+  // sanity check
+  for (auto e : m_edges)  for (auto x : e.xx) if ( ((m_vertices[x.index].pos - m_vertices[e.endpoints.first].pos).cross(e.eVec) ).norm()/e.eVec.dot(e.eVec) > m_tolerance )
+						std::cout <<"BIG PROBLEM vx not on edge merge 0?" << e.index_ph <<":" << x.index <<":" << x.dist << ":" <<
+						  (m_vertices[x.index].pos - m_vertices[e.endpoints.first].pos).dot(e.eVec)/e.eVec.dot(e.eVec)
+						   <<":eVec size:" << e.eVec.norm() <<":cross:" <<
+						   ((m_vertices[x.index].pos - m_vertices[e.endpoints.first].pos).cross(e.eVec) ).norm()
+						     		      << ":origins:" << m_phA->getOrigin() <<":" << m_phB->getOrigin()  << std::endl;
+
+
+  std::cout << "line intersection:" << std::endl;
   for (unsigned int ie=0; ie < m_edges.size(); ie++) {
     if (m_edges[ie].index_ph<0) collectLineIntersections(ie);
   }
+
+  std::cout << "sanity 1:" << std::endl;
+  // sanity check
+  for (auto e : m_edges)  for (auto x : e.xx) if ( ((m_vertices[x.index].pos - m_vertices[e.endpoints.first].pos).cross(e.eVec) ).norm()/e.eVec.dot(e.eVec) > m_tolerance )
+						std::cout <<"BIG PROBLEM vx not on edge merge 1?" << e.index_ph <<":" << x.index <<":" << x.dist
+							  << ":origins:" << m_phA->getOrigin() <<":" << m_phB->getOrigin()  << std::endl;
+
+  std::cout << "merge:" << std::endl;
   
   // merge information
   for (unsigned int ie=0; ie < m_edges.size(); ie++) if (m_edges[ie].index_ph<0) {
@@ -1317,6 +1569,13 @@ void GPGManipulator::mergeSharedIntervals( bool debugMode ) {
       }	    
     }
 
+  std::cout << "sanity 2:" << std::endl;
+    // sanity check
+  for (auto e : m_edges)  for (auto x : e.xx) if ( ((m_vertices[x.index].pos - m_vertices[e.endpoints.first].pos).cross(e.eVec) ).norm()/e.eVec.dot(e.eVec) > m_tolerance )
+						std::cout <<"BIG PROBLEM vx not on edge merge 2?" << e.index_ph <<":" << x.index <<":" << x.dist
+							   << ":origins:" << m_phA->getOrigin() <<":" << m_phB->getOrigin() << std::endl;
+
+  std::cout << "final:" << std::endl;
   // 
   for (unsigned int ie=0; ie < m_edges.size(); ie++) {
         
@@ -1355,9 +1614,23 @@ void GPGManipulator::mergeSharedIntervals( bool debugMode ) {
 	  std::cout << "glitch in shared category ?" << m_edges[ie].faces.first<<":overlaps:"; for (auto ov : m_planes[m_edges[ie].faces.first].overlapping) std::cout << ov <<","; std::cout <<""<< std::endl;
 	  printVLog(so.second.index);
 	}
+	if (!m_vertices[so.first.index].shared ) std::cout<<"PROBLEM: endpoints of shared interval not shared:" <<  so.first.index << ":" << m_phA->contains(m_vertices[so.first.index].pos)
+							    <<":" << m_phB->contains(m_vertices[so.first.index].pos)  << std::endl;
+	if (!m_vertices[so.second.index].shared ) std::cout<<"PROBLEM: endpoints of shared interval not shared:" <<  so.second.index << ":" << m_phA->contains(m_vertices[so.second.index].pos)
+							    <<":" << m_phB->contains(m_vertices[so.second.index].pos)  << std::endl;
+        if ( !m_vertices[so.first.index].shared	|| !m_vertices[so.second.index].shared ) for (auto x : m_edges[ie].xx) printVLog(x.index);		  
       }
       std::cout <<""<<std::endl;
     }      
+  }
+
+  // additional checks
+  for (unsigned int ie=0; ie < m_edges.size(); ie++) {
+    for (auto x : m_edges[ie].xx) if (  (m_vertices[x.index].pos - (m_edges[ie].eInit+m_edges[ie].eVec*x.dist)).norm() > m_tolerance ) {
+	std::cout <<"ANOMALY in saved distance:" << x.index <<":"<< (m_vertices[x.index].pos - (m_edges[ie].eInit+m_edges[ie].eVec*x.dist)).norm() << std::endl;
+	std::cout << "edge:" << ie << ":ep:" << m_edges[ie].endpoints.first <<":" << m_edges[ie].endpoints.second << std::endl;
+	int inv = m_edges[ie].edge_inverse; if (inv>=0) std::cout << "edge inv:" << inv << ":ep:" << m_edges[inv].endpoints.first <<":" << m_edges[inv].endpoints.second << std::endl;
+      }
   }
 
   return;
@@ -1369,20 +1642,31 @@ void GPGManipulator::mergeLineSharedInfo( int il) {
 
    if (li>=0) {
 
+     //  std::cout << "test eVec inverse lines " << il <<"("<<m_edges[il].faces.first <<"," <<m_edges[il].faces.second <<")"<< ":" << li <<"("<<m_edges[li].faces.first <<"," <<m_edges[li].faces.second<<")" << m_edges[il].eVec.cross(m_edges[li].eVec).norm()<<":"<<m_edges[il].eVec.dot(m_edges[li].eVec)/m_edges[il].eVec.norm()/m_edges[li].eVec.norm()<<std::endl;
+
+     if (m_edges[il].eVec.cross(m_edges[li].eVec).norm()>m_tolerance) {
+        std::cout << "BIG PROBLEM inverse lines " << il <<"("<<m_edges[il].faces.first <<"," <<m_edges[il].faces.second <<")"<< ":" << li <<"("<<m_edges[li].faces.first <<"," <<m_edges[li].faces.second<<")"
+<< m_edges[il].eVec.cross(m_edges[li].eVec).norm()<<":"<<m_edges[il].eVec.dot(m_edges[li].eVec)/m_edges[il].eVec.norm()/m_edges[li].eVec.norm()<<":ph_ori:" << m_phA->getOrigin() <<"," << m_phB->getOrigin() << std::endl;
+          for (auto ov : m_planes[m_edges[il].faces.first].overlapping) std::cout << "overlap:" << ov <<",";for (auto ov : m_planes[m_edges[il].faces.first].self_overlap) std::cout << "self-overlap:" << ov <<",";
+          std::cout <<"" << std::endl;
+        std::cout << il<<":" << m_edges[il].endpoints.first <<"," << m_edges[il].endpoints.second<<":"; for (auto x : m_edges[il].xx) std::cout << x.index <<"("<<x.dist<<")"; std::cout <<""<<std::endl; 
+        std::cout << li<<":" << m_edges[li].endpoints.first <<"," << m_edges[li].endpoints.second<<":"; for (auto x : m_edges[li].xx) std::cout << x.index <<"("<<x.dist<<")"; std::cout <<""<<std::endl; 
+     }
+
      if ( m_edges[li].xx.size() != m_edges[il].xx.size() ) {   // collects missing intersections
 
        for (auto ix : m_edges[li].xx) {
 	 bool found = false;   for (auto jx : m_edges[il].xx) if ( ix.index == jx.index ) found = true;
 	 if (!found) { 
 	   int hp = -1; for (auto vl : m_vertices[ix.index].vlog) if (vl.edge_index == li ) hp = vl.hit_plane;
-	   addVertex2Line(ix.index, il,  hp);
+	   std::cout << "addVertex2Line 1:" << std::endl; addVertex2Line(ix.index, il,  hp);
 	 }
        }
        for (auto ix : m_edges[il].xx) {
 	 bool found = false;   for (auto jx : m_edges[li].xx) if ( ix.index == jx.index ) found = true;
 	 if (!found) {
 	    int hp = -1; for (auto vl : m_vertices[ix.index].vlog) if (vl.edge_index == il ) hp = vl.hit_plane;
-	   addVertex2Line(ix.index, li,  hp);
+	    std::cout << "addVertex2Line 2:"<< std::endl; addVertex2Line(ix.index, li,  hp);
 	 }
        }       
      }
@@ -1912,8 +2196,14 @@ void GPGManipulator::addVertex2Line(int iv, int il, int hitPlane) {
       if (orientation > m_tolerance)  m_edges[il].xx[ix].out[m_planes[hitPlane].index_ph] = 1;
       else if  (orientation < -m_tolerance)  m_edges[il].xx[ix].in[m_planes[hitPlane].index_ph] = 1;
       PH_vlog vl(il,1,hitPlane,dist,orientation);
-      vl.shared_category = (insideFace( m_edges[il].faces.first, m_vertices[iv].pos) && insideFace( m_edges[il].faces.second, m_vertices[iv].pos)) ? 2 : 0;
-      m_vertices[iv].addLog(vl);  
+      vl.shared_category = (inFace( m_edges[il].faces.first, iv) && inFace( m_edges[il].faces.second, iv)) ? 2 : 0;
+      m_vertices[iv].addLog(vl);
+      
+      if (  (m_vertices[iv].pos - (m_edges[il].eInit + m_edges[il].eVec*dist)).norm() > m_tolerance ) {
+	std::cout <<"ANOMALY in saved distance on line in addVx found:" << m_edges[il].xx[ix].index <<":"<< (m_vertices[iv].pos - (m_edges[il].eInit + m_edges[il].eVec*dist)).norm() << std::endl;
+	std::cout << "line in addVx:" << il << ":ep:" << m_edges[il].endpoints.first <<":" << m_edges[il].endpoints.second << std::endl;
+      }
+      
       return;
     }
 
@@ -1945,6 +2235,13 @@ void GPGManipulator::addVertex2Line(int iv, int il, int hitPlane) {
   PH_vlog vl(il,1,hitPlane,dist,orientation);
   vl.shared_category = (insideFace( m_edges[il].faces.first, m_vertices[iv].pos) && insideFace( m_edges[il].faces.second, m_vertices[iv].pos)) ? 2 : 0;
   m_vertices[iv].addLog(vl);    // save distance info for further processing   TODO check category
+			 
+ if (  (m_vertices[iv].pos - (m_edges[il].eInit + m_edges[il].eVec*dist)).norm() > m_tolerance ) {
+   std::cout <<"ANOMALY in saved distance on line in addVx new:" << newX.index <<"," << newX.dist <<":"<< (m_vertices[newX.index].pos - (m_edges[il].eInit + m_edges[il].eVec*newX.dist)).norm() <<":edge norm:" <<edge.dot(edge)/edge.norm()/edge.norm()<<":vx on line?" << ((m_vertices[iv].pos - m_vertices[m_edges[il].endpoints.first].pos).cross(edge)).norm() << std::endl;
+     std::cout << "line in addVx new:" << il << ":ep:" << m_edges[il].endpoints.first <<":" << m_edges[il].endpoints.second <<"eVec test?" << (edge-m_edges[il].eVec).norm() <<":" << edge.norm() <<":eInit test?"
+	       << (m_vertices[m_edges[il].endpoints.first].pos-m_edges[il].eInit).norm()    << std::endl;
+			 }
+			 
 
 }
 
@@ -2075,6 +2372,39 @@ double GPGManipulator::edgeFaceIntersection( GeoTrf::Vector3D eInit, GeoTrf::Vec
   return pen / en ;
 }
 
+void GPGManipulator::lineCutFace( int il, int ip, bool debugMode) 
+{
+  GeoTrf::Vector3D pinit = m_edges[il].eInit ;
+  GeoTrf::Vector3D probe = m_edges[il].eVec ;
+  double pl = probe.norm();
+
+  double l,t,d;
+   
+  for (auto e : m_edges) {
+    if ( e.index_ph != m_planes[ip].index_ph ) continue;
+    if ( e.faces.first != ip ) continue;
+    
+    GeoTrf::Vector3D einit = e.eInit;
+    GeoTrf::Vector3D edge = e.eVec;
+    double ee = edge.norm();
+    
+    // l and t in units (probe, edge)
+    bool lineIntersect = intersectLines( pinit, probe, einit, edge, l, t, d);
+    if (!lineIntersect && std::abs(d) > m_tolerance ) continue;
+      
+    if (!lineIntersect) { // edge on line, collect endpoints
+    
+      double d1 = distanceAlongEdge(m_vertices[e.endpoints.first],il);
+      double d2 = distanceAlongEdge(m_vertices[e.endpoints.second],il);
+    
+      if (d1 > d2) std::cout << "ANOMALY in orientation of line:" << il <<":ep:" <<e.endpoints.first <<":" << e.endpoints.second <<   std::endl;
+
+      std::cout << "lineCutFace detects edge overlap:" << il <<":interval:" << e.endpoints.first <<":" << e.endpoints.second <<":ori:" << e.index_ph << std::endl;
+    }
+  }
+
+}
+
 GeoTrf::Vector3D GPGManipulator::areaVec(std::vector<size_t> loop) const {
 
   int n = loop.size();
@@ -2140,6 +2470,26 @@ void GPGManipulator::printFace(int ip) const {
 									     <<si.second.index<<":ph,shared:"<< m_vertices[si.second.index].index_ph<<","<<m_vertices[si.second.index].shared<<"/"<<si.second.dist<<")"; 
       std::cout<<""<<std::endl;
     }
+    std::cout << "lines/edges:" << std::endl;
+    for (unsigned int ie=0; ie<m_edges.size(); ie++) { if ( m_edges[ie].faces.first != ip ) continue;
+      std::cout << "line/edge shared overview:" << ie <<":" << m_edges[ie].faces.first << ":" << m_edges[ie].faces.second << std::endl;
+      int inF1 = 0; int inF2 = 0;
+      for (auto ix : m_edges[ie].xx) {
+	if (inFace(ip,ix.index)) inF1++;
+	if (inFace(m_edges[ie].faces.second,ix.index)) inF2++;
+	std::cout << ix.index <<"(shared:" << m_vertices[ix.index].shared<<":inFace:" << inFace(ip,ix.index)  <<"/"<<inFace(m_edges[ie].faces.second,ix.index) 
+		  <<":0:" <<ix.in[0]<<"," << ix.out[0]<<":1:" << ix.in[1]<<"," << ix.out[1]<<")"; std::cout <<""<<std::endl;
+	if (m_edges[ie].index_ph<0 && inFace(ip,ix.index) && inFace(m_edges[ie].faces.second,ix.index) && !m_vertices[ix.index].shared) {
+	  std::cout << "ANOMALY shared vertex?" << std::endl;
+	  printVLog(ix.index);
+	}
+      }
+      if (inF1<2) std::cout << "MISSING info for top line face:"<<ip << ":count:" << inF1 << std::endl;	
+      if (inF2<2) std::cout << "MISSING info for adj line face:"<< m_edges[ie].faces.second << ":count:" << inF2 << std::endl;	
+      std::cout << "int0"; for (auto so : m_edges[ie].intervals_ph0) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
+      std::cout << "int1"; for (auto so : m_edges[ie].intervals_ph1) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;
+      std::cout << "shared"; for (auto so : m_edges[ie].intervals_shared) std::cout <<"("<<so.first.index<<"," << so.second.index<<")"; std::cout <<""<<std::endl;      
+    }
   }
 }
 
@@ -2174,6 +2524,9 @@ void  GPGManipulator::printVLog( int iv , int ie) const {
 					 <<":ep:" << m_edges[vl.edge_index].endpoints.first <<"," << m_edges[vl.edge_index].endpoints.second  <<":duplicated:"
 					<< m_vertices[m_edges[vl.edge_index].endpoints.first].duplicated<<"," <<  m_vertices[m_edges[vl.edge_index].endpoints.second].duplicated
 	      <<":hit plane:" << vl.hit_plane << "["<< m_planes[vl.hit_plane].index_ph<<"]" <<":hit_edge:" << vl.hit_edge<<":hit category:" << vl.hit_category;
+              if (vl.hit_plane>=0) std::cout <<":inside hit face:" << insideFace(m_edges[vl.hit_plane].faces.second,m_vertices[iv].pos);
+	      std::cout <<":inside edge faces:" <<insideFace(m_edges[vl.edge_index].faces.first,m_vertices[iv].pos) <<"," << insideFace(m_edges[vl.edge_index].faces.second,m_vertices[iv].pos) << std::endl;
+
     if (vl.hit_edge>=0) std::cout <<":faces:" <<m_edges[vl.hit_edge].faces.first <<"," << m_edges[vl.hit_edge].faces.second<<"[ori:"<<m_edges[vl.hit_edge].index_ph<<"]";
     if (vl.hit_plane>=0) std::cout << ":orientation(loc calc):" <<m_edges[vl.edge_index].eVec.dot(m_planes[vl.hit_plane].normal); 
     if (vl.hit_plane>=0) std::cout << ":orientation:" << vl.orientation; 
@@ -2224,9 +2577,9 @@ void GPGManipulator::collectLineIntersections(int il) {
     if (std::abs(edge.dot(normal)) > m_tolerance) {  // intersection with plane exists
       double d = edgeFaceIntersection(eInit, edge, point, normal);
       GeoTrf::Vector3D xyz = eInit + edge * d;
-      bool inFace = insideFace(ip,xyz,m_tolerance);
+      bool inPlane = insideFace(ip,xyz,m_tolerance);
       
-      if ( inFace ) {  
+      if ( inPlane ) {  
 	int index = -1;
 	for (auto iv : m_vertices) if ( (xyz - iv.pos).norm()<m_tolerance ) index = iv.index;
 	bool toCollect = true;
@@ -2241,11 +2594,12 @@ void GPGManipulator::collectLineIntersections(int il) {
 	    m_vertices.push_back(nvx);
 	  }	
 	  if ( m_vertices[index].index_ph<0 && m_phB->contains(xyz) && m_phA->contains(xyz) ) m_vertices[index].shared = true;
+	  //std::cout << "adding vertex on line step 0:"<< index <<"," << il <<":" << m_edges[il].xx.size()<< std::endl;
 	  addVertex2Line(index,il,ip);
-	} else {
+	} else if (index>=0) {
 	  double orientation = edge.dot(normal)/en;
 	  PH_vlog vl(il,1,ip,d,orientation);
-          vl.shared_category = (insideFace( m_edges[il].faces.first, xyz) && insideFace( m_edges[il].faces.second, xyz)) ? 2 : 0;
+          vl.shared_category = (inFace( m_edges[il].faces.first, index) && inFace( m_edges[il].faces.second, index) ) ? 2 : 0;
 	  m_vertices[index].addLog(vl);    // save distance info for further processing   TODO check category
 	  for (unsigned int ix =0; ix<m_edges[il].xx.size(); ix++) if ( m_edges[il].xx[ix].index == index) {
 	      if (orientation > m_tolerance)  m_edges[il].xx[ix].out[m_planes[ip].index_ph] = 1;
@@ -2253,7 +2607,7 @@ void GPGManipulator::collectLineIntersections(int il) {
 	    }
 	}
       } 
-    }
+    }  else if ( std::abs((eInit-point).dot(normal))<m_tolerance ) lineCutFace(il,ip);
   } // end loop over planes   
   
 }
@@ -2322,7 +2676,7 @@ void GPGManipulator::makeLinePHF(int ip,int jp, std::vector<PHF_vertex>& vxOnLin
       if (ef.active && ef.adj_face_flow.first  == jp) epo.second = x;
     }      
   
-  std::pair<int,int> ff(-1,-1); for (auto ef : ep.first.edgeflow) if (ef.active && ef.adj_face_flow.first == jp || ef.adj_face_flow.second == jp) ff = ef.adj_face_flow;
+  std::pair<int,int> ff(-1,-1); for (auto ef : ep.first.edgeflow) if (ef.active && ( ef.adj_face_flow.first == jp || ef.adj_face_flow.second == jp )) ff = ef.adj_face_flow;
   if ( ff.first<0 || ff.second<0 ) {
     if (epo.first.index != epo.second.index) ep = epo;
     else std::cout << "ANOMALY in line ordering:"<< ip <<"," << jp << std::endl;
@@ -2346,6 +2700,12 @@ void GPGManipulator::makeLinePHF(int ip,int jp, std::vector<PHF_vertex>& vxOnLin
   line.xx = x;
   for (unsigned int iv = 0; iv < x.size(); iv++) line.evtx.push_back( x[iv].index );
 
+  for (auto x : line.xx) if (  (m_vertices[x.index].pos - (line.eInit + line.eVec*x.dist)).norm() > m_tolerance ) {
+      std::cout <<"ANOMALY in saved distance on line:" << x.index <<":"<< (m_vertices[x.index].pos - (line.eInit + line.eVec*x.dist)).norm() << std::endl;
+		  std::cout << "line:" << m_edges.size() << ":ep:" << line.endpoints.first <<":" << line.endpoints.second << std::endl;
+    }
+
+
   // order PHF vertices to facilitate reading of intervals
   // save face-flow info ( partial at this point )
   std::vector<PHF_vertex> orderedPHF;
@@ -2356,8 +2716,10 @@ void GPGManipulator::makeLinePHF(int ip,int jp, std::vector<PHF_vertex>& vxOnLin
 	for (auto ef : phf.edgeflow ) {
 	  int hp = ef.adj_face_flow.first == line.faces.second ? ef.adj_face_flow.second : ef.adj_face_flow.first;
 	  double orientation = line.eVec.dot(m_planes[hp].normal)/line.eVec.norm();
-	  int sharedCat = inFace(hp, vx.index) ? 2 : 0;
-	  m_vertices[vx.index].addLog(PH_vlog(m_edges.size(),1,hp,vx.dist,orientation));
+     
+	  int sharedCat = inFace(hp, vx.index) ? 0 : -1;
+	  if ( inFace(line.faces.first,vx.index) && inFace(line.faces.second,vx.index) ) sharedCat +=2;
+	  m_vertices[vx.index].addLog(PH_vlog(m_edges.size(),1,hp,vx.dist,orientation, sharedCat));
 	}
       }
   }
@@ -2369,11 +2731,11 @@ void GPGManipulator::makeLinePHF(int ip,int jp, std::vector<PHF_vertex>& vxOnLin
   
 }
 
-bool GPGManipulator::inFace(unsigned int iplane, unsigned int ivertex) {
+bool GPGManipulator::inFace(unsigned int iplane, unsigned int ivertex)  const {
 
   bool in = false;
   
-  std::vector<PH_vlog>::iterator it = m_vertices[ivertex].vlog.begin();
+  std::vector<PH_vlog>::const_iterator it = m_vertices[ivertex].vlog.begin();
   bool native =  m_vertices[ivertex].index_ph >= 0 ;
   
   while ( it != m_vertices[ivertex].vlog.end() ) {

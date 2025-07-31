@@ -168,6 +168,7 @@ struct PH_vertex{
   int duplicated{-1};  // within each of input polyhedra
   int category{-1};
   std::vector<int> nativeFaces;
+  std::vector<int> overlapFaces;
   GeoTrf::Vector3D pos;
   std::vector<PH_vlog> vlog;
   //int onDoublEdge{-1}; //int hitDoublEdge{-1};
@@ -441,24 +442,13 @@ class GPGManipulator
   // arguments : edge: (1) starting point, (2) endpoint-starting point, plane: (3) point , (4) normal
   double edgeFaceIntersection( GeoTrf::Vector3D eInit, GeoTrf::Vector3D edge, GeoTrf::Vector3D facePoint, GeoTrf::Vector3D faceNormal ) const;  
 
-  // auxiliary method : input edges
-  //std::vector<NPH_edge> collectEdges(std::vector<NPH_plane>& planes, std::vector<NPH_vertex>& vlog, bool debugMode = false ) const;
-
-  // auxiliary method : intersections
-  //void collectIntersections( bool debugMode );
-  // auxiliary method : intersections
-  //void collectEdgeIntersections(int ie, bool debugMode );
-
-  //std::vector<NPL_line> evaluateVertexLogic(int plane_index, std::vector<NPH_vertex> vlog, std::vector<NPH_edge> edges,
-  //					    std::vector<NPH_plane>& planes, std::vector<GeoTrf::Vector3D> vtx) const;
-
   bool insideFace(unsigned int plane_index, GeoTrf::Vector3D point, double precision = 1.e-5, bool debugMode = false) const {
     unsigned int nPA = m_phA->getNFaces();
     return (   plane_index < m_phA->getNFaces() ? m_phA->insideFace(plane_index,point, precision, debugMode) :
 	       m_phB->insideFace(plane_index-nPA, point, precision, debugMode)  ) ;
   }
 
-  bool inFace( unsigned int plane_index, unsigned int ivertex );
+  bool inFace( unsigned int plane_index, unsigned int ivertex ) const;
  
   bool intersectLines(GeoTrf::Vector3D A, GeoTrf::Vector3D a, GeoTrf::Vector3D B, GeoTrf::Vector3D b, double& da, double& db, double& d) const;
   
@@ -473,7 +463,6 @@ class GPGManipulator
   void processBooleans(bool debugMode = false);
 
   bool filterVLog( PH_vertex iv, int ip) const;
-  //PL_vertex filterActive( PH_vertex iv, int ip) const;
 
   void collectFootprints(bool debugMode);
   void addVxToFootprint(int iplane, int ivertex, int iedge);
@@ -499,6 +488,8 @@ class GPGManipulator
   bool edgeFlowCheck( int ivx, int iplane, int incoming, int outgoing, int overlap=-1, bool shared=true );
   void updateArrays(int ip, PL_ordered loop );
   bool resolve_edge_flow( int ip, std::vector<int> ples, bool shared, bool debugMode = false );
+  void lineCutFace( int il, int ip, bool debugMode=false);
+  bool combineEFinputs(int ip, std::vector<int> ples, bool debugMode); 
     
   std::vector<std::pair<int,PL_vlog> > tmp_vxloop;
   std::vector<PL_vertex> temp_vxloop;

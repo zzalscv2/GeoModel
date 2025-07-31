@@ -2,8 +2,8 @@
   Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
 */
 
-#ifndef GEOMODELKERNEL_GEOPOLYHEDRONGENERIC_H
-#define GEOMODELKERNEL_GEOPOLYHEDRONGENERIC_H
+#ifndef GEOMODELKERNEL_GEOMODELKERNEL_H
+#define GEOMODELKERNEL_GEOMODELKERNEL_H
 
 /**
  * @class: GeoPolyhedronGeneric
@@ -37,6 +37,7 @@ struct GPG_loop{
 
 struct GPG_face{
   std::vector<GPG_loop> loops;
+  size_t gsg{0};    // to follow primary surface count in the (de)polyhedrization
   GPG_face(){}
   GPG_face(std::vector<GPG_loop> ll) { loops = ll; }
 };
@@ -55,7 +56,7 @@ class GeoPolyhedronGeneric : public GeoShape {
   //    Returns the volume of the shape, for mass inventory
   virtual double volume() const;
 
-  //    Returns the bonding box of the shape
+  //    Returns the bounding box of the shape
   virtual void extent (double& xmin, double& ymin, double& zmin,
                        double& xmax, double& ymax, double& zmax) const;
 
@@ -91,28 +92,41 @@ class GeoPolyhedronGeneric : public GeoShape {
   virtual void exec(GeoShapeAction *action) const;
 
   // Define vertices 
-  void addVertices(std::vector<GeoTrf::Vector3D> vertices);
+  void addVertices(std::vector<GeoTrf::Vector3D> vertices, GeoTrf::Transform3D transform = GeoTrf::Transform3D::Identity());
 
   //    Add another facet to the polyhedron. A minimum of four
   //    faces are required to create a valid solid.
-  void addFace(std::vector<size_t> face, int inner = -1);   // to be converted into single-loop new face
+  void addFace(std::vector<size_t> face, int inner = -1, size_t index = 0);   // to be converted into single-loop new face
   void addFace(unsigned int index, std::vector<size_t> face, int inner = -1);   // adding a loop to existing face
-  void addFace(GPG_face);     // new multi-loop face  
+  void addFace(GPG_face, size_t index = 0);     // new multi-loop face  
 
   // operation needed for dummy intersections  
   void removeFace(unsigned int i); 
     
   // normals can be uploaded or calculated 
-  void addNormal(GeoTrf::Vector3D n);
+  void addNormal(GeoTrf::Vector3D n, GeoTrf::Transform3D transform = GeoTrf::Transform3D::Identity());
 
   // finalize GPG 
-  bool construct(bool debugMode = false);
+  void construct(bool debugMode = false);
 
   //    Returns the number of vertices of the polyhedron
   unsigned int getNVertices() const { return m_Vertices.size(); }
 
   //    Returns the number of (boundary) faces of the polyhedron
   unsigned int getNFaces() const { return m_Faces.size(); }
+
+  //    Returns the number of (boundary) faces of the polyhedron
+  unsigned int getNFacesUnpolyhedrized() const {
+    unsigned int nup = 0;
+    for (unsigned int i = 0; i< m_Faces.size(); i++) {
+      if (m_Faces[i].gsg < 1) nup++;
+      else {
+	bool found = false; for (unsigned int j = 0; j<i; j++) if (m_Faces[j].gsg == m_Faces[i].gsg) found = true;
+	if (!found) nup++;
+      }
+    }
+    return nup;
+  }
 
   //  check of the hermeticity of the polyhedron (all edge need to be mirrored), plus at least four faces required, false otherwise
   bool isValid ( bool debugMode = false) const;
@@ -155,6 +169,7 @@ class GeoPolyhedronGeneric : public GeoShape {
   void cleanAfterBooleanOperation();
 
   void debugPH() const;
+  void printFace(unsigned int ip) const;
   
   virtual ~GeoPolyhedronGeneric() = default;
 protected:

@@ -6,6 +6,7 @@
 #include "GeoModelKernel/GeoShapeAction.h"
 #include "GeoModelKernel/GeoBox.h"
 #include "GeoModelKernel/GeoTrd.h"
+#include "GeoModelKernel/GeoTrap.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
 #include "GeoModelKernel/GeoPcon.h"
@@ -63,9 +64,55 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
     m_origin = 2;
   }
 
-  if (shape->type() == "Box" || shape->type() == "Trd") {
+  if (shape->type() == "Trap") {
+    const GeoTrap* trap = dynamic_cast<const GeoTrap*> (shape);
+    
+    double dz = trap->getZHalfLength();  // z half length
+    double dy1 = trap->getDydzn();       // y half length at -z
+    double dx1 = trap->getDxdyndzn();    // x half length at -z, -y 
+    double dx2 = trap->getDxdypdzn();    // x half length at -z, +y
+    double dy2 = trap->getDydzp();       // y half length at +z
+    double dx3 = trap->getDxdyndzp();    // x half length at +z, -y 
+    double dx4 = trap->getDxdypdzp();    // x half length at +z, +y
+    double alpha1 = trap->getAngleydzn(); 
+    double alpha2 = trap->getAngleydzp();
+    double tanTheta = std::tan(trap->getTheta());
+    double phi = trap->getPhi();
+    
+    double dzTthetaCphi = dz * tanTheta * std::cos(phi);
+    double dzTthetaSphi = dz * tanTheta * std::sin(phi);
+    double dy1Talpha1 = dy1 * std::tan(alpha1);
+    double dy2Talpha2 = dy2 * std::tan(alpha2);
+    
+    double x1 =-dzTthetaCphi - dy1Talpha1 - dx1;
+    double x2 =-dzTthetaCphi + dy1Talpha1 - dx2;
+    double x3 = dzTthetaCphi - dy2Talpha2 - dx3;
+    double x4 = dzTthetaCphi + dy2Talpha2 - dx4;
+    double x5 =-dzTthetaCphi - dy1Talpha1 + dx1;
+    double x6 =-dzTthetaCphi + dy1Talpha1 + dx2;
+    double x7 = dzTthetaCphi - dy2Talpha2 + dx3;
+    double x8 = dzTthetaCphi + dy2Talpha2 + dx4;
+    
+    double y1 =-dzTthetaSphi - dy1;
+    double y2 = dzTthetaSphi - dy2;
+    double y3 =-dzTthetaSphi + dy1;
+    double y4 = dzTthetaSphi + dy2;
+    
+    vtx.push_back(GeoTrf::Vector3D( x3, y2, dz));
+    vtx.push_back(GeoTrf::Vector3D( x4, y4, dz));
+    vtx.push_back(GeoTrf::Vector3D( x8, y4, dz));
+    vtx.push_back(GeoTrf::Vector3D( x7, y2, dz));
+    vtx.push_back(GeoTrf::Vector3D( x5, y1,-dz));
+    vtx.push_back(GeoTrf::Vector3D( x6, y3,-dz));
+    vtx.push_back(GeoTrf::Vector3D( x2, y3,-dz));
+    vtx.push_back(GeoTrf::Vector3D( x1, y1,-dz));
 
-    addVertices(vtx);
+    m_origin = 2;   // TODO : distinguish from Trd for debugging
+  }
+
+  if (shape->type() == "Box" || shape->type() == "Trd" || shape->type() == "Trap" ) {
+
+    addVertices(vtx, transform);
     std::vector<size_t> f0 = {0,1,2,3};
     addFace(f0);
     std::vector<size_t> f1 = {4,5,6,7};
@@ -84,11 +131,9 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
       m_Normals.push_back(((m_Vertices[lv[0]]-m_Vertices[lv[1]]).cross(m_Vertices[lv[2]]-m_Vertices[lv[1]])).normalized() );
     }
 
-    fillEdges();
-    fillSpans();
+    construct();
 
-    m_status = isValid() ? 0 : 2;
-    std::cout << " GeoPolyhedronGeneric constructor from Box/Trd status:" << m_status << std::endl;
+    std::cout << " GeoPolyhedronGeneric constructor from Box/Trd status:" << getStatus() << std::endl;
     if (isValid() ) std::cout << " Box/Trd transcript: volume gpg, ori:" << volume() << "," <<  shape->volume() << std::endl;
 
   } else if (shape->type() == "SimplePolygonBrep") {
@@ -109,7 +154,7 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
       if ( std::abs(pn) > 1.e-3 )  clockwise += pn;
     }
 
-    addVertices(vtx);
+    addVertices(vtx,transform);
         
     std::vector<size_t> f0; std::vector<size_t> f1;
     if (clockwise>0) {
@@ -119,8 +164,8 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
       for (int i=nvtx-1; i >= 0; i--) f0.push_back(i);
       for (int i=nvtx; i < 2*nvtx; i++) f1.push_back(i);
     }
-    addFace(f0); addNormal(GeoTrf::Vector3D(0.,0.,1.));
-    addFace(f1); addNormal(GeoTrf::Vector3D(0.,0.,-1.));
+    addFace(f0); addNormal(GeoTrf::Vector3D(0.,0.,1.),transform);
+    addFace(f1); addNormal(GeoTrf::Vector3D(0.,0.,-1.),transform);
     
     for (unsigned int i=0; i<nvtx; i++) {
       std::vector<size_t> f; f.clear();
@@ -132,8 +177,7 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
       addFace(f); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() );  
     }
 
-    fillEdges();
-    fillSpans();
+    construct();
 
     // double-check normals and consistent ordering of faces
     for (unsigned int ip=2; ip<getNFaces(); ip++) {
@@ -147,11 +191,11 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
       }
     }
 
-    m_status = isValid() ? 0 : 2;
+    m_origin = 3;
+
     if (isValid() ) std::cout << " SimplePolygonBrep transcript: volume gpg, ori:" << volume() << "," <<  shape->volume() << std::endl;
     else std::cout << "  SimplePolygonBrep transcript into GeoPolyhedronGeneric fails " << std::endl;
     
-    m_origin = 3;
   }
   else if ( (shape->type() == "Tube" || shape->type() == "Tubs") ) {   
 
@@ -160,6 +204,8 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
     if (polyhedrize == 0) {
       m_status = 1; return;      
     }
+
+    // for booking purposes, the curved surfaces get virtual indices 0 (outer) and 1 (inner) 
 
     const GeoTube* tube = (shape->type() == "Tube") ? dynamic_cast<const GeoTube*> (shape) : nullptr;
     const GeoTubs* tubs = (shape->type() == "Tubs") ? dynamic_cast<const GeoTubs*> (shape) : nullptr;
@@ -172,8 +218,8 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
     bool sector = dPhi < 2*acos(-1.);
     
     int nsplit = dPhi>acos(-1.) ? polyhedrize : int(0.5*polyhedrize);
-    if ( nsplit < 2 ) nsplit = 2; 
-    
+    if ( nsplit < 2 ) nsplit = 2;
+   
     // build outer shell
     double ff = 0.5*dPhi/nsplit;
     double rx = rmax * sqrt( ff / sin(ff) / cos(ff) ); 
@@ -211,7 +257,7 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
       }	
     } else addFace(f0);
 	  
-    addNormal(GeoTrf::Vector3D(0.,0.,1.));
+    addNormal(GeoTrf::Vector3D(0.,0.,1.),transform);
 
     int mv = vtx.size();
     for (unsigned int i=0; i<mv; i++) {
@@ -222,7 +268,7 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
     int ntop = f0.size();
     std::vector<size_t> f1;
     for (int i=ntop-1; i>=0; i--) f1.push_back(f0[i]+mv); 
-    addFace(f1); addNormal(GeoTrf::Vector3D(0.,0.,-1.));
+    addFace(f1); addNormal(GeoTrf::Vector3D(0.,0.,-1.),transform);
 
     // mirror the inner loop
     int ntopin = f0_inner.size();
@@ -232,13 +278,13 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
       addFace( m_Faces.size()-1, f1_inner, m_Faces.back().loops.size()-1);   // additional inner loop
     }
     //
-    addVertices(vtx);
+    addVertices(vtx,transform);
 
     // lateral faces for the outer loop
     for (unsigned int i=0; i<ntop; i++) {
       std::vector<size_t> f; f.clear();
       f.push_back( i == ntop-1 ? f0[0] : f0[i+1]); f.push_back(f0[i]); f.push_back(f0[i]+mv); f.push_back( i == ntop-1 ? f0[0]+mv : f0[i+1]+mv);
-      addFace(f); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() );
+      addFace(f,-1,1); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() );
     }
 
     // lateral faces for the inner loop
@@ -246,15 +292,13 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
       std::vector<size_t> f; f.clear();
       f.push_back( i == ntopin-1 ? f0_inner[0] : f0_inner[i+1]); f.push_back(f0_inner[i]);
       f.push_back(f0_inner[i]+mv); f.push_back( i == ntopin-1 ? f0_inner[0]+mv : f0_inner[i+1]+mv);
-      addFace(f); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() );
+      addFace(f,0,2); addNormal( (m_Vertices[f[0]]-m_Vertices[f[1]]).cross(m_Vertices[f[2]]-m_Vertices[f[1]]).normalized() );
     }
-   
-    fillEdges();
-    fillSpans();
-    
-    m_status = isValid() ? 0 : 2;
+
+    construct();
+
     if (!isValid() ) std::cout << " GeoPolyhedronGeneric constructor from Tube/Tubs not valid" << std::endl;
-    else std::cout << " Tub transcript: volume gpg, ori:" << volume() << "," <<  shape->volume() << std::endl;
+    else std::cout << " Tub transcript: volume gpg, ori:" << volume() << "," <<  shape->volume() <<":nfaces:" << getNFaces() <<":unph:" << getNFacesUnpolyhedrized()<< std::endl;
 
   }
   else if ( shape->type() == "Pcon") {   
@@ -341,8 +385,8 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
 	addFace(f);
       }
 
-      if (iz==0) addNormal(GeoTrf::Vector3D(0.,0.,+1.*pord));
-      if (iz==nplanes-1) addNormal(GeoTrf::Vector3D(0.,0.,-1.*pord));
+      if (iz==0) addNormal(GeoTrf::Vector3D(0.,0.,+1.*pord),transform);
+      if (iz==nplanes-1) addNormal(GeoTrf::Vector3D(0.,0.,-1.*pord),transform);
       
       if (iz==0) {
 	ntop = f.size();
@@ -359,29 +403,32 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoShape* shape, const GeoTrf::
 	  fl.push_back(nvx-2*mv+i);
 	  fl.push_back(nvx-mv+i);
 	  fl.push_back( i == ntop-1 ? nvx-mv : nvx-mv+i+1); 
-	  addFace(fl); addNormal( (vtx[fl[0]]-vtx[fl[1]]).cross(vtx[fl[2]]-vtx[fl[1]]).normalized() );
+	  addFace(fl,-1,iz+1); addNormal( (vtx[fl[0]]-vtx[fl[1]]).cross(vtx[fl[2]]-vtx[fl[1]]).normalized(), transform );
 	}
 	for (unsigned int i=0; i<ntopin; i++) { 
 	  fl.clear();   
 	  fl.push_back( i == ntop-1 ? f_inner[0] : f_inner[i+1]); fl.push_back(f_inner[i]);
 		       fl.push_back(f_inner[i]-mv); f.push_back( i == ntop-1 ? f_inner[0]-mv : f_inner[i+1]-mv);
-	  addFace(fl); addNormal( (vtx[fl[0]]-vtx[fl[1]]).cross(vtx[fl[2]]-vtx[fl[1]]).normalized() );
+		       addFace(fl,0,10+iz+1); addNormal( (vtx[fl[0]]-vtx[fl[1]]).cross(vtx[fl[2]]-vtx[fl[1]]).normalized(), transform);
 	}
       }
     }
 
-    addVertices(vtx);
+    addVertices(vtx,transform);
 
-    fillEdges();
-    fillSpans();
+    construct();
 
-    m_status = isValid() ? 0 : 2;
+    std::cout << "checking Pcon transcript" << std::endl;
+    
     if (!isValid() ) std::cout << " GeoPolyhedronGeneric constructor from Pcon not valid" << std::endl;
     if (isValid() ) std::cout << " Pcon transcript: volume gpg, ori:" << volume() << "," <<  shape->volume() << std::endl;
 
+  } else if  ( shape->type() == "PolyhedronGeneric" ) {
+
+    std::cout << "GPG to GPG conversion : not implemented yet " << std::endl; 
+
   } else m_status = 1;
   
-  if (m_face_span.size()<m_Faces.size()) { fillEdges(); fillSpans(); }
 
 }
 
@@ -391,17 +438,21 @@ GeoPolyhedronGeneric::GeoPolyhedronGeneric(const GeoPolyhedronGeneric& gpg) {
   m_Faces = gpg.m_Faces;
   m_Normals = gpg.m_Normals;
   m_origin = gpg.m_origin;   // only used for debugging of initial conversion from GeoShape
-  m_status = gpg.m_status;
-  m_edges = gpg.m_edges;
-  m_missing_inverted_edges = gpg.m_missing_inverted_edges;
+  construct();
+  m_status = isValid() ? 0 : 2;
   
-  if (isValid()) fillSpans();
+  // m_edges = gpg.m_edges;
+  // m_missing_inverted_edges = gpg.m_missing_inverted_edges;
+  
+  // if (isValid()) fillSpans();
   
 }
 
 double GeoPolyhedronGeneric::volume () const {
-  if (!isValid())
-    throw std::runtime_error ("Volume requested for incomplete polyhedron");
+  if (!isValid()) {
+    std::cout <<"WARNING : volume requested for incomplete polyhedron" << std::endl;
+    return 0.;
+  }
   //
   GeoTrf::Vector3D refVtx = m_Vertices[0];  // reference point
   double vol = 0.;
@@ -550,24 +601,24 @@ std::vector<std::pair<int,double> > GeoPolyhedronGeneric::intersectionWithLine( 
 }
 */
 
-void GeoPolyhedronGeneric::addVertices(std::vector<GeoTrf::Vector3D> vertices)
+void GeoPolyhedronGeneric::addVertices(std::vector<GeoTrf::Vector3D> vertices, GeoTrf::Transform3D transform)
 {
   m_Vertices = vertices;
   
   bool isIdentity = true;
-  if (m_transform.translation().norm() > std::numeric_limits<float>::epsilon() ) isIdentity = false;
+  if (transform.translation().norm() > std::numeric_limits<float>::epsilon() ) isIdentity = false;
   if (isIdentity) {
-    const GeoTrf::RotationMatrix3D& rot = m_transform.linear();
+    const GeoTrf::RotationMatrix3D& rot = transform.linear();
     for (int i=0; i<3; i++) if ( std::abs(GeoTrf::Vector3D::Unit(i).dot(rot*GeoTrf::Vector3D::Unit(i)) - 1 ) > std::numeric_limits<float>::epsilon() ) isIdentity = false;
   }
   
-  if (!isIdentity) for ( int i = 0; i < m_Vertices.size(); i++) m_Vertices[i] = m_transform * m_Vertices[i]; 
+  if (!isIdentity) for ( int i = 0; i < m_Vertices.size(); i++) m_Vertices[i] = transform * m_Vertices[i]; 
 }
 
-void GeoPolyhedronGeneric::addFace(std::vector<size_t> vx, int inner ) {   // converted into single-loop new face
+void GeoPolyhedronGeneric::addFace(std::vector<size_t> vx, int inner, size_t id ) {   // converted into single-loop new face
   
   GPG_loop loop(vx,inner);
-  GPG_face new_face; new_face.loops.push_back(loop);
+  GPG_face new_face; new_face.loops.push_back(loop); new_face.gsg = id;
   m_Faces.push_back(new_face);
   
 }
@@ -579,13 +630,14 @@ void GeoPolyhedronGeneric::addFace(unsigned int index, std::vector<size_t> vx, i
   
 }
 
-void GeoPolyhedronGeneric::addFace(GPG_face face) { // new multi-loop face 
+void GeoPolyhedronGeneric::addFace(GPG_face face, size_t id) { // new multi-loop face
+  face.gsg = id;
   m_Faces.push_back(face);
 }
   
-void GeoPolyhedronGeneric::addNormal(GeoTrf::Vector3D n)
+void GeoPolyhedronGeneric::addNormal(GeoTrf::Vector3D n, GeoTrf::Transform3D transform )
 {
-  m_Normals.push_back(n);
+  m_Normals.push_back(transform.linear()*n);
 }
 
 
@@ -631,7 +683,7 @@ bool GeoPolyhedronGeneric::insideFace(unsigned int i, GeoTrf::Vector3D point, do
   GeoTrf::Vector3D probe = getRefPoint(i) - point ;   
 
   // check span
-  if ( probe.norm() > getRefSpan() ) {
+  if ( probe.norm() > getRefSpan(i)+1. ) {
     if (debugMode) std::cout << "insideFace called for point outside span:probe" << probe.norm() <<" span for face:" <<getRefSpan(i)<<":overall span:"<< getRefSpan() <<  std::endl;
     if (!debugMode) return false;
   }
@@ -758,9 +810,8 @@ GeoTrf::Vector3D GeoPolyhedronGeneric::areaLoop(vtx_loop loop) const {
 
 }
 
-bool GeoPolyhedronGeneric::isValid( bool debugMode ) const
+bool GeoPolyhedronGeneric::isValid( bool debugMode) const
 {
-  if ( m_status > 0 ) return false;
 
   for (unsigned int iv=0; iv<m_Vertices.size(); iv++) {
     GeoTrf::Vector3D pi = m_Vertices[iv];
@@ -769,22 +820,46 @@ bool GeoPolyhedronGeneric::isValid( bool debugMode ) const
       GeoTrf::Vector3D pj = m_Vertices[jv];
   }}
 
+  bool edge_corrupt = false;
   for (unsigned int ie=0; ie<m_edges.size(); ie++) { GPG_edge edge = m_edges[ie];
+    if (edge.edge_inverse < 0 ) edge_corrupt = true;
+    else if (m_edges[edge.edge_inverse].edge_inverse != ie ) edge_corrupt = true;
     if (edge.edge_inverse < 0 )  std::cout << " GPG corrupted, no inverted edge found for :face:" << edge.face_index<<":endpoints:" << edge.endpoints.first
-						    <<"," << edge.endpoints.second << std::endl;
+						    <<"," << edge.endpoints.second <<":PHP origin:" << getOrigin() << std::endl;
     else if (m_edges[edge.edge_inverse].edge_inverse != ie ) std::cout << " GPG corrupted, inconsistent inverted edge :face:" << edge.face_index<<":endpoints:" << edge.endpoints.first
-						    <<"," << edge.endpoints.second << std::endl;
+						    <<"," << edge.endpoints.second <<":PHP origin:" << getOrigin() << std::endl;
   }
 
   
   for ( unsigned int ip=0; ip < getNFaces(); ip++) {
     GPG_face face = getFace(ip);
     for (auto il : face.loops) {
-      if ( areaLoop(il.vertices).dot(faceNormal(ip)) < 0 && il.inverted<0 ) std::cout << "ANOMALY : negative area for outer loop in face:"<< ip << std::endl;
-      else if ( areaLoop(il.vertices).dot(faceNormal(ip)) > 0 && il.inverted>=0 ) std::cout << "ANOMALY : positive area for inner loop in face:"<< ip << std::endl;
+      /*
+      if ( areaLoop(il.vertices).dot(faceNormal(ip)) < 0 && il.inverted<0 ) std::cout << "ANOMALY : negative area for outer loop in face:"<< ip <<":PHP origin:" << getOrigin()<< std::endl;
+      else if ( areaLoop(il.vertices).dot(faceNormal(ip)) > 0 && il.inverted>=0 ) std::cout << "ANOMALY : positive area for inner loop in face:"<< ip <<":PHP origin:" << getOrigin() << std::endl;
+      */
+    }
+  }
+
+  // vertex outside plane
+  for ( unsigned int ip=0; ip < getNFaces(); ip++) {
+    GPG_face face = getFace(ip);
+    GeoTrf::Vector3D ref = getRefPoint(ip);
+    GeoTrf::Vector3D normal = faceNormal(ip);
+    for (auto il : face.loops) {
+      for (auto iv : il.vertices ) {
+	GeoTrf::Vector3D pi = m_Vertices[iv];
+	if ( ( pi-ref ).dot(normal) > 1.e-5)  std::cout << "ANOMALY : vertex out of plane:"<< ip <<":" << iv <<":"<<   ( pi-ref ).dot(normal) << ":PHP origin:" << getOrigin() << std::endl;
+	if ( ( pi-ref ).dot(normal) > 1.e-5)  printFace(ip);
+	if ( ( pi-ref ).dot(normal) > 1.e-5)  throw std::runtime_error ("ABORT vertex out of plane");
+      }
     }
   }
   
+  //if (edge_corrupt) throw std::runtime_error ("ABORT inconsistent edge definition:");
+
+  if ( m_status > 0 ) return false;
+
   return true;   
 }
 
@@ -813,8 +888,8 @@ void GeoPolyhedronGeneric::fillEdges() {
       }
     }
     if ( m_edges[ie].edge_inverse < 0 ) {
-      std::cout << " GPG corrupted, no inverted edge found for :face:" << eprob.face_index<<":endpoints:" << eprob.endpoints.first
-						    <<"," << eprob.endpoints.second << std::endl;
+      //std::cout << " GPG corrupted, no inverted edge found for :face:" << eprob.face_index<<":endpoints:" << eprob.endpoints.first
+      //						    <<"," << eprob.endpoints.second << std::endl;
       m_missing_inverted_edges.push_back(ie);
       m_status = 2;
     }
@@ -826,23 +901,34 @@ void GeoPolyhedronGeneric::fillEdges() {
 void GeoPolyhedronGeneric::fillSpans() {
 
   // calculate reference points and span for volumes
-  m_cog = GeoTrf::Vector3D(0.,0.,0.); m_span = 0.;
-  if (m_Vertices.size()) {
-    for ( auto vx : m_Vertices ) m_cog = m_cog + vx; m_cog = 1./m_Vertices.size()*m_cog;
-    for ( auto vx : m_Vertices ) m_span = std::max( m_span, (vx-m_cog).norm() );
-  }
+  m_cog = m_Vertices.size() ? m_Vertices[0] : GeoTrf::Vector3D(0.,0.,0.);
+  for (unsigned int iv = 1; iv < m_Vertices.size(); iv++) m_cog = m_cog + m_Vertices[iv];
+  if (m_Vertices.size()) m_cog = 1./m_Vertices.size()*m_cog;
+  m_span = 0.;
+  for ( auto vx : m_Vertices ) m_span = std::max( m_span, (vx - m_cog).norm() );
+
   // and faces
-  m_face_cog.clear(); m_face_span.clear();
-  for ( auto fi : m_Faces ) { GeoTrf::Vector3D fc(0.,0.,0.); double fs=0.;
-    // consider all outer loops
-    for ( auto il : fi.loops ) { if (il.inverted>=0) continue;
-      for ( auto vi : il.vertices ) fc = fc + m_Vertices[vi]; fc = 1./il.vertices.size() * fc;
+  m_face_cog.clear(); m_face_span.clear(); 
+  for ( auto fi : m_Faces ) {
+    GeoTrf::Vector3D fc= GeoTrf::Vector3D(0.,0.,0.);     // defoult initialization 
+    if (!fi.loops.size()) continue;
+    if (!fi.loops[0].vertices.size()) continue; 
+    fc=m_Vertices[fi.loops[0].vertices[0]]; double fs=0.;       // fix : this one is double counted
+    // consider all loops
+    int nv = 0 ;
+    for ( auto il : fi.loops ) {
+      for ( auto vi : il.vertices ) {
+	nv++; 
+	fc = fc + m_Vertices[vi];	
+      }
     }
-    for ( auto il : fi.loops ) { if (il.inverted>=0) continue;
-      for ( auto vi : il.vertices ) fs = std::max( fs, (m_Vertices[vi] - fc).norm() ); 
-    }
+    if (nv>0) fc = 1./(nv+1) * fc;
+
+    for ( auto il : fi.loops )  for ( auto vi : il.vertices ) fs = std::max( fs, (m_Vertices[vi] - fc).norm() );
+
     m_face_cog.push_back(fc); m_face_span.push_back(fs);
   }
+
 }
 
 GeoTrf::Vector3D GeoPolyhedronGeneric::getRefPoint(int face) const {
@@ -886,6 +972,7 @@ void GeoPolyhedronGeneric::cleanAfterBooleanOperation() {
     GPG_face clean;
     for ( auto il : face.loops ) if (il.vertices.size()>2) clean.loops.push_back(il);
     if (clean.loops.size()) {
+      clean.gsg = face.gsg;
       nfaces.push_back(clean);
       normals.push_back(m_Normals[ip]);
     }
@@ -912,18 +999,16 @@ void GeoPolyhedronGeneric::cleanAfterBooleanOperation() {
   fillSpans();
 }
 
-bool GeoPolyhedronGeneric::construct(bool debugMode) {
+void GeoPolyhedronGeneric::construct(bool debugMode) {
 
   if (debugMode) std::cout << "GPG construct call:edge size:"<< m_edges.size() <<":number of faces:" << m_Faces.size() << std::endl;
 
   fillEdges();
   fillSpans();
-  m_origin = 0;
+
   m_status = isValid(debugMode) ? 0 : 2;
 
   if (debugMode) std::cout << "GPG construct result:edge size:"<< m_edges.size() <<":status:" << m_status << std::endl;
-
-  return isValid(debugMode); 
   
 }
 
@@ -955,6 +1040,22 @@ void GeoPolyhedronGeneric::removeFace(unsigned int ip)  {
   
   construct();
 
+}
+
+void GeoPolyhedronGeneric::printFace(unsigned int ip) const {
+
+  GPG_face face = getFace(ip);
+  GeoTrf::Vector3D ref = getRefPoint(ip);
+  GeoTrf::Vector3D normal = faceNormal(ip);
+  std::cout << "face:" << ip <<":normal:" << normal.x() <<"," << normal.y() << "," << normal.z() << std::endl;
+  for (auto il : face.loops) {
+    std::cout << "loop:" << std::endl;
+    for (auto iv : il.vertices ) {
+      GeoTrf::Vector3D pp = m_Vertices[iv];
+      std::cout <<"vertex:" << iv <<":" << pp.x() << "," << pp.y() <<"," << pp.z() << std::endl;
+    }
+  }
+  std::cout <<"refPoint:" << ref.x() << "," << ref.y() <<"," << ref.z() << std::endl;
 }
 
 void GeoPolyhedronGeneric::debugPH() const {
