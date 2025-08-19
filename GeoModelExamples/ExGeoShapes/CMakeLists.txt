@@ -23,7 +23,7 @@ endif()
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 # Populate a CMake variable with the sources
-set(SRCS shapes_examples.cpp )
+set(SRCS example_shapes.cpp )
 
 # Tell CMake to create the helloworld executable
 add_executable( geoShapeExamples ${SRCS} )
