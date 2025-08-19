@@ -1,8 +1,9 @@
-# Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
 
 ################################################################################
 # Package: GeoActions
 # author: Riccardo Maria BIANCHI @ CERN - Nov, 2018
+# updated: Riccardo Maria BIANCHI, Aug 2025
 ################################################################################
 
 
@@ -24,7 +25,7 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(SRCS example_geoaction.cpp MyVolAction.cxx MyVolActionFilter.cxx )
 
 # Tell CMake to create the helloworld executable
-add_executable( geoActions ${SRCS} )
+add_executable( example_GeoAction ${SRCS} )
 
 # Link all needed libraries
-target_link_libraries( geoActions GeoModelCore::GeoModelKernel GeoModelCore::GeoModelHelpers )
+target_link_libraries( example_GeoAction GeoModelCore::GeoModelKernel GeoModelCore::GeoModelHelpers )
