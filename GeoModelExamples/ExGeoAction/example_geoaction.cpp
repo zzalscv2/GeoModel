@@ -1,10 +1,11 @@
-// Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+// Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
 
 /*
- * main.cpp
+ *  example_geoaction.cpp
  *
  *  Author:     Riccardo Maria BIANCHI @ CERN
  *  Created on: Oct, 2019
+ *  Updated on: Aug, 2025 
  *
  */
 
@@ -40,7 +41,7 @@ int main(int argc, char *argv[])
 	// Define the chemical elements
 	auto Iron     = make_intrusive<GeoElement>("Iron"     ,"Fe" , 26.0 ,  55.847  *gr/mole);
 	auto Carbon   = make_intrusive<GeoElement>("Carbon"   ,"C"  ,  6.0 ,  12.0107 *gr/mole);
-	auto Sillicon = make_intrusive<GeoElement>("Silicon"  ,"Si" , 14.0 ,  28.085  *gr/mole);
+	auto Silicon = make_intrusive<GeoElement>("Silicon"  ,"Si" , 14.0 ,  28.085  *gr/mole);
 
 	// Define the materials
 
@@ -52,7 +53,7 @@ int main(int argc, char *argv[])
 
 	// Silicon 100% (Detector)
 	GeoMaterial* silicon = new GeoMaterial("Silicon", 2.329 *gr/cm3);
-	silicon->add(const_cast<GeoElement*> (Sillicon), 1.0);
+	silicon->add(Silicon, 1.0);
 	silicon->lock();
 
 
@@ -76,7 +77,7 @@ int main(int argc, char *argv[])
 	GeoPhysVol   *pPass = new GeoPhysVol(lPass);
 
 	GeoBox       *sIPass = new GeoBox(4*SYSTEM_OF_UNITS::cm, 25*SYSTEM_OF_UNITS::cm, 25*SYSTEM_OF_UNITS::cm);
-	GeoLogVol    *lIPass = new GeoLogVol("InnerPassive", sIPass, air);
+	GeoLogVol    *lIPass = new GeoLogVol("InnerPassive", sIPass, silicon);
 	GeoPhysVol   *pIPass = new GeoPhysVol(lIPass);
 
 	pPass->add(pIPass);

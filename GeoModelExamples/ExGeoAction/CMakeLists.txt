@@ -21,10 +21,10 @@ endif()
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 # Populate a CMake variable with the sources
-set(SRCS main.cpp MyVolAction.cxx MyVolActionFilter.cxx )
+set(SRCS example_geoaction.cpp MyVolAction.cxx MyVolActionFilter.cxx )
 
 # Tell CMake to create the helloworld executable
 add_executable( geoActions ${SRCS} )
 
 # Link all needed libraries
-target_link_libraries( geoActions GeoModelCore::GeoModelKernel )
+target_link_libraries( geoActions GeoModelCore::GeoModelKernel GeoModelCore::GeoModelHelpers )
