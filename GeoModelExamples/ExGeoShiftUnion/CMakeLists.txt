@@ -1,12 +1,13 @@
-# Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+# Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
 
 ################################################################################
 # Package: GeoShiftUnion
 # author: Riccardo Maria BIANCHI @ CERN - Nov, 2018
+# updated: Riccardo Maria BIANCHI @ CERN - Aug, 2025
 ################################################################################
 
 
-#project(GeoShiftUnion)
+#project(ExGeoShiftUnion)
 
 
 # Compile with C++17
@@ -23,10 +24,10 @@ endif()
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 # Populate a CMake variable with the sources
-set(SRCS main.cpp )
+set(SRCS example_geoshiftunion.cpp )
 
 # Tell CMake to create the helloworld executable
-add_executable( geoShiftUnion ${SRCS} )
+add_executable( example_GeoShiftUnion ${SRCS} )
 
 # Link all needed libraries
-target_link_libraries( geoShiftUnion GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite )
+target_link_libraries( example_GeoShiftUnion GeoModelCore::GeoModelKernel GeoModelIO::GeoModelWrite )

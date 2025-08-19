@@ -32,7 +32,7 @@ add_subdirectory( HelloToy )
 # GeoModel reference examples
 add_subdirectory( ExGeoAction )
 add_subdirectory( ExGeoShape )
-#add_subdirectory( GeoShiftUnion )
+add_subdirectory( ExGeoShiftUnion )
 #add_subdirectory( GeoTessellatedSolidExamples )
 #add_subdirectory( GeoFullPhysVol )
 
