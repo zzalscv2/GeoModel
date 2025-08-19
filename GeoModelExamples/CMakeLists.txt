@@ -30,8 +30,8 @@ add_subdirectory( HelloToy )
 #add_subdirectory( HelloToyXML ) # this should be moved to GeoModelATLAS, because it uses GeoModelDataManagers
 
 # GeoModel reference examples
-add_subdirectory( GeoActions )
-add_subdirectory( GeoShapeExamples )
+add_subdirectory( ExGeoAction )
+add_subdirectory( ExGeoShape )
 #add_subdirectory( GeoShiftUnion )
 #add_subdirectory( GeoTessellatedSolidExamples )
 #add_subdirectory( GeoFullPhysVol )
