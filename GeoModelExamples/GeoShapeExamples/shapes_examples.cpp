@@ -1,10 +1,11 @@
-// Copyright (C) 2002-2020 CERN for the benefit of the ATLAS collaboration
+// Copyright (C) 2002-2025 CERN for the benefit of the ATLAS collaboration
 
 /*
- * main.cpp
+ *  shapes_examples.cpp
  *
  *  Author:     Riccardo Maria BIANCHI @ CERN
  *  Created on: Aug, 2019
+ *  Updated on: Aug, 2025
  *
  */
 
