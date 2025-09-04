@@ -8,6 +8,7 @@ project( "GeoModelCore" VERSION ${GeoModel_VERSION} LANGUAGES CXX )
 add_subdirectory( GeoGenericFunctions )
 add_subdirectory( GeoModelKernel )
 add_subdirectory( GeoModelHelpers )
+add_subdirectory( GeoGeometryGeneric )
 
 # Create and install the version description of the project.
 include( WriteBasicConfigVersionFile )
