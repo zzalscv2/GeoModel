@@ -2,12 +2,43 @@
 #include "GeoModelRead/ReadGeoModel.h"
 #include "GeoModelDBManager/GMDBManager.h"
 #include "GeoModelIOHelpers/GMIO.h"
+#include "GeoModelKernel/GeoNodePath.h"
+#include "GeoModelKernel/GeoVPhysVol.h"
+#include "GeoModelKernel/GeoLogVol.h"
 #include <string>
 #include <filesystem>
 #include <format> 
 
 #include <iostream>
 #include <sqlite3.h>
+
+class GeoLocateTransformAction: public GeoNodeAction{
+
+public:
+
+  GeoLocateTransformAction(const GeoGraphNode *node):
+    GeoNodeAction{},
+    m_node{node} {}
+
+  void handleTransform(const GeoTransform *node) {
+    if (node==m_node) {
+
+      GeoNodePath path= *getPath();
+      while (const GeoVPhysVol *physVol= path.pop()) {
+	std::cout << "    " << physVol->getLogVol()->getName() << std::endl;
+      }
+      
+      terminate();
+    }
+  }
+  
+private:
+
+  const GeoGraphNode *m_node{nullptr};
+
+};
+
+
 
 std::vector<std::string> fetchTables (const std::string db_path, const std::string & prefix="") {
     sqlite3* db;
@@ -168,6 +199,29 @@ int main(int argc, char *argv[])
     }
   }
 
-  
+  std::cout << "\nChecking for unpublished alignable transforms with single reference \n\n";
+
+  for (const GeoAlignableTransform *x: alignableTransformList) {
+    unsigned int refCount=x->refCount();
+    if (1) {
+      bool published{false};
+      for (int i=0;i<alxTables.size();i++) {
+	AlignableTransformMap &mapALX = alxMaps[i];
+	for ( auto const& [key, alx] : mapALX ) {
+	  if (alx==x) {
+	    published=true;
+	    break;
+	  }
+	}
+	if (published) break;
+      }
+      if (!published) {
+	std::cout << "   Other unpublished alignable transform detected! " << std::endl;
+	GeoLocateTransformAction locateNodeAction(x);
+	root->exec(&locateNodeAction);
+      }
+    }
+  } 
+
   return 0;
 }
