@@ -38,6 +38,8 @@ add_subdirectory( HelloToy )
 #add_subdirectory( GeoTessellatedSolidExamples )
 #add_subdirectory( GeoFullPhysVol )
 
+add_subdirectory( SHiPDetectorMinimalPlugin )
+
 # GeoModel <--> Geant4 examples are built on explicit request only
 if(GEOMODEL_BUILD_EXAMPLES_W_GEANT4)
   add_subdirectory( HelloGeoRead2G4 )
