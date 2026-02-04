@@ -82,6 +82,40 @@ class SHiPDetectorMinimalPlugin : public GeoVGeometryPlugin  {
     mother->add(phys);
 }
 
+// Z–only placement (simple)
+void placeBoxZ(GeoVPhysVol *mother,
+               const std::string &name,
+               double dx,double dy,double dz,
+               GeoMaterial *mat,
+               double z)
+{
+    GeoBox *shape = new GeoBox(dx/2.,dy/2.,dz/2.);
+    GeoLogVol *log = new GeoLogVol(name,shape,mat);
+    // log->setVisAttributes(vis);
+    GeoPhysVol *phys = new GeoPhysVol(log);
+
+    mother->add(new GeoNameTag(name));
+    mother->add(new GeoTransform(GeoTrf::Translate3D(0,0,z)));
+    mother->add(phys);
+}
+
+// Full transform placement (general)
+void placeBoxT(GeoVPhysVol *mother,
+               const std::string &name,
+               double dx,double dy,double dz,
+               GeoMaterial *mat,
+               const GeoTrf::Transform3D &tr)
+{
+    GeoBox *shape = new GeoBox(dx/2.,dy/2.,dz/2.);
+    GeoLogVol *log = new GeoLogVol(name,shape,mat);
+    // log->setVisAttributes(vis);
+    GeoPhysVol *phys = new GeoPhysVol(log);
+
+    mother->add(new GeoNameTag(name));
+    mother->add(new GeoTransform(tr));
+    mother->add(phys);
+}
+
 void placeTubeDisk(GeoVPhysVol *mother,
                    const std::string &name,
                    double r,double dz,
@@ -98,25 +132,233 @@ void placeTubeDisk(GeoVPhysVol *mother,
     mother->add(phys);
 }
 
+// Helper for trapezoidal wedge blocks
+void placeTrd(GeoVPhysVol *mother,
+              const std::string &name,
+              double x1,double x2,
+              double y1,double y2,
+              double dz,
+              GeoMaterial *mat,
+              const GeoTrf::Transform3D &tr)
+              // GeoVisAttributes *vis)
+{
+    GeoTrd *shape = new GeoTrd(x1,x2,y1,y2,dz/2.);
+    GeoLogVol *log = new GeoLogVol(name,shape,mat);
+    // log->setVisAttributes(vis);
+    GeoPhysVol *phys = new GeoPhysVol(log);
+
+    mother->add(new GeoNameTag(name));
+    mother->add(new GeoTransform(tr));
+    mother->add(phys);
+}
+
+// Helper: one jaw quadrant
+void placeJaw(GeoVPhysVol *mother,
+              const std::string &name,
+              double x1,double x2,
+              double y1,double y2,
+              double dz,
+              GeoMaterial *mat,
+              const GeoTrf::Transform3D &tr)
+              // GeoVisAttributes *vis)
+{
+    GeoTrd *shape = new GeoTrd(x1,x2,y1,y2,dz/2.);
+    GeoLogVol *log = new GeoLogVol(name,shape,mat);
+    // log->setVisAttributes(vis);
+
+    GeoPhysVol *phys = new GeoPhysVol(log);
+    mother->add(new GeoNameTag(name));
+    mother->add(new GeoTransform(tr));
+    mother->add(phys);
+}
+
+// Helper: One shield stage with 4 jaws
+void buildShieldStage(GeoVPhysVol *world,
+                      const std::string &tag,
+                      double x1,double x2,
+                      double y1,double y2,
+                      double dz,
+                      double zpos,
+                      GeoMaterial *iron)
+                      // GeoVisAttributes *vis)
+{
+    // +X
+    placeJaw(world,tag+"_PX",x1,x2,y1,y2,dz,
+             iron,
+             GeoTrf::Translate3D(+x2,0,zpos));
+            //  vis);
+
+    // -X
+    placeJaw(world,tag+"_MX",x1,x2,y1,y2,dz,
+             iron,
+             rotZ(M_PI)*GeoTrf::Translate3D(+x2,0,zpos));
+            //  vis);
+
+    // +Y
+    placeJaw(world,tag+"_PY",y1,y2,x1,x2,dz,
+             iron,
+             rotZ(+M_PI/2)*GeoTrf::Translate3D(+y2,0,zpos));
+            //  vis);
+
+    // -Y
+    placeJaw(world,tag+"_MY",y1,y2,x1,x2,dz,
+             iron,
+             rotZ(-M_PI/2)*GeoTrf::Translate3D(+y2,0,zpos));
+            //  vis);
+}
+
+GeoTrf::Transform3D rotZ(double a)
+{
+    return GeoTrf::Transform3D(Eigen::AngleAxisd(a, Eigen::Vector3d::UnitZ()));
+}
+
+
+
+// Helper: Trapezoid with forward/backward taper
+// We add a flag flipZ to reverse the trapezoid:
+void placeZigZagTrd(GeoVPhysVol *mother,
+                    const std::string &name,
+                    double xSmall,double xLarge,
+                    double ySmall,double yLarge,
+                    double dz,
+                    double zpos,
+                    bool flipZ,
+                    GeoMaterial *mat)
+                    // GeoVisAttributes *vis)
+{
+    GeoTrd *shape = flipZ
+        ? new GeoTrd(xLarge,xSmall, yLarge,ySmall, dz/2.)
+        : new GeoTrd(xSmall,xLarge, ySmall,yLarge, dz/2.);
+
+    GeoLogVol *log = new GeoLogVol(name,shape,mat);
+    // log->setVisAttributes(vis);
+    GeoPhysVol *phys = new GeoPhysVol(log);
+
+    mother->add(new GeoNameTag(name));
+    mother->add(new GeoTransform(GeoTrf::Translate3D(0,0,zpos)));
+    mother->add(phys);
+}
+
+
+
+
 
     void buildGeometry(GeoVPhysVol *world) {
 
         double z = 0;
 
-        // Active Muon Shield (tapered)
-        GeoTrd *muonShieldShape =
-            new GeoTrd(1.5 * GeoModelKernelUnits::m, 
-              4.0 * GeoModelKernelUnits::m, // X small → large
-              1.5 * GeoModelKernelUnits::m, 
-              4.0 * GeoModelKernelUnits::m, // Y small → large         
-              7.0 * GeoModelKernelUnits::m);// half Z
-        GeoLogVol *muonShieldLog =
-            new GeoLogVol("MuonShield", muonShieldShape, iron);
-        // muonShieldLog->setVisAttributes(color(.4, .4, .4));
-        world->add(new GeoNameTag("MuonShield"));
-        world->add(new GeoTransform(GeoTrf::Translate3D(0, 0, 
-          -7 * GeoModelKernelUnits::m)));
-        world->add(new GeoPhysVol(muonShieldLog));
+        // // Active Muon Shield (tapered)
+        // GeoTrd *muonShieldShape =
+        //     new GeoTrd(1.5 * GeoModelKernelUnits::m, 
+        //       4.0 * GeoModelKernelUnits::m, // X small → large
+        //       1.5 * GeoModelKernelUnits::m, 
+        //       4.0 * GeoModelKernelUnits::m, // Y small → large         
+        //       7.0 * GeoModelKernelUnits::m);// half Z
+        // GeoLogVol *muonShieldLog =
+        //     new GeoLogVol("MuonShield", muonShieldShape, iron);
+        // // muonShieldLog->setVisAttributes(color(.4, .4, .4));
+        // world->add(new GeoNameTag("MuonShield"));
+        // world->add(new GeoTransform(GeoTrf::Translate3D(0, 0, 
+        //   -7 * GeoModelKernelUnits::m)));
+        // world->add(new GeoPhysVol(muonShieldLog));
+
+
+
+// Active Muon Shield as alternating wedges
+// Approximate the real three-module zig-zag:
+// GeoVisAttributes *ironVis = color(0.2,0.3,0.9);
+
+z = -10*GeoModelKernelUnits::m;
+
+// Module 1: expands forward
+placeZigZagTrd(world,"Shield1",
+               1.2*GeoModelKernelUnits::m,2.5*GeoModelKernelUnits::m,
+               1.2*GeoModelKernelUnits::m,2.5*GeoModelKernelUnits::m,
+               4.0*GeoModelKernelUnits::m,
+               z,
+               false,
+               iron);
+              //  ironVis);
+
+z += 4.5*GeoModelKernelUnits::m;
+
+// Module 2: expands backward (flipped)
+placeZigZagTrd(world,"Shield2",
+               1.2*GeoModelKernelUnits::m,2.5*GeoModelKernelUnits::m,
+               1.2*GeoModelKernelUnits::m,2.5*GeoModelKernelUnits::m,
+               4.0*GeoModelKernelUnits::m,
+               z,
+               true,
+               iron);
+              //  ironVis);
+
+z += 4.5*GeoModelKernelUnits::m;
+
+// Module 3: expands forward again
+placeZigZagTrd(world,"Shield3",
+               2.5*GeoModelKernelUnits::m,4.5*GeoModelKernelUnits::m,
+               2.5*GeoModelKernelUnits::m,4.5*GeoModelKernelUnits::m,
+               6.0*GeoModelKernelUnits::m,
+               z,
+               false,
+               iron);
+              //  ironVis);
+
+
+
+
+        // *** Active Muon Shield ***
+        //Central beam corridor (orange)
+placeBoxT(world,"MuonGap",
+         0.8*GeoModelKernelUnits::m,0.8*GeoModelKernelUnits::m,18*GeoModelKernelUnits::m,
+         vacuum,
+         GeoTrf::Translate3D(0,0,5*GeoModelKernelUnits::m));
+
+        // Section A: entrance block
+placeTrd(world,"ShieldA_Iron",
+         1.5*GeoModelKernelUnits::m, 2.2*GeoModelKernelUnits::m,
+         1.5*GeoModelKernelUnits::m, 2.2*GeoModelKernelUnits::m,
+         2.5*GeoModelKernelUnits::m,
+         iron,
+         GeoTrf::Translate3D(0,0,-6*GeoModelKernelUnits::m));
+placeTrd(world,"ShieldA_Pole",
+         0.4*GeoModelKernelUnits::m, 0.8*GeoModelKernelUnits::m,
+         0.4*GeoModelKernelUnits::m, 0.8*GeoModelKernelUnits::m,
+         2.5*GeoModelKernelUnits::m,
+         iron,
+         GeoTrf::Translate3D(0,0,-6*GeoModelKernelUnits::m));
+
+
+         // Section B: long channel jaws
+placeTrd(world,"ShieldB_Iron",
+         2.2*GeoModelKernelUnits::m, 3.5*GeoModelKernelUnits::m,
+         2.2*GeoModelKernelUnits::m, 3.5*GeoModelKernelUnits::m,
+         7.0*GeoModelKernelUnits::m,
+         iron,
+         GeoTrf::Translate3D(0,0,0*GeoModelKernelUnits::m));
+placeTrd(world,"ShieldB_Pole",
+         0.8*GeoModelKernelUnits::m, 1.5*GeoModelKernelUnits::m,
+         0.8*GeoModelKernelUnits::m, 1.5*GeoModelKernelUnits::m,
+         7.0*GeoModelKernelUnits::m,
+         iron,
+         GeoTrf::Translate3D(0,0,0*GeoModelKernelUnits::m));
+
+
+        // Section C: final fan-out
+placeTrd(world,"ShieldC_Iron",
+         3.5*GeoModelKernelUnits::m, 6.0*GeoModelKernelUnits::m,
+         3.5*GeoModelKernelUnits::m, 6.0*GeoModelKernelUnits::m,
+         5.0*GeoModelKernelUnits::m,
+         iron,
+         GeoTrf::Translate3D(0,0,9*GeoModelKernelUnits::m));
+placeTrd(world,"ShieldC_Pole",
+         1.5*GeoModelKernelUnits::m, 3.0*GeoModelKernelUnits::m,
+         1.5*GeoModelKernelUnits::m, 3.0*GeoModelKernelUnits::m,
+         5.0*GeoModelKernelUnits::m,
+         iron,
+         GeoTrf::Translate3D(0,0,9*GeoModelKernelUnits::m));
+
+
 
         // Target + Emulsion
         placeTubeDisk(world, "Target", 0.4 * GeoModelKernelUnits::m, 1.0 * GeoModelKernelUnits::m, iron, -14 * GeoModelKernelUnits::m);
@@ -133,6 +375,45 @@ void placeTubeDisk(GeoVPhysVol *mother,
         world->add(new GeoNameTag("Goliath"));
         world->add(new GeoTransform(GeoTrf::Translate3D(0, 0, -4 * GeoModelKernelUnits::m)));
         world->add(new GeoPhysVol(goliathLog));
+
+
+//Three real shield stages (matching Fig. 14 proportions)
+// GeoVisAttributes *jawVis = color(0.4,0.8,0.4);
+// small entrance
+buildShieldStage(world,"ShieldA",
+                 0.3*GeoModelKernelUnits::m,0.8*GeoModelKernelUnits::m,
+                 0.3*GeoModelKernelUnits::m,0.8*GeoModelKernelUnits::m,
+                 2.5*GeoModelKernelUnits::m,
+                 -6*GeoModelKernelUnits::m,
+                 iron);
+                //  jawVis);
+
+// mid channel
+buildShieldStage(world,"ShieldB",
+                 0.8*GeoModelKernelUnits::m,1.6*GeoModelKernelUnits::m,
+                 0.8*GeoModelKernelUnits::m,1.6*GeoModelKernelUnits::m,
+                 7.0*GeoModelKernelUnits::m,
+                 0*GeoModelKernelUnits::m,
+                 iron);
+                //  jawVis);
+
+// final fan
+buildShieldStage(world,"ShieldC",
+                 1.6*GeoModelKernelUnits::m,3.5*GeoModelKernelUnits::m,
+                 1.6*GeoModelKernelUnits::m,3.5*GeoModelKernelUnits::m,
+                 5.0*GeoModelKernelUnits::m,
+                 9*GeoModelKernelUnits::m,
+                 iron);
+                //  jawVis);
+
+
+                // Optional central beam corridor
+placeBoxZ(world,"MuonGap",
+          0.6*GeoModelKernelUnits::m,0.6*GeoModelKernelUnits::m,20*GeoModelKernelUnits::m,
+          vacuum,
+          1*GeoModelKernelUnits::m);
+          // color(1,0.6,0.2));
+
 
 // Tracking Stations (thin disks)
 placeTubeDisk(world,"UpstreamVeto",2.2*GeoModelKernelUnits::m,0.15*GeoModelKernelUnits::m,scint,2*GeoModelKernelUnits::m);
