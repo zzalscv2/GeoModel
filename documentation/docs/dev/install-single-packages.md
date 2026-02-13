@@ -1,7 +1,7 @@
 
 # Install single GeoModel packages to speed up your development cycle
 
-Most of the times, you need to install all the base GeoModel libraries and tools; for example, when working on the development of sub-detectors' plugins. And for that you can refer to the [Install page](../start/install.md).
+Most of the times, you need to install all the base GeoModel libraries and tools; for example, when working on the development of sub-detectors' plugins. And for that you can refer to the [Install page](../getting-started/install.md).
 
 Sometimes, however, you want to develop some of the GeoModel packages, but you don't want to build the whole software stack from sources every time. 
 

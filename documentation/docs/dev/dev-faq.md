@@ -30,7 +30,7 @@ There is no fix for it yet, but there is a workaround. For the moment, we would 
 
 What you must do to go around it is:
 
-1. install `gmex` (*i.e.*, the `GeoModelVisualization` executable) from the Homebrew packages (as explained [here](../start/install.md#macos) );  gmex on brew was built from Mojave and it is not affected by Flatland.
+1. install `gmex` (*i.e.*, the `GeoModelVisualization` executable) from the Homebrew packages (as explained [here](../getting-started/install.md#macos) );  gmex on brew was built from Mojave and it is not affected by Flatland.
 
         brew install geomodelvisualization
 

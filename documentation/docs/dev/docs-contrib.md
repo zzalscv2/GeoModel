@@ -101,8 +101,8 @@ The navigation menu configuration is stored in the `nav` section of the `documen
 For example, in the following example, we are creating a `Home` menu button and a `Getting Started` menu section with some buttons in it, then we are linking:
 
 * the `Home` button to the `documentation/docs/index.md` page
-* the `Getting Started`-->`Intro` button to the `documentation/docs/start/index.md` page
-* the `Getting Started`-->`Install Libraries & Tools` to the `documentation/docs/start/install.md` page
+* the `Getting Started`-->`Intro` button to the `documentation/docs/getting-started/index.md` page
+* the `Getting Started`-->`Install Libraries & Tools` to the `documentation/docs/getting-started/install.md` page
 
 
 ```yaml

@@ -11,10 +11,10 @@ GeoModel is a **complete toolkit** to write and manage the **detector descriptio
 
     ---
 
-    Install [`mkdocs-material`](#) with [`pip`](#) and get up
-    and running in minutes
+    Install `GeoModel` with [`your preferred package manager`](#) and get up
+    and running in minutes!
 
-    [:octicons-arrow-right-24: Getting started](#)
+    [:octicons-arrow-right-24: Getting started](getting-started/install)
 
 
  -   :material-wrench-check:{ .lg .middle } __Everything You Would Expect__

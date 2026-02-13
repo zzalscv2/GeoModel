@@ -2,7 +2,7 @@
 
 Here below, you will find instructions on how to compile all the GeoModel libraries and tools, and their main dependencies, from sources. You may want to do that for different reasons:
 
-- you want to build the libraries for an OS which is not officially supported or for a version of it for which no pre-compiled packages are provided (for info, see the [Start](../start/install.md) section)
+- you want to build the libraries for an OS which is not officially supported or for a version of it for which no pre-compiled packages are provided (for info, see the [`Getting Started`](../getting-started/install.md) section)
 - you want to test the latest version of the code
 - you want to contribute to the development of the GeoModel libraries and tools
 
@@ -274,7 +274,7 @@ Assuming you followed the above instructions and you used `../install` as the in
 
 !!! note
 
-    You don't need to set the variables below, or run any system tool, if you installed GeoModel binaries by following the instructions on the [Install](../start/install.md) page.
+    You don't need to set the variables below, or run any system tool, if you installed GeoModel binaries by following the instructions on the [Install](../getting-started/install.md) page.
 
     Also, yuo don't need them if you have omitted the local installation option (*i.e.*, the `-DCMAKE_INSTALL_PREFIX=../install` build option) while building and, therefore, you have installed everything i to system folders (like, for example, into `/usr/local/`).
 
@@ -309,7 +309,7 @@ export LD_LIBRARY_PATH=../install/lib:../install/lib64:$LD_LIBRARY_PATH # this i
 
 Then, you can download an example geometry data file:
 
-{!start/get-geometry-example-file.md!}
+{!getting-started/get-geometry-example-file.md!}
 
 and run your local copy of the GeoModel visualization tool, `gmex`, with (assuming you are still in the build folder):
 
