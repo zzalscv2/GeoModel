@@ -1,16 +1,18 @@
 # GeoModelVisualization
 
-GeoModelVisualization (gmex) is a 3D interactive visualization tool that allows you to display, navigate and debug complex detector geometries as the HEP experiments ones. 
+The GeoModelExplorer --- or, simply, `gmex` --- is a 3D interactive visualization tool that allows you to display, navigate, and debug complex detector geometries, such as the ones of the HEP experiments.
 
-## Examples
+GeoModelExplorer is part of the GeoModelVisualization module, which gathers all libraries related to the geometry visualization.
 
-In order to launch gmex you could simply type:
+## Getting Started
 
-``` bash
-./gmex 
-``` 
+After having installed the Visualization module, you can launch the geometry explorer by running at command line:
 
-This will open a dialogue window where you will be able to select a SQLite (.db) file that you want to display (see Figure 1).
+```sh
+gmex
+```
+
+After the welcome screen, a dialogue window window will open to let you  select a SQLite (.db) file that you want to display (see Figure 1).
 
 {{ imgutils_image_caption('Fig 1.png', 
    alt='GmexGui', 
@@ -20,8 +22,8 @@ This will open a dialogue window where you will be able to select a SQLite (.db)
 
 Alternatively you can feed the geometry to `gmex` directly via the command line. For example:
 
-``` bash
-./gmex myGeometry.db
+```sh
+gmex myGeometry.db
 ``` 
 
 Once the geometry is selected, by clicking on the `Geo`tab on the left, gmex will diplay a list of all the subdetectors present in the loaded geometry, as shown in Figure 2
