@@ -49,6 +49,8 @@ public:
   virtual void handleTube(const GeoTube *tube);
 
   virtual void handleTubs(const GeoTubs *tubs);
+    
+  virtual void handleCutTubs(const GeoCutTubs *tubs);
 
   virtual void handleSimplePolygonBrep(const GeoSimplePolygonBrep *);
 

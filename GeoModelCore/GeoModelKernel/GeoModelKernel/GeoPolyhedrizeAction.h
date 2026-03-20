@@ -65,6 +65,9 @@ class GeoPolyhedrizeAction : public GeoShapeAction
   
   //	Handles a tubs shape.
   virtual void handleTubs (const GeoTubs *tubs);
+    
+  //    Handles a cuttubs shape.
+  virtual void handleCutTubs (const GeoCutTubs *cuttubs);
   
   //	Returns the polyhedral representation of a shape.
   const GeoPolyhedron * getPolyhedron () const;

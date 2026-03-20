@@ -67,6 +67,7 @@
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoTwistedTrap.h"
 #include "GeoModelKernel/GeoUnidentifiedShape.h"
 #include "GeoModelKernel/GeoRectSurface.h"
@@ -1160,6 +1161,15 @@ std::pair<DBRowEntry, DBRowsList> WriteGeoModel::getShapeParametersV(const GeoSh
         shapePars.push_back(shapeIn->getSPhi());
         shapePars.push_back(shapeIn->getDPhi());
     }
+    else if (shapeType == "CutTubs")
+    {
+        const GeoCutTubs *shapeIn = dynamic_cast<const GeoCutTubs *>(shape);
+        shapePars.push_back(shapeIn->getRMin());
+        shapePars.push_back(shapeIn->getRMax());
+        shapePars.push_back(shapeIn->getZHalfLength());
+        shapePars.push_back(shapeIn->getSPhi());
+        shapePars.push_back(shapeIn->getDPhi());
+    }
     else if (shapeType == "Torus")
     {
         // Member Data:
@@ -2033,6 +2043,10 @@ unsigned int WriteGeoModel::addShape(const std::string &type,
     {
         container = &m_shapes_Tubs;
     }
+    else if ("CutTubs" == type)
+    {
+        container = &m_shapes_CutTubs;
+    }
     else if ("Torus" == type)
     {
         container = &m_shapes_Torus;
@@ -2231,8 +2245,9 @@ void WriteGeoModel::saveToDB(std::vector<GeoPublisher*>& publishers) {
     m_dbManager->addListOfRecords("GeoPara", m_shapes_Para); 
     m_dbManager->addListOfRecords("GeoTrap", m_shapes_Trap); 
     m_dbManager->addListOfRecords("GeoTrd", m_shapes_Trd); 
-    m_dbManager->addListOfRecords("GeoTubs", m_shapes_Tubs); 
-    m_dbManager->addListOfRecords("GeoTorus", m_shapes_Torus); 
+    m_dbManager->addListOfRecords("GeoTubs", m_shapes_Tubs);
+    m_dbManager->addListOfRecords("GeoCutTubs", m_shapes_CutTubs);
+    m_dbManager->addListOfRecords("GeoTorus", m_shapes_Torus);
     m_dbManager->addListOfRecords("GeoTwistedTrap", m_shapes_TwistedTrap); 
     
     // store shapes' data // TODO: maybe this should be encapsulated with shapes? 

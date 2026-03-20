@@ -19,6 +19,7 @@
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoCons.h"
 #include "GeoModelKernel/GeoEllipticalTube.h"
 #include "GeoModelKernel/GeoPara.h"
@@ -120,6 +121,14 @@ int GeoShapeSorter::compare(const GeoShape* objA, const GeoShape* objB) const {
   } else if (typeID == GeoTubs::getClassTypeID()) {
     const GeoTubs* tubeA = dynamic_cast<const GeoTubs*>(objA);
     const GeoTubs* tubeB = dynamic_cast<const GeoTubs*>(objB);
+    CHECK_PROPERTY(tubeA, tubeB, getRMin);
+    CHECK_PROPERTY(tubeA, tubeB, getRMax);
+    CHECK_PROPERTY(tubeA, tubeB, getZHalfLength);
+    CHECK_PROPERTY(tubeA, tubeB, getSPhi);
+    CHECK_PROPERTY(tubeA, tubeB, getDPhi);
+  } else if (typeID == GeoTubs::getClassTypeID()) {
+    const GeoCutTubs* tubeA = dynamic_cast<const GeoCutTubs*>(objA);
+    const GeoCutTubs* tubeB = dynamic_cast<const GeoCutTubs*>(objB);
     CHECK_PROPERTY(tubeA, tubeB, getRMin);
     CHECK_PROPERTY(tubeA, tubeB, getRMax);
     CHECK_PROPERTY(tubeA, tubeB, getZHalfLength);

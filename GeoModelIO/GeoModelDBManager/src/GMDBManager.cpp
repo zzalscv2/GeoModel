@@ -1915,7 +1915,28 @@ bool GMDBManager::createTables() {
     }
     tab.clear();
     
-    // Shapes-Tubs table
+    // Shapes-CutTubs table
+    geoNode = "GeoCutTubs";
+    tableName = "Shapes_CutTubs";
+    m_childType_tableName[geoNode] = tableName;
+    tab.push_back(tableName);
+    tab.push_back("id");
+    tab.push_back("computedVolume");
+    tab.push_back("RMin");
+    tab.push_back("RMax");
+    tab.push_back("ZHalfLength");
+    tab.push_back("SPhi");
+    tab.push_back("DPhi");
+    storeTableColumnNames(tab);
+    queryStr = std::format(
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7] );
+    if (0 == (rc = execQuery(queryStr))) {
+        storeNodeType(geoNode, tableName);
+    }
+    tab.clear();
+    
+    // Shapes-GeoTorus table
     geoNode = "GeoTorus";
     tableName = "Shapes_Torus";
     m_childType_tableName[geoNode] = tableName;

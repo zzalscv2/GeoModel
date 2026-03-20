@@ -7,6 +7,7 @@
 #include "GeoModelKernel/GeoShape.h"
 #include "GeoModelKernel/GeoBox.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoCons.h"
 #include "GeoModelKernel/GeoTrap.h"
@@ -119,6 +120,17 @@ QStringList DumpShape::shapeToStringList(const GeoShape* shape)
       out << "  DZ = "+QString::number(theTubs->getZHalfLength()/mm)+" mm";
       out << "  SPhi = "+QString::number(theTubs->getSPhi());
       out << "  DPhi = "+QString::number(theTubs->getDPhi());
+    }
+  } else if(shape->typeID() == GeoCutTubs::getClassTypeID() ) {
+    const GeoCutTubs* theCutTubs = dynamic_cast<const GeoCutTubs*> (shape);
+    assert(theCutTubs);
+    if (theCutTubs){
+      out << " =========> CutTubs:";
+      out << "  RMin = "+QString::number(theCutTubs->getRMin()/mm)+" mm";
+      out << "  RMax = "+QString::number(theCutTubs->getRMax()/mm)+" mm";
+      out << "  DZ = "+QString::number(theCutTubs->getZHalfLength()/mm)+" mm";
+      out << "  SPhi = "+QString::number(theCutTubs->getSPhi());
+      out << "  DPhi = "+QString::number(theCutTubs->getDPhi());
     }
   } else if(shape->typeID() == GeoTrd::getClassTypeID() ) {
     const GeoTrd* theTrd = dynamic_cast<const GeoTrd*> (shape);

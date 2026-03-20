@@ -402,6 +402,7 @@ class WriteGeoModel : public GeoNodeAction {
     DBRowsList m_shapes_Trap;
     DBRowsList m_shapes_Trd;
     DBRowsList m_shapes_Tubs;
+    DBRowsList m_shapes_CutTubs;
     DBRowsList m_shapes_Torus;
     DBRowsList m_shapes_TwistedTrap;
     // Shapes with data

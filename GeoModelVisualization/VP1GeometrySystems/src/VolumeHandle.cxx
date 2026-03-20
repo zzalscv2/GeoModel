@@ -23,6 +23,7 @@
 #include "GeoModelKernel/GeoShapeShift.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 
 #include <Inventor/nodes/SoSeparator.h>
 #include <Inventor/nodes/SoTransform.h>
@@ -374,6 +375,13 @@ void VolumeHandle::ensureBuildNodeSep()
           const GeoTubs * geotubs = static_cast<const GeoTubs*>(m_d->pV->getLogVol()->getShape());
           if (geotubs->getRMin()==0.0 && geotubs->getDPhi() >= 2*M_PI-1.0e-6)
             shape = m_d->commondata->getSoCylinderOrientedLikeGeoTube(geotubs->getRMax(),geotubs->getZHalfLength());
+        }
+        else if ( m_d->pV->getLogVol()->getShape()->typeID()==GeoCutTubs::getClassTypeID() )
+        {
+          //VP1Msg::messageDebug("GeoCutTubs...");
+          const GeoCutTubs * geocuttubs = static_cast<const GeoCutTubs*>(m_d->pV->getLogVol()->getShape());
+          if (geocuttubs->getRMin()==0.0 && geocuttubs->getDPhi() >= 2*M_PI-1.0e-6)
+            shape = m_d->commondata->getSoCylinderOrientedLikeGeoTube(geocuttubs->getRMax(),geocuttubs->getZHalfLength());
         }
       }
   

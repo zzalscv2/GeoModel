@@ -466,6 +466,18 @@ public:
   }
 };
 
+class GeoPolyhedronCutTubs:public GeoPolyhedronCons
+{
+public:
+  GeoPolyhedronCutTubs (double Rmin, double Rmax, double Dz,
+             double Phi1, double Dphi);
+  virtual ~ GeoPolyhedronCutTubs ();
+  virtual GeoPolyhedron & operator = (const GeoPolyhedron & from)
+  {
+    return GeoPolyhedron::operator = (from);
+  }
+};
+
 class GeoPolyhedronTube:public GeoPolyhedronCons
 {
 public:

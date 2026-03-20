@@ -11,6 +11,7 @@
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoTorus.h"
 #include "GeoModelKernel/GeoSimplePolygonBrep.h"
 #include "GeoModelKernel/GeoTessellatedSolid.h"
@@ -172,6 +173,17 @@ void SoVisualizeAction::handleTube(const GeoTube *tube)
 }
 
 void SoVisualizeAction::handleTubs(const GeoTubs *tubs)
+{
+  SoTubs *sotubs= new SoTubs;
+  sotubs->pRMin= tubs->getRMin();
+  sotubs->pRMax= tubs->getRMax();
+  sotubs->pDz  = tubs->getZHalfLength();
+  sotubs->pSPhi= tubs->getSPhi();
+  sotubs->pDPhi= tubs->getDPhi();
+  m_shape=sotubs;
+}
+
+void SoVisualizeAction::handleCutTubs(const GeoCutTubs *tubs)
 {
   SoTubs *sotubs= new SoTubs;
   sotubs->pRMin= tubs->getRMin();

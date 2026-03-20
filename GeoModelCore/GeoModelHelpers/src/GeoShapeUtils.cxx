@@ -16,6 +16,7 @@
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoEllipticalTube.h"
 #include "GeoModelKernel/GeoCons.h"
 #include "GeoModelKernel/GeoPara.h"
@@ -133,13 +134,20 @@ std::string printGeoShape(const GeoShape* shape) {
         ostr<<"rMin="<<tube->getRMin()<<", ";
         ostr<<"rMax="<<tube->getRMax()<<", ";
         ostr<<"halfZLength="<<tube->getZHalfLength();
-    } else if (typeID == GeoTubs::getClassTypeID()) {
-        const GeoTubs* tube = dynamic_cast<const GeoTubs*>(shape);
-        ostr<<"rMin="<<tube->getRMin()<<", ";
-        ostr<<"rMax="<<tube->getRMax()<<", ";
-        ostr<<"start phi="<<tube->getSPhi()*toDeg<<", ";
-        ostr<<"dPhi="<<tube->getDPhi()*toDeg<<", ";
-        ostr<<"halfZ="<<tube->getZHalfLength();
+   } else if (typeID == GeoTubs::getClassTypeID()) {
+       const GeoTubs* tube = dynamic_cast<const GeoTubs*>(shape);
+       ostr<<"rMin="<<tube->getRMin()<<", ";
+       ostr<<"rMax="<<tube->getRMax()<<", ";
+       ostr<<"start phi="<<tube->getSPhi()*toDeg<<", ";
+       ostr<<"dPhi="<<tube->getDPhi()*toDeg<<", ";
+       ostr<<"halfZ="<<tube->getZHalfLength();
+   }else if (typeID == GeoCutTubs::getClassTypeID()) {
+       const GeoCutTubs* ctube = dynamic_cast<const GeoCutTubs*>(shape);
+       ostr<<"rMin="<<ctube->getRMin()<<", ";
+       ostr<<"rMax="<<ctube->getRMax()<<", ";
+       ostr<<"start phi="<<ctube->getSPhi()*toDeg<<", ";
+       ostr<<"dPhi="<<ctube->getDPhi()*toDeg<<", ";
+       ostr<<"halfZ="<<ctube->getZHalfLength();
     } else if (typeID == GeoCons::getClassTypeID()) {
         const GeoCons* cons = dynamic_cast<const GeoCons*>(shape);
         ostr<<"r1="<<cons->getRMin1()<<"/"<<cons->getRMax1()<<", ";
@@ -251,6 +259,16 @@ std::vector<GeoTrf::Vector3D> getPolyShapeEdges(const GeoShape* shape,
                 edgePoints.emplace_back(tubs->getRMax()*std::cos(tubs->getSPhi() + stepSize*e), 
                                         tubs->getRMax()*std::sin(tubs->getSPhi() + stepSize*e), 
                                         z*tubs->getZHalfLength());
+            }
+        }
+    } else if (shape->typeID() == GeoCutTubs::getClassTypeID()) {
+        const GeoCutTubs* ctubs = static_cast<const GeoCutTubs*>(shape);
+        const double stepSize = ctubs->getDPhi() / tubeApproxEdges;
+        for (const double z : {-1., 1.}) {
+            for (unsigned e = 0; e <= tubeApproxEdges; ++e) {
+                edgePoints.emplace_back(ctubs->getRMax()*std::cos(ctubs->getSPhi() + stepSize*e),
+                                        ctubs->getRMax()*std::sin(ctubs->getSPhi() + stepSize*e),
+                                        z*ctubs->getZHalfLength());
             }
         }
     } else if (shape->typeID() == GeoEllipticalTube::getClassTypeID()) {

@@ -17,6 +17,7 @@
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoPara.h"
 
 GeoPolyhedrizeAction::GeoPolyhedrizeAction()
@@ -177,6 +178,16 @@ void GeoPolyhedrizeAction::handleTubs (const GeoTubs *tubs)
                tubs->getZHalfLength(),
                tubs->getSPhi(),
                tubs->getDPhi());
+}
+
+void GeoPolyhedrizeAction::handleCutTubs (const GeoCutTubs *cuttubs)
+{
+    //TODO Marilena: implement a proper GeoPolyhedronCutTubs
+  m_polyhedron= new GeoPolyhedronCutTubs (cuttubs->getRMin(),
+                                       cuttubs->getRMax(),
+                                       cuttubs->getZHalfLength(),
+                                       cuttubs->getSPhi(),
+                                       cuttubs->getDPhi());
 }
 
 const GeoPolyhedron * GeoPolyhedrizeAction::getPolyhedron () const

@@ -225,6 +225,7 @@ void ReadGeoModel::loadDB() {
     setupShapeFactory<BuildGeoShapes_Trap>("Trap", "GeoTrap");
     setupShapeFactory<BuildGeoShapes_Trd>("Trd", "GeoTrd");
     setupShapeFactory<BuildGeoShapes_Tubs>("Tubs", "GeoTubs");
+    setupShapeFactory<BuildGeoShapes_Tubs>("CutTubs", "GeoCutTubs");
     setupShapeFactory<BuildGeoShapes_Torus>("Torus", "GeoTorus");
     setupShapeFactory<BuildGeoShapes_TwistedTrap>("TwistedTrap", "GeoTwistedTrap");
     setupShapeFactory<BuildGeoShapes_UnidentifiedShape>("UnidentifiedShape", "GeoUnidentifiedShape");

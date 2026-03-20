@@ -17,6 +17,7 @@
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoPara.h"
 #include "GeoModelKernel/GeoRectSurface.h"
 #include "GeoModelKernel/GeoTrapezoidSurface.h"
@@ -139,6 +140,11 @@ void GeoShapeAction::handleTube (const GeoTube *tube)
 void GeoShapeAction::handleTubs (const GeoTubs *tubs)
 {
   handleShape(tubs);
+}
+
+void GeoShapeAction::handleCutTubs (const GeoCutTubs *cuttubs)
+{
+  handleShape(cuttubs);
 }
 
 void GeoShapeAction::handleRectSurface (const GeoRectSurface *surf)

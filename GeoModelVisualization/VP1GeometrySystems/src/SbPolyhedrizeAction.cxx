@@ -15,6 +15,7 @@
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoTorus.h"
 #include "GeoModelKernel/GeoPara.h"
 #include "GeoModelKernel/GeoSimplePolygonBrep.h"
@@ -208,6 +209,16 @@ void SbPolyhedrizeAction::handleTubs(const GeoTubs *tubs)
 				     tubs->getZHalfLength(),
 				     tubs->getSPhi(),
 				     tubs->getDPhi());
+}
+
+void SbPolyhedrizeAction::handleCutTubs(const GeoCutTubs *tubs)
+{
+    //TODO Marilena: properly implement
+  m_polyhedron= new SbPolyhedronTubs (tubs->getRMin(),
+                     tubs->getRMax(),
+                     tubs->getZHalfLength(),
+                     tubs->getSPhi(),
+                     tubs->getDPhi());
 }
 
 void SbPolyhedrizeAction::handleSimplePolygonBrep(const GeoSimplePolygonBrep *brep)

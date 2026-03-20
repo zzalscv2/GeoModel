@@ -44,6 +44,7 @@
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoTwistedTrap.h"
 #include "GeoModelKernel/GeoUnidentifiedShape.h"
 
@@ -139,6 +140,7 @@ class IO {
             GeoTrd::getClassType(),
             GeoTube::getClassType(),
             GeoTubs::getClassType(),
+            GeoCutTubs::getClassType(),
             GeoTwistedTrap::getClassType(),
             GeoUnidentifiedShape::getClassType()
         };

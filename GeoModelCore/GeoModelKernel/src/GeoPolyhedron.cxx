@@ -1956,6 +1956,16 @@ GeoPolyhedronTubs::~GeoPolyhedronTubs ()
 {
 }
 
+GeoPolyhedronCutTubs::GeoPolyhedronCutTubs (double Rmin, double Rmax,
+              double Dz, double Phi1, double Dphi):
+GeoPolyhedronCons (Rmin, Rmax, Rmin, Rmax, Dz, Phi1, Dphi)
+{
+}
+
+GeoPolyhedronCutTubs::~GeoPolyhedronCutTubs ()
+{
+}
+
 GeoPolyhedronTube::GeoPolyhedronTube (double Rmin, double Rmax, double Dz):
 GeoPolyhedronCons (Rmin, Rmax, Rmin, Rmax, Dz, 0 * deg, 360 * deg)
 {

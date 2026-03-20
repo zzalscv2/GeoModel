@@ -23,6 +23,7 @@
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoSimplePolygonBrep.h"
 
 #include "GeoModelHelpers/GeoShapeUtils.h"
@@ -417,6 +418,15 @@ std::string GeoXMLDumper::publishShape(std::ostream& shapeStream,
         shapeStream<<"/>"<<std::endl;
     } else if (shapeID == GeoTubs::getClassTypeID()) {
         const GeoTubs* tube = dynamic_cast<const GeoTubs*>(shape.get());
+        shapeStream<<"<tubs name=\""<<nameTag<<"\" ";
+        dumpParameter("rmin", tube->getRMin());
+        dumpParameter("rmax", tube->getRMax());
+        dumpParameter("zhalflength", tube->getZHalfLength());
+        dumpParameter("sphi", tube->getSPhi(), true);
+        dumpParameter("dphi", tube->getDPhi(), true);
+        shapeStream<<"/>"<<std::endl;
+    } else if (shapeID == GeoCutTubs::getClassTypeID()) {
+        const GeoCutTubs* tube = dynamic_cast<const GeoCutTubs*>(shape.get());
         shapeStream<<"<tubs name=\""<<nameTag<<"\" ";
         dumpParameter("rmin", tube->getRMin());
         dumpParameter("rmax", tube->getRMax());

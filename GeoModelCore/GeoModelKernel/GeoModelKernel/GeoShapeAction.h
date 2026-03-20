@@ -31,6 +31,7 @@ class GeoTwistedTrap;
 class GeoTrd;
 class GeoPara;
 class GeoTubs;
+class GeoCutTubs;
 class GeoTube;
 class GeoEllipticalTube;
 class GeoTorus;
@@ -110,6 +111,9 @@ class GeoShapeAction
 
   //	Handles a tubs shape.
   virtual void handleTubs (const GeoTubs *tubs);
+    
+  //    Handles a cuttubs shape.
+  virtual void handleCutTubs (const GeoCutTubs *cuttubs);
   
   //	Handles a virtual surface.
   virtual void handleShape (const GeoVSurfaceShape *);
