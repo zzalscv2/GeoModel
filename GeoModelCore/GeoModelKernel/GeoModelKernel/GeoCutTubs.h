@@ -11,7 +11,7 @@
 class GeoCutTubs : public GeoShape
 {
  public:
-    GeoCutTubs (double RMin, double RMax, double ZHalfLength, double SPhi, double DPhi);
+    GeoCutTubs (double RMin, double RMax, double ZHalfLength, double SPhi, double DPhi, GeoTrf::Vector3D PLowNorm, GeoTrf::Vector3D PHighNorm);
 
   //    Returns the volume of the shape, for mass inventory.
   virtual double volume (int npoints = 0) const;
@@ -23,12 +23,12 @@ class GeoCutTubs : public GeoShape
   //    Returns true if the shape contains the point, false otherwise.
   virtual bool contains (double x, double y, double z) const;
 
-  //    Returns the TUBS shape type, as a string.
+  //    Returns the CUTTUBS shape type, as a string.
   virtual const std::string & type () const {
      return getClassType();
   }
 
-  //    Returns the TUBS shape type, as a coded integer.
+  //    Returns the CUTTUBS shape type, as a coded integer.
   virtual ShapeType typeID () const {
      return getClassTypeID();
   }
@@ -75,6 +75,17 @@ class GeoCutTubs : public GeoShape
   double  getDPhi () const {
      return m_dPhi;
   }
+    
+  //    Delta angle of the tube section in radians.
+  GeoTrf::Vector3D   getLowNorm () const {
+        return m_pLowNorm;
+  }
+    
+  //    Delta angle of the tube section in radians.
+  GeoTrf::Vector3D  getHighNorm () const {
+       return m_pHighNorm;
+    }
+
 
  protected:
   virtual ~GeoCutTubs() = default;
@@ -89,6 +100,8 @@ class GeoCutTubs : public GeoShape
   double m_zHalfLength{0.};
   double m_sPhi{0.};
   double m_dPhi{0.};
+  GeoTrf::Vector3D  m_pLowNorm{0., 0., 0.};
+  GeoTrf::Vector3D  m_pHighNorm{0., 0., 0.};
 
 };
 

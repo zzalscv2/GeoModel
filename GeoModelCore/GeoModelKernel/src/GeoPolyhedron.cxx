@@ -1957,7 +1957,7 @@ GeoPolyhedronTubs::~GeoPolyhedronTubs ()
 }
 
 GeoPolyhedronCutTubs::GeoPolyhedronCutTubs (double Rmin, double Rmax,
-              double Dz, double Phi1, double Dphi):
+              double Dz, double Phi1, double Dphi, GeoTrf::Vector3D PlowNorm, GeoTrf::Vector3D PhighNorm):
 GeoPolyhedronCons (Rmin, Rmax, Rmin, Rmax, Dz, Phi1, Dphi)
 {
 }

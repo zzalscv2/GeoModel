@@ -187,7 +187,9 @@ void GeoPolyhedrizeAction::handleCutTubs (const GeoCutTubs *cuttubs)
                                        cuttubs->getRMax(),
                                        cuttubs->getZHalfLength(),
                                        cuttubs->getSPhi(),
-                                       cuttubs->getDPhi());
+                                       cuttubs->getDPhi(),
+                                       cuttubs->getLowNorm(),
+                                       cuttubs->getHighNorm());
 }
 
 const GeoPolyhedron * GeoPolyhedrizeAction::getPolyhedron () const

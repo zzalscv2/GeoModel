@@ -346,6 +346,12 @@ static constexpr double kGasThreshold   = 10.*mg/cm3;
 //
 static constexpr double universe_mean_density = 1.e-25*g/cm3;
 
+//
+//
+static constexpr double m_CarTolerance = 1E-9 * GeoModelKernelUnits::mm;
+static constexpr double m_RadTolerance = 1E-9 * GeoModelKernelUnits::mm;
+static constexpr double m_AngTolerance = 1E-9 * GeoModelKernelUnits::rad;
+
 }
 
 

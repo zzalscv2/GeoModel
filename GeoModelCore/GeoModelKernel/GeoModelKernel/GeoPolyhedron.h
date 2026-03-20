@@ -470,7 +470,7 @@ class GeoPolyhedronCutTubs:public GeoPolyhedronCons
 {
 public:
   GeoPolyhedronCutTubs (double Rmin, double Rmax, double Dz,
-             double Phi1, double Dphi);
+             double Phi1, double Dphi, GeoTrf::Vector3D lowNorm, GeoTrf::Vector3D highNorm);
   virtual ~ GeoPolyhedronCutTubs ();
   virtual GeoPolyhedron & operator = (const GeoPolyhedron & from)
   {
