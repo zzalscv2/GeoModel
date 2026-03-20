@@ -8,7 +8,7 @@
 #include <cmath>
 
 const std::string GeoCutTubs::s_classType = "CutTubs";
-const ShapeType GeoCutTubs::s_classTypeID = 0x18;
+const ShapeType GeoCutTubs::s_classTypeID = 0x25;
 
 GeoCutTubs::GeoCutTubs (double RMin, double RMax, double ZHalfLength, double SPhi, double DPhi, GeoTrf::Vector3D PLowNorm, GeoTrf::Vector3D PHighNorm)
 : m_rMin (RMin)

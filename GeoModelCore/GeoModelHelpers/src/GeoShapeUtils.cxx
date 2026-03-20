@@ -148,6 +148,8 @@ std::string printGeoShape(const GeoShape* shape) {
        ostr<<"start phi="<<ctube->getSPhi()*toDeg<<", ";
        ostr<<"dPhi="<<ctube->getDPhi()*toDeg<<", ";
        ostr<<"halfZ="<<ctube->getZHalfLength();
+       ostr<<"lowNorm= x: "<<ctube->getLowNorm().x()<<", y: "<<ctube->getLowNorm().y()<<", z: "<<ctube->getLowNorm().z()<<", ";
+       ostr<<"highNorm= x: "<<ctube->getHighNorm().x()<<", y: "<<ctube->getHighNorm().y()<<", z: "<<ctube->getHighNorm().z();
     } else if (typeID == GeoCons::getClassTypeID()) {
         const GeoCons* cons = dynamic_cast<const GeoCons*>(shape);
         ostr<<"r1="<<cons->getRMin1()<<"/"<<cons->getRMax1()<<", ";

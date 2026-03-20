@@ -211,14 +211,13 @@ void SbPolyhedrizeAction::handleTubs(const GeoTubs *tubs)
 				     tubs->getDPhi());
 }
 
-void SbPolyhedrizeAction::handleCutTubs(const GeoCutTubs *tubs)
+void SbPolyhedrizeAction::handleCutTubs(const GeoCutTubs *cuttubs)
 {
-    //TODO Marilena: properly implement
-  m_polyhedron= new SbPolyhedronTubs (tubs->getRMin(),
-                     tubs->getRMax(),
-                     tubs->getZHalfLength(),
-                     tubs->getSPhi(),
-                     tubs->getDPhi());
+  m_polyhedron= new SbPolyhedronTubs (cuttubs->getRMin(),
+                                         cuttubs->getRMax(),
+                                         cuttubs->getZHalfLength(),
+                                         cuttubs->getSPhi(),
+                                         cuttubs->getDPhi());
 }
 
 void SbPolyhedrizeAction::handleSimplePolygonBrep(const GeoSimplePolygonBrep *brep)

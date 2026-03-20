@@ -1927,10 +1927,16 @@ bool GMDBManager::createTables() {
     tab.push_back("ZHalfLength");
     tab.push_back("SPhi");
     tab.push_back("DPhi");
+    tab.push_back("lowNorm.x");
+    tab.push_back("lowNorm.y");
+    tab.push_back("lowNorm.z");
+    tab.push_back("highNorm.x");
+    tab.push_back("highNorm.y");
+    tab.push_back("highNorm.z");
     storeTableColumnNames(tab);
     queryStr = std::format(
-        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real )",
-        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7] );
+        "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real, {8} real, {9} real, {10} real, {11} real, {12} real, {13} real )",
+        tab[0], tab[1], tab[2], tab[3], tab[4], tab[5], tab[6], tab[7], tab[8], tab[9], tab[10], tab[11], tab[12], tab[13]  );
     if (0 == (rc = execQuery(queryStr))) {
         storeNodeType(geoNode, tableName);
     }

@@ -1,5 +1,5 @@
 /*
-  Copyright (C) 2002-2017 CERN for the benefit of the ATLAS collaboration
+  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
 */
 
 #include "GeoModel2G4/Geo2G4SolidFactory.h"
@@ -7,6 +7,7 @@
 #include "GeoModelKernel/GeoBox.h"
 #include "GeoModelKernel/GeoTube.h"
 #include "GeoModelKernel/GeoTubs.h"
+#include "GeoModelKernel/GeoCutTubs.h"
 #include "GeoModelKernel/GeoTrd.h"
 #include "GeoModelKernel/GeoPcon.h"
 #include "GeoModelKernel/GeoPgon.h"
@@ -30,6 +31,7 @@
 #include "G4VSolid.hh"
 #include "G4Box.hh"
 #include "G4Tubs.hh"
+#include "G4CutTubs.hh"
 #include "G4Trd.hh"
 #include "G4Polycone.hh"
 #include "G4Cons.hh"
@@ -143,6 +145,30 @@ G4VSolid *Geo2G4SolidFactory::Build(const GeoShape* geoShape, std::string name) 
                             theTubs->getSPhi(),
                             theTubs->getDPhi());
     }
+    //
+    // The CutTubs
+    //
+    else if(geoShape->typeID() == GeoCutTubs::getClassTypeID() )
+      {
+        const GeoCutTubs* theCutTubs = dynamic_cast<const GeoCutTubs*> (geoShape);
+        if (nullptr==theCutTubs) throw std::runtime_error("TypeID did not match cast for tubs");
+        if (n.empty()) n="G4CutTubs";
+        if (theCutTubs->getRMin()<0.){ std::cout<<"Tubs " << n << " has a min radius of " << theCutTubs->getRMax()<<std::endl;}
+        if (theCutTubs->getRMax()<=0.){ std::cout<<"Tubs " << n << " has a max radius of " << theCutTubs->getRMax() <<" - using std::abs."<<std::endl;}
+        if (theCutTubs->getZHalfLength()<=0.){ std::cout<<"Tubs " << n << " has a half length of " << theCutTubs->getZHalfLength() <<" - using std::abs."<<std::endl;}
+        if (theCutTubs->getRMax()<theCutTubs->getRMin()){ std::cout<<"Tubs " << n << " has a max radius of " << theCutTubs->getRMax() << " and a min radius of " << theCutTubs->getRMin()<<std::endl;}
+        if (theCutTubs->getDPhi()<=0.){ std::cout<<"Tubs " << n << " has a dPhi of " << theCutTubs->getDPhi()<<std::endl;}
+        G4ThreeVector lowNorm={theCutTubs->getLowNorm().x(), theCutTubs->getLowNorm().y(), theCutTubs->getLowNorm().z()};
+        G4ThreeVector highNorm={theCutTubs->getHighNorm().x(), theCutTubs->getHighNorm().y(), theCutTubs->getHighNorm().z()};
+        theSolid = new G4CutTubs(n,
+                                 theCutTubs->getRMin(),
+                                 std::abs(theCutTubs->getRMax()),
+                                 std::abs(theCutTubs->getZHalfLength()),
+                                 theCutTubs->getSPhi(),
+                                 theCutTubs->getDPhi(),
+                                 lowNorm,
+                                 highNorm);
+      }
   //
   // The Trd
   //

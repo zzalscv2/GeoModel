@@ -426,13 +426,19 @@ std::string GeoXMLDumper::publishShape(std::ostream& shapeStream,
         dumpParameter("dphi", tube->getDPhi(), true);
         shapeStream<<"/>"<<std::endl;
     } else if (shapeID == GeoCutTubs::getClassTypeID()) {
-        const GeoCutTubs* tube = dynamic_cast<const GeoCutTubs*>(shape.get());
-        shapeStream<<"<tubs name=\""<<nameTag<<"\" ";
-        dumpParameter("rmin", tube->getRMin());
-        dumpParameter("rmax", tube->getRMax());
-        dumpParameter("zhalflength", tube->getZHalfLength());
-        dumpParameter("sphi", tube->getSPhi(), true);
-        dumpParameter("dphi", tube->getDPhi(), true);
+        const GeoCutTubs* cuttube = dynamic_cast<const GeoCutTubs*>(shape.get());
+        shapeStream<<"<Cuttubs name=\""<<nameTag<<"\" ";
+        dumpParameter("rmin", cuttube->getRMin());
+        dumpParameter("rmax", cuttube->getRMax());
+        dumpParameter("zhalflength", cuttube->getZHalfLength());
+        dumpParameter("sphi", cuttube->getSPhi(), true);
+        dumpParameter("dphi", cuttube->getDPhi(), true);
+        dumpParameter("lowNorm.x", cuttube->getLowNorm().x());
+        dumpParameter("lowNorm.y", cuttube->getLowNorm().y());
+        dumpParameter("lowNorm.z", cuttube->getLowNorm().z());
+        dumpParameter("highNorm.x", cuttube->getHighNorm().x());
+        dumpParameter("highNorm.y", cuttube->getHighNorm().y());
+        dumpParameter("highNorm.z", cuttube->getHighNorm().z());
         shapeStream<<"/>"<<std::endl;
     } else if(shapeID == GeoSimplePolygonBrep::getClassTypeID()) {
         const GeoSimplePolygonBrep* brep = dynamic_cast<const GeoSimplePolygonBrep*>(shape.get());

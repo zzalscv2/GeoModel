@@ -126,7 +126,7 @@ int GeoShapeSorter::compare(const GeoShape* objA, const GeoShape* objB) const {
     CHECK_PROPERTY(tubeA, tubeB, getZHalfLength);
     CHECK_PROPERTY(tubeA, tubeB, getSPhi);
     CHECK_PROPERTY(tubeA, tubeB, getDPhi);
-  } else if (typeID == GeoTubs::getClassTypeID()) {
+  } else if (typeID == GeoCutTubs::getClassTypeID()) {
     const GeoCutTubs* tubeA = dynamic_cast<const GeoCutTubs*>(objA);
     const GeoCutTubs* tubeB = dynamic_cast<const GeoCutTubs*>(objB);
     CHECK_PROPERTY(tubeA, tubeB, getRMin);
@@ -134,6 +134,9 @@ int GeoShapeSorter::compare(const GeoShape* objA, const GeoShape* objB) const {
     CHECK_PROPERTY(tubeA, tubeB, getZHalfLength);
     CHECK_PROPERTY(tubeA, tubeB, getSPhi);
     CHECK_PROPERTY(tubeA, tubeB, getDPhi);
+    //TODO
+    //CHECK_PROPERTY(tubeA, tubeB, getLowNorm());
+    //CHECK_PROPERTY(tubeA, tubeB, getHighNorm());
   } else if (typeID == GeoCons::getClassTypeID()) {
     const GeoCons* consA = dynamic_cast<const GeoCons*>(objA);
     const GeoCons* consB = dynamic_cast<const GeoCons*>(objB);

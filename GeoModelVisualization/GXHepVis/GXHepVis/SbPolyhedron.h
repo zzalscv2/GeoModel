@@ -525,6 +525,17 @@ public:
   }
 };
 
+class SbPolyhedronCutTubs : public SbPolyhedronCons {
+public:
+  SbPolyhedronCutTubs(double Rmin, double Rmax, double Dz,
+                    double Phi1, double Dphi, GeoTrf::Vector3D lowNorm, GeoTrf::Vector3D highNorm);
+  virtual ~SbPolyhedronCutTubs();
+  virtual SbPolyhedron& operator = (const SbPolyhedron& from) {
+    return SbPolyhedron::operator = (from);
+  }
+};
+
+
 class SbPolyhedronTube : public SbPolyhedronCons {
 public:
   SbPolyhedronTube (double Rmin, double Rmax, double Dz);

@@ -1169,6 +1169,12 @@ std::pair<DBRowEntry, DBRowsList> WriteGeoModel::getShapeParametersV(const GeoSh
         shapePars.push_back(shapeIn->getZHalfLength());
         shapePars.push_back(shapeIn->getSPhi());
         shapePars.push_back(shapeIn->getDPhi());
+        shapePars.push_back(shapeIn->getLowNorm().x());
+        shapePars.push_back(shapeIn->getLowNorm().y());
+        shapePars.push_back(shapeIn->getLowNorm().z());
+        shapePars.push_back(shapeIn->getHighNorm().x());
+        shapePars.push_back(shapeIn->getHighNorm().y());
+        shapePars.push_back(shapeIn->getHighNorm().z());
     }
     else if (shapeType == "Torus")
     {
