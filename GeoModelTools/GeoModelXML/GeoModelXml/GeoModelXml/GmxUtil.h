@@ -49,6 +49,7 @@
 #include "GeoModelXml/shape/MakeTrd.h"
 #include "GeoModelXml/shape/MakeTube.h"
 #include "GeoModelXml/shape/MakeTubs.h"
+#include "GeoModelXml/shape/MakeCutTubs.h"
 #include "GeoModelXml/shape/MakeIntersection.h"
 #include "GeoModelXml/shape/MakeUnion.h"
 #include "GeoModelXml/shape/MakeSubtraction.h"
@@ -111,6 +112,7 @@ public:
         MakeTrd trd;
         MakeTube tube;
         MakeTubs tubs;
+        MakeCutTubs cuttubs;
         MakeIntersection intersection;
         MakeUnion onion; // union is reserved
         MakeSubtraction subtraction;

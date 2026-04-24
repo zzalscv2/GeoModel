@@ -433,12 +433,12 @@ std::string GeoXMLDumper::publishShape(std::ostream& shapeStream,
         dumpParameter("zhalflength", cuttube->getZHalfLength());
         dumpParameter("sphi", cuttube->getSPhi(), true);
         dumpParameter("dphi", cuttube->getDPhi(), true);
-        dumpParameter("lowNorm.x", cuttube->getLowNorm().x());
-        dumpParameter("lowNorm.y", cuttube->getLowNorm().y());
-        dumpParameter("lowNorm.z", cuttube->getLowNorm().z());
-        dumpParameter("highNorm.x", cuttube->getHighNorm().x());
-        dumpParameter("highNorm.y", cuttube->getHighNorm().y());
-        dumpParameter("highNorm.z", cuttube->getHighNorm().z());
+        dumpParameter("lowNormX", cuttube->getLowNorm().x());
+        dumpParameter("lowNormY", cuttube->getLowNorm().y());
+        dumpParameter("lowNormZ", cuttube->getLowNorm().z());
+        dumpParameter("highNormX", cuttube->getHighNorm().x());
+        dumpParameter("highNormY", cuttube->getHighNorm().y());
+        dumpParameter("highNormZ", cuttube->getHighNorm().z());
         shapeStream<<"/>"<<std::endl;
     } else if(shapeID == GeoSimplePolygonBrep::getClassTypeID()) {
         const GeoSimplePolygonBrep* brep = dynamic_cast<const GeoSimplePolygonBrep*>(shape.get());

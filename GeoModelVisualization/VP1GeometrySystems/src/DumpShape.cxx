@@ -131,12 +131,12 @@ QStringList DumpShape::shapeToStringList(const GeoShape* shape)
       out << "  DZ = "+QString::number(theCutTubs->getZHalfLength()/mm)+" mm";
       out << "  SPhi = "+QString::number(theCutTubs->getSPhi());
       out << "  DPhi = "+QString::number(theCutTubs->getDPhi());
-      out << "  LowNorm.x = "+QString::number(theCutTubs->getLowNorm().x());
-      out << "  LowNorm.y = "+QString::number(theCutTubs->getLowNorm().y());
-      out << "  LowNorm.z = "+QString::number(theCutTubs->getLowNorm().z());
-      out << "  HighNorm.x = "+QString::number(theCutTubs->getHighNorm().x());
-      out << "  HighNorm.y = "+QString::number(theCutTubs->getHighNorm().y());
-      out << "  HighNorm.z = "+QString::number(theCutTubs->getHighNorm().z());
+      out << "  LowNormX = "+QString::number(theCutTubs->getLowNorm().x());
+      out << "  LowNormY = "+QString::number(theCutTubs->getLowNorm().y());
+      out << "  LowNormZ = "+QString::number(theCutTubs->getLowNorm().z());
+      out << "  HighNormX = "+QString::number(theCutTubs->getHighNorm().x());
+      out << "  HighNormY = "+QString::number(theCutTubs->getHighNorm().y());
+      out << "  HighNormZ = "+QString::number(theCutTubs->getHighNorm().z());
         
     }
   } else if(shape->typeID() == GeoTrd::getClassTypeID() ) {

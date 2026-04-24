@@ -24,6 +24,7 @@ class G4Torus;
 class G4Para;
 class G4Hype;
 class G4Tubs;
+class G4CutTubs;
 class G4Orb;
 class G4Polyhedra;
 class G4Polycone;
@@ -60,6 +61,7 @@ private:
   void ComputeDimensions (G4Para&,const G4int,const G4VPhysicalVolume*) const {}
   void ComputeDimensions (G4Hype&,const G4int,const G4VPhysicalVolume*) const {}
   void ComputeDimensions (G4Tubs&,const G4int,const G4VPhysicalVolume*) const {}
+  void ComputeDimensions (G4CutTubs&,const G4int,const G4VPhysicalVolume*) const {}
   void ComputeDimensions (G4Orb&,const G4int,const G4VPhysicalVolume*) const {}
   void ComputeDimensions (G4Polyhedra&,const G4int,const G4VPhysicalVolume*) const {}
   void ComputeDimensions (G4Polycone&,const G4int,const G4VPhysicalVolume*) const {}

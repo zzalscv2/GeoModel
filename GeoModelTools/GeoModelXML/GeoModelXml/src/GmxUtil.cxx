@@ -79,6 +79,7 @@ GmxUtil::GmxUtil(GmxInterface &gmxInterface):
     geoItemRegistry.enregister("trd",  &tagHandler.trd);
     geoItemRegistry.enregister("tube", &tagHandler.tube);
     geoItemRegistry.enregister("tubs", &tagHandler.tubs);
+    geoItemRegistry.enregister("cuttubs", &tagHandler.cuttubs);
     geoItemRegistry.enregister("intersection", &tagHandler.intersection);
     geoItemRegistry.enregister("union",  &tagHandler.onion); // union is reserved
     geoItemRegistry.enregister("subtraction",  &tagHandler.subtraction);
