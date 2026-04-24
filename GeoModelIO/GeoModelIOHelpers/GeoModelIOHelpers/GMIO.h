@@ -205,6 +205,7 @@ class IO {
         unsigned long nshapes_trd = dump.getNShapes_Trd();
         unsigned long nshapes_tube = dump.getNShapes_Tube();
         unsigned long nshapes_tubs = dump.getNShapes_Tubs();
+        unsigned long nshapes_cuttubs = dump.getNShapes_CutTubs();
         unsigned long nshapes_twisted = dump.getNShapes_TwistedTrap();
         unsigned long nshapes_unid = dump.getNShapes_UnidentifiedShape();
         unsigned long nshapes_shift = dump.getNShapes_Shift();
@@ -236,6 +237,7 @@ class IO {
         mmap["Shape_Trd"] = nshapes_trd;
         mmap["Shape_Tube"] = nshapes_tube;
         mmap["Shape_Tubs"] = nshapes_tubs;
+        mmap["Shape_CutTubs"] = nshapes_cuttubs;
         mmap["Shape_TwistedTrap"] = nshapes_twisted;
         mmap["Shape_UnidentifiedShape"] = nshapes_unid;
         mmap["Shape_Shift"] = nshapes_shift;

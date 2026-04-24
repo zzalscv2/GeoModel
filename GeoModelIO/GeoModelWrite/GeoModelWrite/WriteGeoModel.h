@@ -180,6 +180,7 @@ class WriteGeoModel : public GeoNodeAction {
     unsigned long getNShapes_Trd() { return m_shapes_Trd.size(); };
     unsigned long getNShapes_Tube() { return m_shapes_Tube.size(); };
     unsigned long getNShapes_Tubs() { return m_shapes_Tubs.size(); };
+    unsigned long getNShapes_CutTubs() { return m_shapes_CutTubs.size(); };
     unsigned long getNShapes_Torus() { return m_shapes_Torus.size(); };
     unsigned long getNShapes_TwistedTrap() { return m_shapes_TwistedTrap.size(); };
     unsigned long getNShapes_UnidentifiedShape() { return m_shapes_UnidentifiedShape.size(); };

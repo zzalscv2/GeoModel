@@ -97,7 +97,7 @@ GMDBManager::GMDBManager(const std::string& path)
     }
 
     // set verbosity level
-    m_loglevel = 0;
+    m_loglevel = 4;
     if (const char* env_p = std::getenv("GEOMODEL_GEOMODELIO_LOGLEVEL")) {
         std::cout << "GeoModelDBManager -- You set the verbosity level to: "
                   << env_p << '\n';
@@ -131,8 +131,9 @@ void GMDBManager::printAllShapes() const {
     printAllRecords("Shapes_Para");
     printAllRecords("Shapes_Trap"); 
     printAllRecords("Shapes_Trd"); 
-    printAllRecords("Shapes_Tubs"); 
-    printAllRecords("Shapes_TwistedTrap"); 
+    printAllRecords("Shapes_Tubs");
+    printAllRecords("Shapes_CutTubs");
+    printAllRecords("Shapes_TwistedTrap");
     printAllRecords("Shapes_Pcon"); 
     printAllRecords("Shapes_Pgon"); 
     printAllRecords("Shapes_SimplePolygonBrep"); 
@@ -1169,14 +1170,19 @@ int GMDBManager::loadGeoNodeTypesAndBuildCache() {
             std::pair<std::string, std::string>(nodeType, tableName));
         m_cache_nodeType_tableID.insert(
             std::pair<std::string, unsigned int>(nodeType, id));
+        std::cout << "GMDBManager::loadGeoNodeTypesAndBuildCache 1"<< std::endl;
     }
+    std::cout << "GMDBManager::loadGeoNodeTypesAndBuildCache 2"<< std::endl;
     if (rc != SQLITE_DONE) {
+        std::cout << "GMDBManager::loadGeoNodeTypesAndBuildCache 3"<< std::endl;
         std::string errmsg(sqlite3_errmsg(m_d->m_dbSqlite));
         sqlite3_finalize(st);
         THROW_EXCEPTION(errmsg);
     }
+    std::cout << "GMDBManager::loadGeoNodeTypesAndBuildCache 4"<< std::endl;
     // finalize
     sqlite3_finalize(st);
+    std::cout << "GMDBManager::loadGeoNodeTypesAndBuildCache 5"<< std::endl;
     return rc;
 }
 
@@ -1927,12 +1933,12 @@ bool GMDBManager::createTables() {
     tab.push_back("ZHalfLength");
     tab.push_back("SPhi");
     tab.push_back("DPhi");
-    tab.push_back("lowNorm.x");
-    tab.push_back("lowNorm.y");
-    tab.push_back("lowNorm.z");
-    tab.push_back("highNorm.x");
-    tab.push_back("highNorm.y");
-    tab.push_back("highNorm.z");
+    tab.push_back("lowNormX");
+    tab.push_back("lowNormY");
+    tab.push_back("lowNormZ");
+    tab.push_back("highNormX");
+    tab.push_back("highNormY");
+    tab.push_back("highNormZ");
     storeTableColumnNames(tab);
     queryStr = std::format(
         "create table {0}({1} integer primary key, {2} real, {3} real, {4} real, {5} real, {6} real, {7} real, {8} real, {9} real, {10} real, {11} real, {12} real, {13} real )",

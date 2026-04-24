@@ -44,6 +44,7 @@
 #include "BuildGeoShapes_Trap.h"
 #include "BuildGeoShapes_Trd.h"
 #include "BuildGeoShapes_Tubs.h"
+#include "BuildGeoShapes_CutTubs.h"
 #include "BuildGeoShapes_Torus.h"
 #include "BuildGeoShapes_TwistedTrap.h"
 #include "BuildGeoShapes_SimplePolygonBrep.h"
@@ -225,7 +226,7 @@ void ReadGeoModel::loadDB() {
     setupShapeFactory<BuildGeoShapes_Trap>("Trap", "GeoTrap");
     setupShapeFactory<BuildGeoShapes_Trd>("Trd", "GeoTrd");
     setupShapeFactory<BuildGeoShapes_Tubs>("Tubs", "GeoTubs");
-    setupShapeFactory<BuildGeoShapes_Tubs>("CutTubs", "GeoCutTubs");
+    setupShapeFactory<BuildGeoShapes_CutTubs>("CutTubs", "GeoCutTubs");
     setupShapeFactory<BuildGeoShapes_Torus>("Torus", "GeoTorus");
     setupShapeFactory<BuildGeoShapes_TwistedTrap>("TwistedTrap", "GeoTwistedTrap");
     setupShapeFactory<BuildGeoShapes_UnidentifiedShape>("UnidentifiedShape", "GeoUnidentifiedShape");
@@ -269,8 +270,11 @@ PVLink ReadGeoModel::assembleWorld() {
         THROW_EXCEPTION("ERROR!! Database is NOT open!");
     }
     // build caches
+    PRINT_LOG_MSG( "ReadGeoModel::assembleWorld 1!");
     m_dbManager->loadGeoNodeTypesAndBuildCache();
+    PRINT_LOG_MSG( "ReadGeoModel::assembleWorld 2!");
     m_dbManager->createTableDataCaches();
+    PRINT_LOG_MSG( "ReadGeoModel::assembleWorld 3!");
     // load the data from the DB
     loadDB();
 
@@ -296,18 +300,20 @@ PVLink ReadGeoModel::assembleWorld() {
     buildAllAlignableTransforms();
 
     buildAllMaterials();
-    
+    PRINT_LOG_MSG( "ReadGeoModel::buildAllLogVols!");
     buildAllLogVols();
     ///
+    PRINT_LOG_MSG( "ReadGeoModel::buildAllPhysVols!");
     buildAllPhysVols();
+    PRINT_LOG_MSG( "ReadGeoModel::buildAllFullPhysVols!");
     buildAllFullPhysVols();
-
+    PRINT_LOG_MSG( "ReadGeoModel::buildAllFullPhysVols! done");
     /// Logical volumes no longer needed...
     if (m_autoClean) {
         m_memMapLogVols.clear();
     }
     /// Build the functions to construct the serial transformers
-
+    PRINT_LOG_MSG( "ReadGeoModel::buildAllSerialTransformers!");
     buildAllSerialTransformers();
     
     TimePoint_t end = std::chrono::system_clock::now();  // timing: get end time
@@ -341,6 +347,7 @@ PVLink ReadGeoModel::assembleWorld() {
         m_memMapFunctions.clear();
     }
     pool.closePool();
+    PRINT_LOG_MSG( "ReadGeoModel::returning!");
     /// What remains are the full physcal volumes and alignable transforms
     return world;
 }

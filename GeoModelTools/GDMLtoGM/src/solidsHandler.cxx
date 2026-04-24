@@ -4,6 +4,7 @@
 // handlers being created here
 #include "GDMLInterface/boxHandler.h"
 #include "GDMLInterface/tubeHandler.h"
+#include "GDMLInterface/cuttubsHandler.h"
 #include "GDMLInterface/coneHandler.h"
 #include "GDMLInterface/eltubeHandler.h"
 #include "GDMLInterface/paraHandler.h"
@@ -53,7 +54,8 @@ solidsHandler::solidsHandler(std::string n, GDMLController* c):GDMLHandler(n,c)
 	new arb8Handler("arb8",c);
 	new twoDimVertexHandler("twoDimVertex",c);
 	new sectionHandler("section",c);
-        new unidentifiedShapeHandler("cutTube",c);
+        new cuttubsHandler("cuttubs", c);
+        //new unidentifiedShapeHandler("cutTube",c);
 }
 void solidsHandler::ElementHandle() 
 {
