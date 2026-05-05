@@ -42,7 +42,7 @@ build_geomodel_athena:
     expire_in: 8 hours
 
   before_script:
-    - sudo dnf install -y jq
+    - dnf install -y jq
     - git config --global --add safe.directory ${CI_PROJECT_DIR}
 
 
