@@ -29,10 +29,12 @@ void GeoPublisher::publishNode(N node, T keyT) {
         THROW_EXCEPTION("Node to publish must not be a nullptr");
     }
     if constexpr (std::is_same_v<GeoVFullPhysVol *, N>){
+        if (m_publishedFPV.count( node )!=0) THROW_EXCEPTION("ERROR!!! Attempt to overwrite full physical volume with key="+keyT);
         if (!containsRecord(m_publishedFPV, node, keyT)) {
             m_publishedFPV.emplace(node, keyT);
         }
     } else if constexpr (std::is_same_v<GeoAlignableTransform *, N>) {
+        if (m_publishedAXF.count( node )!=0) THROW_EXCEPTION("ERROR!!! Attempt to overwrite alignable transform with key="+keyT);
         if (!containsRecord(m_publishedAXF, node, keyT)){
             m_publishedAXF.emplace(node, keyT);
         }
