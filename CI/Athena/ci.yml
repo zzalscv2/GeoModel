@@ -1,5 +1,5 @@
 build_geomodel_athena:
-  image: gitlab-registry.cern.ch/atlas-sit/docker/alma9-atlasos-dev
+  image: gitlab-registry.cern.ch/atlas-sit/docker/alma9-atlasos-dev:1.5.4-gcc14
 
   stage: step-A
   rules:
