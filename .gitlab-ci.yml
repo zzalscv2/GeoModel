@@ -558,6 +558,7 @@ CopyDB_R3-ATLAS:
   tags:
     - cvmfs
   script:
+    - rpm -q glibc
     - cp /cvmfs/atlas.cern.ch/repo/sw/database/GroupData/Geometry/ATLAS-R3S-2021-03-02-00-DEV02.db  GeoDB.db
   artifacts:
     paths:
@@ -572,6 +573,7 @@ CopyDB_R4-ATLAS:
   tags:
     - cvmfs
   script:
+    - rpm -q glibc
     - cp /cvmfs/atlas-nightlies.cern.ch/repo/data/data-art/MuonGeomRTT/GeoDB/ATLAS-P2-RUN4-01-00-00.db GeoDB.db
   artifacts:
     paths:

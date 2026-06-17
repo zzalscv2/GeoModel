@@ -46,6 +46,7 @@ build_geomodel_athena:
 
 
   script:
+    - rpm -q glibc
     - git config --global user.name gitlab
     - git config --global user.email cijob@example.com
     - echo $CI_MERGE_REQUEST_PROJECT_ID
