@@ -70,4 +70,79 @@ In order to do so you can follow the instructions written on the bottom part of 
    cap='Figure 6: Cutaway view of the ATLAS detector without the first mother volume layer.',
    urlFix=False) 
 }}
+
+
+# Custom GMEX Geometry Colors
+
+GMEX uses three JSON files to define the visual attributes used to color geometry volumes, detector elements, and materials:
+
+```text
+gmexDetVisAttributes.json
+gmexMatVisAttributes.json
+gmexVolVisAttributes.json
+```
+
+By default, these files are installed with GeoModel under the GMEX shared-data directory, typically:
+
+```bash
+<install-prefix>/share/gmex/
+```
+
+Users can override these default files by setting the `GMEX_VIS_ATTRIBUTES_DIR` environment variable to a local directory containing customized copies of the JSON files.
+
+## Usage
+
+First, copy the default visual-attribute JSON files to a local directory:
+
+```bash
+mkdir -p ~/my-gmex-colors
+
+cp <install-prefix>/share/gmex/gmexDetVisAttributes.json ~/my-gmex-colors/
+cp <install-prefix>/share/gmex/gmexMatVisAttributes.json ~/my-gmex-colors/
+cp <install-prefix>/share/gmex/gmexVolVisAttributes.json ~/my-gmex-colors/
+```
+
+Then edit the copied JSON files as needed.
+
+Before launching GMEX, set:
+
+```bash
+export GMEX_VIS_ATTRIBUTES_DIR=~/my-gmex-colors
+```
+
+Then run GMEX normally:
+
+```bash
+gmex myGeometry.db
+```
+
+GMEX will search `GMEX_VIS_ATTRIBUTES_DIR` first. If a matching JSON file is found there, it will be used instead of the installed default file.
+
+## Search Order
+
+For each visual-attribute JSON file, GMEX searches in the following order:
+
+```text
+1. ${GMEX_VIS_ATTRIBUTES_DIR}/
+2. ${GXSHAREDIR}/
+3. The current working directory
+4. The user home-directory hidden-file location
+5. ${GEOMODEL_INSTALL_PREFIX}/share/gmex/
+6. /usr/local/share/gmex/
+7. /usr/share/gmex/
+```
+
+This allows users to customize GMEX colors locally without modifying the files installed by GeoModel.
+
+## Notes
+
+The override directory should contain files with the standard GMEX filenames:
+
+```text
+gmexDetVisAttributes.json
+gmexMatVisAttributes.json
+gmexVolVisAttributes.json
+```
+
+Files not present in `GMEX_VIS_ATTRIBUTES_DIR` will continue to be resolved using the normal fallback search order.
  

@@ -24,6 +24,16 @@ Gmex can co-display the results of gmclash, the clash detection system
 (see gmclash(1)). To enable, launch the "clash point" system from the
 main menu. 
 
+.SH ENVIRONMENT
+.TP
+.B GMEX_VIS_ATTRIBUTES_DIR
+Directory containing user-provided copies of the GMEX visual attribute
+JSON files: \fIgmexDetVisAttributes.json\fR,
+\fIgmexMatVisAttributes.json\fR, and \fIgmexVolVisAttributes.json\fR.
+When set, gmex searches this directory before the installed default
+locations, allowing users to customize geometry colors without modifying
+the files installed under \fIshare/gmex\fR.
+
 
 
 .\" ====================================================================
