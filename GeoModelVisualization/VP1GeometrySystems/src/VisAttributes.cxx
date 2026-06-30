@@ -137,8 +137,9 @@ namespace {
     if (pw)
       locations.push_back(std::string(pw->pw_dir)+"/.");
 
-    const char * installPath = GEOMODEL_INSTALL_PREFIX;
-    locations.push_back(installPath + std::string("/share/gmex/"));
+    std::string installedShare = std::string(GEOMODEL_INSTALL_PREFIX) + "/share/gmex/";
+    locations.push_back(installedShare);
+
     locations.push_back("/usr/local/share/gmex/");
     locations.push_back("/usr/share/gmex/");
 
