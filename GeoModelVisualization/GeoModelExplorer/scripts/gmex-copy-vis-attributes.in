@@ -1,0 +1,130 @@
+#!/usr/bin/env sh
+#
+# Copy the default GMEX visual-attribute JSON files into the current directory.
+
+set -u
+
+program_name=$(basename "$0")
+configured_share_dir="@CMAKE_INSTALL_FULL_DATADIR@/gmex"
+
+usage() {
+  cat <<EOF
+Usage: ${program_name} [options]
+
+Copy the default GMEX visual-attribute JSON files into the current working
+directory:
+
+  gmexDetVisAttributes.json
+  gmexMatVisAttributes.json
+  gmexVolVisAttributes.json
+
+These files can then be edited locally and used by GMEX with:
+
+  export GMEX_VIS_ATTRIBUTES_DIR="\$(pwd)"
+  gmex ...
+
+Options:
+  -h, --help       Show this help message and exit.
+  -f, --force      Overwrite existing files in the current directory.
+  --det-vis-attributes   Copy gmexDetVisAttributes.json.
+  --mat-vis-attributes   Copy gmexMatVisAttributes.json.
+  --vol-vis-attributes   Copy gmexVolVisAttributes.json.
+
+By default, all three files are copied and existing files are left untouched.
+If one or more file-selection options are given, only the selected files are
+copied.
+EOF
+}
+
+force=0
+copy_det=0
+copy_mat=0
+copy_vol=0
+
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -f|--force)
+      force=1
+      ;;
+    --det-vis-attributes)
+      copy_det=1
+      ;;
+    --mat-vis-attributes)
+      copy_mat=1
+      ;;
+    --vol-vis-attributes)
+      copy_vol=1
+      ;;
+    *)
+      echo "${program_name}: unknown option: ${arg}" >&2
+      echo "Try '${program_name} --help' for usage." >&2
+      exit 2
+      ;;
+  esac
+done
+
+script_dir=$(CDPATH= cd "$(dirname "$0")" && pwd)
+relative_share_dir="${script_dir}/../share/gmex"
+
+if [ -d "$relative_share_dir" ]; then
+  share_dir=$relative_share_dir
+else
+  share_dir=$configured_share_dir
+fi
+
+if [ ! -d "$share_dir" ]; then
+  echo "${program_name}: could not find GMEX share directory: ${share_dir}" >&2
+  exit 1
+fi
+
+if [ "$copy_det" -eq 0 ] && [ "$copy_mat" -eq 0 ] && [ "$copy_vol" -eq 0 ]; then
+  copy_det=1
+  copy_mat=1
+  copy_vol=1
+fi
+
+files=""
+if [ "$copy_det" -eq 1 ]; then
+  files="${files}
+gmexDetVisAttributes.json"
+fi
+if [ "$copy_mat" -eq 1 ]; then
+  files="${files}
+gmexMatVisAttributes.json"
+fi
+if [ "$copy_vol" -eq 1 ]; then
+  files="${files}
+gmexVolVisAttributes.json"
+fi
+
+for file in $files; do
+  source_file="${share_dir}/${file}"
+  target_file="./${file}"
+
+  if [ ! -r "$source_file" ]; then
+    echo "${program_name}: missing readable source file: ${source_file}" >&2
+    exit 1
+  fi
+
+  if [ -e "$target_file" ] && [ "$force" -ne 1 ]; then
+    echo "${program_name}: not overwriting existing file: ${target_file}" >&2
+    echo "Use --force to overwrite existing files." >&2
+    exit 1
+  fi
+done
+
+for file in $files; do
+  cp "${share_dir}/${file}" "./${file}"
+  echo "Copied ${file}"
+done
+
+cat <<EOF
+
+Done. To use these local files with GMEX, run:
+
+  export GMEX_VIS_ATTRIBUTES_DIR="\$(pwd)"
+EOF

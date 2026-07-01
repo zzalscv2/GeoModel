@@ -92,17 +92,36 @@ Users can override these default files by setting the `GMEX_VIS_ATTRIBUTES_DIR` 
 
 ## Usage
 
-First, copy the default visual-attribute JSON files to a local directory:
+First, create a local directory for your custom visual-attribute files and copy
+the default files into it:
 
 ```bash
 mkdir -p ~/my-gmex-colors
-
-cp <install-prefix>/share/gmex/gmexDetVisAttributes.json ~/my-gmex-colors/
-cp <install-prefix>/share/gmex/gmexMatVisAttributes.json ~/my-gmex-colors/
-cp <install-prefix>/share/gmex/gmexVolVisAttributes.json ~/my-gmex-colors/
+cd ~/my-gmex-colors
+gmex-copy-vis-attributes
 ```
 
-Then edit the copied JSON files as needed.
+The `gmex-copy-vis-attributes` helper copies the default JSON files from the
+installed GMEX shared-data directory into the current working directory. Then
+edit the copied JSON files as needed.
+
+By default, the helper copies all three files. To copy only one or more specific
+files, use:
+
+```bash
+gmex-copy-vis-attributes --det-vis-attributes
+gmex-copy-vis-attributes --mat-vis-attributes
+gmex-copy-vis-attributes --vol-vis-attributes
+```
+
+You can combine these options, for example:
+
+```bash
+gmex-copy-vis-attributes --mat-vis-attributes --vol-vis-attributes
+```
+
+Run the helper with `--help` or `-h` to see all options. Existing files are not
+overwritten unless you pass `--force`.
 
 Before launching GMEX, set:
 

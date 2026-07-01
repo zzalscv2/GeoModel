@@ -33,6 +33,14 @@ JSON files: \fIgmexDetVisAttributes.json\fR,
 When set, gmex searches this directory before the installed default
 locations, allowing users to customize geometry colors without modifying
 the files installed under \fIshare/gmex\fR.
+The helper command \fIgmex-copy-vis-attributes\fR can be used to copy the
+default JSON files from the installed GMEX shared-data directory into the
+current working directory. After editing the copied files, set
+\fBGMEX_VIS_ATTRIBUTES_DIR\fR to that directory before launching gmex. By
+default, \fIgmex-copy-vis-attributes\fR copies all three JSON files; use
+\fI--det-vis-attributes\fR, \fI--mat-vis-attributes\fR, or
+\fI--vol-vis-attributes\fR to copy individual files, and \fI--help\fR for
+full usage information.
 
 
 
