@@ -71,7 +71,8 @@ build_geomodel_athena:
   # This image sould work, but it seems it doesn't. Using my derivative until 
   # I figure out what the difference is.
   # image: gitlab-registry.cern.ch/atlas-sit/docker/alma9-atlasos-dev
-  image: gitlab-registry.cern.ch/acts/acts-athena-ci/alma9-atlasos-dev:v2
+  # image: gitlab-registry.cern.ch/acts/acts-athena-ci/alma9-atlasos-dev:v2
+  image: gitlab-registry.cern.ch/atlas-sit/docker/alma9-atlasos-dev:1.5.4-gcc14
 
   needs: 
     - build_geomodel_athena
