@@ -35,9 +35,7 @@ double GeoPgon::volume (int) const {
   double dphi = getDPhi();
   if (dphi > 2.0 * M_PI) dphi = 2.0 * M_PI;
   double alpha = dphi / nsides;
-  double sinAlpha = std::sin(alpha);
-  double cosHalfAlpha = std::cos(0.5 * alpha);
-  return std::abs(vol) * nsides * sinAlpha / (cosHalfAlpha * cosHalfAlpha * 6.0);
+  return std::abs(vol) * nsides * std::sin(alpha) / 6.;
 }
 
 void GeoPgon::extent (double& xmin, double& ymin, double& zmin,
@@ -61,9 +59,6 @@ void GeoPgon::extent (double& xmin, double& ymin, double& zmin,
   if (dphi >  2.0 * M_PI) dphi = 2.0 * M_PI;
   if (dphi == 2.0 * M_PI) rmin = 0.0;
   double alpha = dphi / nsides;
-  double invCosHalfAlpha = 1. / std::cos(0.5 * alpha);
-  rmin *= invCosHalfAlpha;
-  rmax *= invCosHalfAlpha;
   double phi = getSPhi();
   xmin = xmax = rmin * std::cos(phi);
   ymin = ymax = rmin * std::sin(phi);
@@ -91,14 +86,17 @@ void GeoPgon::extent (double& xmin, double& ymin, double& zmin,
 bool GeoPgon::contains (double x, double y, double z) const
 {
   if (!isValid ()) return false;
+
+  // check z position
   size_t nz = getNPlanes();
   if (z < getZPlane(0) || z > getZPlane(nz - 1)) return false;
 
+  // rotate point and find wedge (sector)
   size_t nsides = getNSides();
   double sphi = getSPhi();
   double dphi = getDPhi();
 
-  double dangle = dphi / nsides; // sector angle 
+  double dangle = dphi / nsides; // sector angle
   double dhalfangle = 0.5 * dangle;
   double cosHalfAngle = std::cos(dhalfangle);
   double sinHalfAngle = std::sin(dhalfangle);
@@ -129,17 +127,18 @@ bool GeoPgon::contains (double x, double y, double z) const
   }
   if (!inwedge) return false;
 
+  // check distance along r
   for (size_t k = 0; k < nz - 1; ++k)
   {
     double zmin = getZPlane(k);
     double zmax = getZPlane(k + 1);
     if (z < zmin || z > zmax || zmin == zmax) continue;
     double t = (z - zmin) / (zmax - zmin);
-    double rmin1 = getRMinPlane(k);
-    double rmin2 = getRMinPlane(k + 1);
+    double rmin1 = getRMinPlane(k) * cosHalfAngle;
+    double rmin2 = getRMinPlane(k + 1) * cosHalfAngle;
     double rmin = rmin1 + (rmin2 - rmin1) * t;
-    double rmax1 = getRMaxPlane(k);
-    double rmax2 = getRMaxPlane(k + 1);
+    double rmax1 = getRMaxPlane(k) * cosHalfAngle;
+    double rmax2 = getRMaxPlane(k + 1) * cosHalfAngle;
     double rmax = rmax1 + (rmax2 - rmax1) * t;
     if (r <= rmax && r >= rmin) return true;
   }
