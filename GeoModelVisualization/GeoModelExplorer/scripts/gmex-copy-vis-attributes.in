@@ -1,7 +1,13 @@
 #!/usr/bin/env sh
 #
+#  Copyright (C) 2002-2026 CERN for the benefit of the ATLAS collaboration
+#
+#  Author: Riccardo Maria Bianchi, June 2026
+#
+# ********
 # Copy the default GMEX visual-attribute JSON files into the current directory.
-
+# ********
+#
 set -u
 
 program_name=$(basename "$0")
