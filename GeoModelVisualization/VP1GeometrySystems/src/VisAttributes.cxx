@@ -16,6 +16,7 @@
 #include "nlohmann/json.hpp"
 
 // C++ includes
+#include <cstdlib>
 #include <iostream>
 #include <fstream>
 #include <iomanip>
@@ -23,6 +24,7 @@
 #include <sys/types.h>
 #include <pwd.h>
 #include <map>
+#include <vector>
 
 // utility functions to get preprocessor variables' values
 #define STR_VALUE(arg) #arg
@@ -94,6 +96,62 @@ public:
   QMap<QString,QByteArray> currentState() const;
   QMap<QString,QByteArray> initialState;
 };
+
+namespace {
+
+  const char * visAttributesEnvVar()
+  {
+    return "GMEX_VIS_ATTRIBUTES_DIR";
+  }
+
+  std::string withTrailingSlash(const std::string & path)
+  {
+    if (path.empty() || path[path.size()-1]=='/')
+      return path;
+    return path + "/";
+  }
+
+  std::vector<std::string> visAttributeSearchLocations()
+  {
+#ifdef __APPLE__
+    char buffer[1024];
+    char *wdLocation=getcwd(buffer,1024);
+#else
+    char *wdLocation=get_current_dir_name();
+#endif
+
+    std::vector<std::string> locations;
+
+    char * gmexVisAttributesDir=getenv(visAttributesEnvVar());
+    if (gmexVisAttributesDir && gmexVisAttributesDir[0]!='\0')
+      locations.push_back(withTrailingSlash(gmexVisAttributesDir));
+
+    char * gxShareDir=getenv("GXSHAREDIR");
+    if (gxShareDir && gxShareDir[0]!='\0')
+      locations.push_back(withTrailingSlash(gxShareDir));
+
+    if (wdLocation)
+      locations.push_back(wdLocation+std::string("/"));
+
+    struct passwd *pw = getpwuid(getuid());
+    if (pw)
+      locations.push_back(std::string(pw->pw_dir)+"/.");
+
+    std::string installedShare = std::string(GEOMODEL_INSTALL_PREFIX) + "/share/gmex/";
+    locations.push_back(installedShare);
+
+    locations.push_back("/usr/local/share/gmex/");
+    locations.push_back("/usr/share/gmex/");
+
+#ifndef __APPLE__
+    if (wdLocation)
+      free(wdLocation);
+#endif
+
+    return locations;
+  }
+
+}
 
 //____________________________________________________________________
 void VisAttributes::init()
@@ -258,49 +316,17 @@ void VisAttributes::overrideTransparencies(float transpfact)
 DetVisAttributes::DetVisAttributes() {
 
   //
-  // TODO: document this!!
   // We look for `gmexDetVisAttributes.json` in these folder and in this order:
-  // 1) ${GXSHAREDIR}/gmexDetVisAttributes.json
-  // 2) `pwd`
-  // 3) ~/.gmexDetVisAttributes.json  (hiden file inside the user's home folder)
-  // 4) ${GEOMODEL_INSTALL_PREFIX}/share/gmex/gmexDetVisAttributes.json
-  // 5) /usr/local/share/gmex/gmexDetVisAttributes.json
-  // 6) /usr/share/gmex/gmexDetVisAttributes.json
+  // 1) ${GMEX_VIS_ATTRIBUTES_DIR}/gmexDetVisAttributes.json
+  // 2) ${GXSHAREDIR}/gmexDetVisAttributes.json
+  // 3) `pwd`
+  // 4) ~/.gmexDetVisAttributes.json  (hidden file inside the user's home folder)
+  // 5) ${GEOMODEL_INSTALL_PREFIX}/share/gmex/gmexDetVisAttributes.json
+  // 6) /usr/local/share/gmex/gmexDetVisAttributes.json
+  // 7) /usr/share/gmex/gmexDetVisAttributes.json
   //
 
-
-#ifdef __APPLE__
-  char buffer[1024];
-  char *wdLocation=getcwd(buffer,1024);
-#else
-  char *wdLocation=get_current_dir_name();
-#endif
-
-  // struct passwd *pw = getpwuid(getuid());
-  // std::string homedir = pw->pw_dir;
-  // std::vector<std::string> locations={homedir+"/.","/usr/local/share/gmex/", "/usr/share/gmex/"};
-  // char * gxShareDir=getenv("GXSHAREDIR");
-  // if (wdLocation) locations.insert(locations.begin(), wdLocation+std::string("/"));
-  // if (gxShareDir) locations.insert(locations.begin(), gxShareDir+std::string("/"));
-
-  // TODO: this snippet could go in one single place and used from all three places
-  struct passwd *pw = getpwuid(getuid());
-  std::string homedir = pw->pw_dir;
-  // Init with case 3)
-  std::vector<std::string> locations= {homedir+"/."};
-  char * gxShareDir=getenv("GXSHAREDIR");
-  // Add 2)
-  if (wdLocation) locations.insert(locations.begin(), wdLocation+std::string("/"));
-  // Add 1)
-  if (gxShareDir) locations.insert(locations.begin(), gxShareDir+std::string("/"));
-  // Add 4)
-  //const char * installPath = STR_NAME( GEOMODEL_INSTALL_PREFIX ); // old CMake setup
-  std::string installedShare = std::string(GEOMODEL_INSTALL_PREFIX) + "/share/gmex/";
-  locations.push_back(installedShare);
-  // Add 5) and 6)
-  locations.push_back("/usr/local/share/gmex/");
-  locations.push_back("/usr/share/gmex/");
-
+  std::vector<std::string> locations=visAttributeSearchLocations();
 
   for (const std::string & s : locations ) {
     std::string userFile=s+std::string("gmexDetVisAttributes.json");
@@ -337,41 +363,18 @@ MatVisAttributes::MatVisAttributes() {
     SoMaterial *m = new SoMaterial;
     add("DEFAULT",m);
   }
-#ifdef __APPLE__
-  char buffer[1024];
-  char *wdLocation=getcwd(buffer,1024);
-#else
-  char *wdLocation=get_current_dir_name();
-#endif
-
   //
-  // TODO: document this!!
   // We look for `gmexMatVisAttributes.json` in these folder and in this order:
-  // 1) ${GXSHAREDIR}/gmexMatVisAttributes.json
-  // 2) `pwd`
-  // 3) ~/.gmexMatVisAttributes.json  (hiden file inside the user's home folder)
-  // 4) ${GEOMODEL_INSTALL_PREFIX}/share/gmex/gmexMatVisAttributes.json
-  // 5) /usr/local/share/gmex/gmexMatVisAttributes.json
-  // 6) /usr/share/gmex/gmexMatVisAttributes.json
+  // 1) ${GMEX_VIS_ATTRIBUTES_DIR}/gmexMatVisAttributes.json
+  // 2) ${GXSHAREDIR}/gmexMatVisAttributes.json
+  // 3) `pwd`
+  // 4) ~/.gmexMatVisAttributes.json  (hidden file inside the user's home folder)
+  // 5) ${GEOMODEL_INSTALL_PREFIX}/share/gmex/gmexMatVisAttributes.json
+  // 6) /usr/local/share/gmex/gmexMatVisAttributes.json
+  // 7) /usr/share/gmex/gmexMatVisAttributes.json
   //
 
-  // TODO: this snippet could go in one single place and used from all three places
-  struct passwd *pw = getpwuid(getuid());
-  std::string homedir = pw->pw_dir;
-  // Init with case 3)
-  std::vector<std::string> locations= {homedir+"/."};
-  char * gxShareDir=getenv("GXSHAREDIR");
-  // Add 2)
-  if (wdLocation) locations.insert(locations.begin(), wdLocation+std::string("/"));
-  // Add 1)
-  if (gxShareDir) locations.insert(locations.begin(), gxShareDir+std::string("/"));
-  // Add 4)
-  //const char * installPath = STR_NAME( GEOMODEL_INSTALL_PREFIX ); // old CMake setup
-  std::string installedShare = std::string(GEOMODEL_INSTALL_PREFIX) + "/share/gmex/";
-  locations.push_back(installedShare);
-  // Add 5) and 6)
-  locations.push_back("/usr/local/share/gmex/");
-  locations.push_back("/usr/share/gmex/");
+  std::vector<std::string> locations=visAttributeSearchLocations();
 
   for (const std::string & s : locations ) {
     std::string userFile=s+std::string("gmexMatVisAttributes.json");
@@ -404,47 +407,16 @@ MatVisAttributes::MatVisAttributes() {
 
 VolVisAttributes::VolVisAttributes() {
   //
-  // TODO: document this!!
-  // We look for `gmexMatVisAttributes.json` in these folder and in this order:
-  // 1) ${GXSHAREDIR}/gmexVolVisAttributes.json
-  // 2) `pwd`
-  // 3) ~/.gmexVolVisAttributes.json  (hiden file inside the user's home folder)
-  // 4) ${GEOMODEL_INSTALL_PREFIX}/share/gmex/gmexVolVisAttributes.json
-  // 5) /usr/local/share/gmex/gmexVolVisAttributes.json
-  // 6) /usr/share/gmex/gmexVolVisAttributes.json
+  // We look for `gmexVolVisAttributes.json` in these folder and in this order:
+  // 1) ${GMEX_VIS_ATTRIBUTES_DIR}/gmexVolVisAttributes.json
+  // 2) ${GXSHAREDIR}/gmexVolVisAttributes.json
+  // 3) `pwd`
+  // 4) ~/.gmexVolVisAttributes.json  (hidden file inside the user's home folder)
+  // 5) ${GEOMODEL_INSTALL_PREFIX}/share/gmex/gmexVolVisAttributes.json
+  // 6) /usr/local/share/gmex/gmexVolVisAttributes.json
+  // 7) /usr/share/gmex/gmexVolVisAttributes.json
   //
-#ifdef __APPLE__
-  char buffer[1024];
-  char *wdLocation=getcwd(buffer,1024);
-#else
-  char *wdLocation=get_current_dir_name();
-#endif
-
-  // struct passwd *pw = getpwuid(getuid());
-  // std::string homedir = pw->pw_dir;
-  // std::vector<std::string> locations= {homedir+"/.","/usr/local/share/gmex/", "/usr/share/gmex/"};
-  // char * gxShareDir=getenv("GXSHAREDIR");
-  // if (wdLocation) locations.insert(locations.begin(), wdLocation+std::string("/"));
-  // if (gxShareDir) locations.insert(locations.begin(), gxShareDir+std::string("/"));
-
-  // TODO: this snippet could go in one single place and used from all three places
-  struct passwd *pw = getpwuid(getuid());
-  std::string homedir = pw->pw_dir;
-  // Init with case 3)
-  std::vector<std::string> locations= {homedir+"/."};
-  char * gxShareDir=getenv("GXSHAREDIR");
-  // Add 2)
-  if (wdLocation) locations.insert(locations.begin(), wdLocation+std::string("/"));
-  // Add 1)
-  if (gxShareDir) locations.insert(locations.begin(), gxShareDir+std::string("/"));
-  // Add 4)
-  //const char * installPath = STR_NAME( GEOMODEL_INSTALL_PREFIX ); // old CMake setup
-  std::string installedShare = std::string(GEOMODEL_INSTALL_PREFIX) + "/share/gmex/";
-  locations.push_back(installedShare);
-  // Add 5) and 6)
-  locations.push_back("/usr/local/share/gmex/");
-  locations.push_back("/usr/share/gmex/");
-
+  std::vector<std::string> locations=visAttributeSearchLocations();
 
   for (const std::string & s : locations ) {
     std::string userFile=s+std::string("gmexVolVisAttributes.json");

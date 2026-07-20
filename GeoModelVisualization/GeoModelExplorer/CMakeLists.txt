@@ -2,6 +2,11 @@
 
 file( GLOB MANPAGES man/man1/* )
 
+configure_file(
+   scripts/gmex-copy-vis-attributes.in
+   ${CMAKE_CURRENT_BINARY_DIR}/gmex-copy-vis-attributes
+   @ONLY )
+
 # Add the executable.
 add_executable( gmex src/main.cxx )
 
@@ -16,6 +21,10 @@ source_group( "src" FILES "src/main.cxx" )
 install( TARGETS gmex
    EXPORT ${PROJECT_NAME}-export
    LIBRARY DESTINATION ${CMAKE_INSTALL_BINDIR}
+   COMPONENT Runtime )
+
+install( PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/gmex-copy-vis-attributes
+   DESTINATION ${CMAKE_INSTALL_BINDIR}
    COMPONENT Runtime )
    
 install( FILES ${MANPAGES}
